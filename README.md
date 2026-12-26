@@ -17,12 +17,13 @@ Tên cũ là ytmr, rồi Otoha Music. Tên file, thư mục dữ liệu và mã 
   độ, chuyển bài mờ dần, hẹn giờ tắt.
 - 10 giao diện có sẵn, thẻ nào cũng có hình xem trước, và trình chỉnh sửa: 5 bố cục (Bìa lớn, Đĩa than,
   Cassette, Tối giản, Lời bài hát), màu bất kỳ, mọi font trên máy, nền từ bìa hoặc
-  ảnh của bạn, hình bìa, thanh tiến trình, nút nào được hiện, cỡ widget.
+  ảnh của bạn, hình bìa, thanh tiến trình, nút nào được hiện.
 - Sóng nhạc theo âm thanh thật, 5 kiểu, ở trang Đang phát, thanh phát và widget nổi.
 - Đóng cửa sổ thì giao diện thoát hẳn, nhạc vẫn chạy. Mở lại hoặc thoát hoàn toàn
   từ biểu tượng ở khay hệ thống.
-- Widget nổi luôn nằm trên cùng, thẻ trên bảng Widgets của Windows 11 (Win+W), bảng
-  media của Windows và phím media.
+- Widget nổi luôn nằm trên cùng, kéo mép để đổi cỡ, có tab riêng với 6 kiểu có sẵn.
+  Mỗi kiểu giữ cài đặt và cỡ của riêng nó, không phụ thuộc giao diện của app.
+- Thẻ trên bảng Widgets của Windows 11 (Win+W), bảng media của Windows và phím media.
 - Giao diện tiếng Việt, Anh, Nhật, Hàn và Tây Ban Nha.
 
 ## Cài đặt
@@ -95,14 +96,19 @@ quản lý thiết bị của Google.
 | Ctrl+F | Tìm kiếm |
 | Esc | Quay lại |
 
-Trên widget nổi: kéo để di chuyển, lăn chuột để chỉnh âm lượng, bấm vào bìa để mở
-cửa sổ chính. Hai nút nhỏ ở góc phải để ẩn và đổi cỡ.
+Trên widget nổi: kéo ở giữa để di chuyển, kéo mép hoặc góc để đổi cỡ (từ 200x56 đến
+640x480), bấm đúp để về cỡ gốc của kiểu đang dùng, lăn chuột để chỉnh âm lượng, bấm vào
+bìa để mở cửa sổ chính. Nút nhỏ ở góc phải để ẩn. Bố cục tự đổi theo chỗ: thấp thì một
+hàng, rộng thì bìa bên trái, cao thì bìa ở trên; khi chật, thời gian ẩn trước, rồi tới
+nút thích, rồi nút bài trước và bài tiếp.
 
-### Playstyle và Giao diện
+Bấm "Widget nổi" ở thanh bên để chọn và sửa kiểu; nút con mắt cạnh đó bật tắt widget.
 
-Hai thứ này độc lập và ghép với nhau tùy ý. **Playstyle** là cách nhạc nghe và phát:
+### Playstyle, Giao diện và kiểu widget
+
+Playstyle và Giao diện độc lập và ghép với nhau tùy ý. **Playstyle** là cách nhạc nghe và phát:
 tốc độ, EQ, bass, chuyển bài. **Giao diện** là cách app trông: màu, nền, bố cục, sóng
-nhạc. Sửa trong app hoặc bằng tay; phần nào bỏ trống sẽ lấy giá trị mặc định.
+nhạc. **Kiểu widget** chỉ dành cho widget nổi. Sửa trong app hoặc bằng tay; phần nào bỏ trống sẽ lấy giá trị mặc định.
 
 Mỗi playstyle là một file TOML trong `%APPDATA%\ytmr\presets`:
 
@@ -164,9 +170,8 @@ volume = true
 queue = true
 
 [wave]
-player = true         # hiện ở trang Đang phát, thanh phát, widget nổi
+player = true         # hiện ở trang Đang phát và thanh phát
 bar = true
-widget = false
 style = "mirror"      # flow, bars, mirror, line, ring
 color = "two"         # accent, two, cover
 sensitivity = 100
@@ -178,14 +183,60 @@ opacity = 60
 radius = 12           # góc bo, theo pixel
 icons_only = false    # thanh bên chỉ có biểu tượng
 compact_bar = false   # thanh phát gọn
-
-[widget]
-opacity = 100         # 40 đến 100
-size = 100            # 90 đến 150
 ```
 
+Mỗi kiểu widget là một file trong `%APPDATA%\ytmr\widgets`:
+
+```toml
+name = "Góc bàn"
+layout = "vinyl"      # cover, vinyl, minimal, backdrop
+
+[colors]              # như trong giao diện
+accent = "#e0a458"
+second = ""
+background = ""
+text = ""
+
+[background]
+kind = "gradient"     # glow, plain, gradient, cover, picture
+second = "#2a1c4d"
+angle = 160
+picture = ""
+blur = 60
+dim = 55
+
+[text]
+font = "Segoe UI"
+size = 100            # 85 đến 120
+
+[player]
+cover_shape = "rounded"   # rounded, square, round
+progress = "wavy"     # thin, thick, wavy
+skip = true           # nút bài trước và bài tiếp, khi đủ chỗ
+like = true
+time = true
+
+[wave]
+show = true
+style = "flow"        # flow, bars, mirror, line
+color = "two"         # accent, two, cover
+sensitivity = 100
+height = 60
+smooth = 40
+opacity = 60
+
+[window]
+width = 340           # cỡ gốc, 200 đến 640
+height = 144          # 56 đến 480
+radius = 12           # Windows chỉ bo góc cửa sổ tới 8 pixel, bìa thì bo đủ
+opacity = 100         # 40 đến 100
+```
+
+Vị trí của widget và cỡ bạn đã kéo cho từng kiểu nằm trong `%APPDATA%\ytmr\widget.toml`.
+
 Lần đầu chạy bản 0.3, playstyle của bản cũ được tách làm đôi: phần giao diện thành một
-giao diện cùng tên, phần âm thanh ở lại. File cũ không bị sửa.
+giao diện cùng tên, phần âm thanh ở lại. Lần đầu chạy bản 0.5, vẻ ngoài của widget đang
+dùng được giữ thành một kiểu tên "Của tôi". File cũ không bị sửa.
 
 Sóng nhạc chuyển động theo âm thanh thật. Cửa sổ nhờ Windows đưa tiếng của riêng
 WebView2 trong app này, chỉ khi có sóng đang hiện và nhạc đang phát; không nghe micro
@@ -233,13 +284,13 @@ ytmr-host.exe  (luôn chạy)            ytmr.exe  (chạy khi cần)
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `crates/ytmr-core` | Kiểu dữ liệu, giao thức pipe, playstyle, giao diện, đọc dữ liệu trang |
+| `crates/ytmr-core` | Kiểu dữ liệu, giao thức pipe, playstyle, giao diện, kiểu widget, đọc dữ liệu trang |
 | `crates/ytmr-host` | Tiến trình nền; `src/board` là thẻ Win+W |
 | `crates/ytmr-host/js/bridge.js` | Mọi thứ phụ thuộc vào bên trong trang YouTube Music |
 | `crates/ytmr-ui` | Cửa sổ chính và widget nổi |
 | `crates/ytmr-ui/lang` | Bản dịch chữ trong các file `.slint` |
 | `crates/ytmr-core/src/language.rs` | Danh sách ngôn ngữ và mọi chữ còn lại |
-| `presets`, `themes` | Playstyle và giao diện có sẵn |
+| `presets`, `themes`, `widgets` | Playstyle, giao diện và kiểu widget có sẵn |
 | `packaging` | Manifest, hình và script tạo gói MSIX |
 
 Host là nơi duy nhất giữ trạng thái; các cửa sổ chỉ gửi lệnh và hiển thị. Hàng đợi do
