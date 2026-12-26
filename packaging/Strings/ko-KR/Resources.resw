@@ -4,6 +4,6 @@
   <resheader name="version"><value>2.0</value></resheader>
   <data name="AppDescription" xml:space="preserve"><value>PC용 YouTube Music</value></data>
   <data name="WidgetName" xml:space="preserve"><value>재생 중</value></data>
-  <data name="WidgetDescription" xml:space="preserve"><value>Otoha Music에서 재생 중인 곡과 제어 버튼</value></data>
+  <data name="WidgetDescription" xml:space="preserve"><value>Youtube MWrap에서 재생 중인 곡과 제어 버튼</value></data>
   <data name="WidgetPreview" xml:space="preserve"><value>커버, 곡 제목, 제어 버튼</value></data>
 </root>

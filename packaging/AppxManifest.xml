@@ -10,13 +10,13 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap uap3 com desktop6 rescap">
 
-  <!-- The name from before the app was called Otoha Music. Another one would make
+  <!-- The name from before the app was called Youtube MWrap. Another one would make
        it another app, installed next to the old one. -->
   <Identity Name="ytmr" Publisher="CN=ytmr" Version="0.0.0.0" ProcessorArchitecture="x64" />
 
   <Properties>
-    <DisplayName>Otoha Music</DisplayName>
-    <PublisherDisplayName>Otoha Music</PublisherDisplayName>
+    <DisplayName>Youtube MWrap</DisplayName>
+    <PublisherDisplayName>Youtube MWrap</PublisherDisplayName>
     <Logo>Images\StoreLogo.png</Logo>
     <!-- Keep login, settings and playstyles in the normal AppData folders, shared
          with a copy that runs without the package. -->
@@ -41,20 +41,20 @@
 
   <Applications>
     <Application Id="App" Executable="ytmr.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="Otoha Music" Description="ms-resource:AppDescription"
+      <uap:VisualElements DisplayName="Youtube MWrap" Description="ms-resource:AppDescription"
         BackgroundColor="transparent"
         Square150x150Logo="Images\Square150x150Logo.png"
         Square44x44Logo="Images\Square44x44Logo.png" />
       <Extensions>
         <com:Extension Category="windows.comServer">
           <com:ComServer>
-            <com:ExeServer Executable="ytmr-host.exe" Arguments="--board" DisplayName="Otoha Music">
-              <com:Class Id="7a1d3f52-9c0e-4b7a-8d46-2f5be0c1a937" DisplayName="Otoha Music widget" />
+            <com:ExeServer Executable="ytmr-host.exe" Arguments="--board" DisplayName="Youtube MWrap">
+              <com:Class Id="7a1d3f52-9c0e-4b7a-8d46-2f5be0c1a937" DisplayName="Youtube MWrap widget" />
             </com:ExeServer>
           </com:ComServer>
         </com:Extension>
         <uap3:Extension Category="windows.appExtension">
-          <uap3:AppExtension Name="com.microsoft.windows.widgets" DisplayName="Otoha Music" Id="ytmr" PublicFolder="Public">
+          <uap3:AppExtension Name="com.microsoft.windows.widgets" DisplayName="Youtube MWrap" Id="ytmr" PublicFolder="Public">
             <uap3:Properties>
               <WidgetProvider>
                 <ProviderIcons>

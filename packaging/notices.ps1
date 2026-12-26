@@ -1,5 +1,5 @@
 <#
-Collects the license texts of everything that is linked into Otoha Music.
+Collects the license texts of everything that is linked into Youtube MWrap.
 
   notices.ps1 -Folder <folder>   writes THIRD-PARTY.txt and RUST-LIBRARY.html there
 
@@ -56,7 +56,7 @@ if ($missing) { throw "No license text for: $($missing -join ', '). Add it to pa
 
 $line = '=' * 78
 $parts = @(
-    "Otoha Music contains the software listed here. Its own license is in LICENSE.txt,`n" +
+    "Youtube MWrap contains the software listed here. Its own license is in LICENSE.txt,`n" +
     "which is also the license Slint is used under. The notices of the Rust standard`n" +
     'library are in RUST-LIBRARY.html.'
     $rows -join "`n"

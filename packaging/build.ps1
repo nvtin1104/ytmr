@@ -1,5 +1,5 @@
 <#
-Builds Otoha Music and puts it into an MSIX package under target\msix.
+Builds Youtube MWrap and puts it into an MSIX package under target\msix.
 
   build.ps1                      ytmr.msix, unsigned
   build.ps1 -Thumbprint <hash>   signed with a certificate from Cert:\CurrentUser\My,
@@ -41,7 +41,7 @@ try {
 if (Test-Path $layout) {
     # An installed development copy runs from this very folder.
     $running = Get-Process ytmr, ytmr-host -ErrorAction Ignore | Where-Object Path -like "$layout\*"
-    if ($running) { throw 'Otoha Music is running from the build folder; quit it from the tray first' }
+    if ($running) { throw 'Youtube MWrap is running from the build folder; quit it from the tray first' }
     Remove-Item $layout -Recurse -Force
 }
 New-Item -ItemType Directory $layout, "$layout\Public" | Out-Null

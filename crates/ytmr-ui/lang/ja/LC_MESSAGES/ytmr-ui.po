@@ -455,8 +455,8 @@ msgstr "タイマーを解除"
 msgid "Mute"
 msgstr "ミュート"
 
-msgid "Open Otoha Music"
-msgstr "Otoha Music を開く"
+msgid "Open Youtube MWrap"
+msgstr "Youtube MWrap を開く"
 
 msgid "Hide widget"
 msgstr "ウィジェットを隠す"

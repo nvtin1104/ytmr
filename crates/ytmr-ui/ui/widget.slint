@@ -67,7 +67,7 @@ component OpenCover inherits Cover {
     url: App.thumb;
     themed: true;
     accessible-role: button;
-    accessible-label: @tr("Open Otoha Music");
+    accessible-label: @tr("Open Youtube MWrap");
     accessible-action-default => { App.open-window(); }
     TouchArea {
         mouse-cursor: pointer;
@@ -82,7 +82,7 @@ export component WidgetWindow inherits Window {
     callback toggle-size();
     callback dismiss();
 
-    title: "Otoha Music widget";
+    title: "Youtube MWrap widget";
     icon: @image-url("icons/ytmr.png");
     no-frame: true;
     always-on-top: true;

@@ -4,6 +4,6 @@
   <resheader name="version"><value>2.0</value></resheader>
   <data name="AppDescription" xml:space="preserve"><value>YouTube Music for your PC</value></data>
   <data name="WidgetName" xml:space="preserve"><value>Now playing</value></data>
-  <data name="WidgetDescription" xml:space="preserve"><value>The song playing in Otoha Music, with controls</value></data>
+  <data name="WidgetDescription" xml:space="preserve"><value>The song playing in Youtube MWrap, with controls</value></data>
   <data name="WidgetPreview" xml:space="preserve"><value>Cover, song title and playback buttons</value></data>
 </root>

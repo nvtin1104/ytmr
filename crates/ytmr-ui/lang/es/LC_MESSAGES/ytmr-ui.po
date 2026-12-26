@@ -455,8 +455,8 @@ msgstr "Cancelar temporizador"
 msgid "Mute"
 msgstr "Silenciar"
 
-msgid "Open Otoha Music"
-msgstr "Abrir Otoha Music"
+msgid "Open Youtube MWrap"
+msgstr "Abrir Youtube MWrap"
 
 msgid "Hide widget"
 msgstr "Ocultar widget"

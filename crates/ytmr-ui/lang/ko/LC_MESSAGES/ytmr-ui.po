@@ -455,8 +455,8 @@ msgstr "타이머 취소"
 msgid "Mute"
 msgstr "음소거"
 
-msgid "Open Otoha Music"
-msgstr "Otoha Music 열기"
+msgid "Open Youtube MWrap"
+msgstr "Youtube MWrap 열기"
 
 msgid "Hide widget"
 msgstr "위젯 숨기기"

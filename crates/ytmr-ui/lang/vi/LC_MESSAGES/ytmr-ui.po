@@ -455,8 +455,8 @@ msgstr "Hủy hẹn giờ"
 msgid "Mute"
 msgstr "Tắt tiếng"
 
-msgid "Open Otoha Music"
-msgstr "Mở Otoha Music"
+msgid "Open Youtube MWrap"
+msgstr "Mở Youtube MWrap"
 
 msgid "Hide widget"
 msgstr "Ẩn widget"

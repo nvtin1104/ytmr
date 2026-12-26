@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicU8, Ordering};
 use serde::{Deserialize, Serialize};
 
 /// The name of the app, the same in every language.
-pub const APP_NAME: &str = "Otoha Music";
+pub const APP_NAME: &str = "Youtube MWrap";
 
 /// Serialized as the code that also names the folder with the UI's texts and
 /// that YouTube Music understands.
@@ -194,7 +194,7 @@ pub fn fill(text: &str, value: &str) -> String {
 }
 
 const EN: Texts = Texts {
-    open_app: "Open Otoha Music",
+    open_app: "Open Youtube MWrap",
     play: "Play",
     pause: "Pause",
     next: "Next",
@@ -259,7 +259,7 @@ const EN: Texts = Texts {
 };
 
 const VI: Texts = Texts {
-    open_app: "Mở Otoha Music",
+    open_app: "Mở Youtube MWrap",
     play: "Phát",
     pause: "Tạm dừng",
     next: "Bài tiếp",
@@ -324,7 +324,7 @@ const VI: Texts = Texts {
 };
 
 const JA: Texts = Texts {
-    open_app: "Otoha Music を開く",
+    open_app: "Youtube MWrap を開く",
     play: "再生",
     pause: "一時停止",
     next: "次の曲",
@@ -389,7 +389,7 @@ const JA: Texts = Texts {
 };
 
 const KO: Texts = Texts {
-    open_app: "Otoha Music 열기",
+    open_app: "Youtube MWrap 열기",
     play: "재생",
     pause: "일시중지",
     next: "다음 곡",
@@ -454,7 +454,7 @@ const KO: Texts = Texts {
 };
 
 const ES: Texts = Texts {
-    open_app: "Abrir Otoha Music",
+    open_app: "Abrir Youtube MWrap",
     play: "Reproducir",
     pause: "Pausar",
     next: "Siguiente",

@@ -4,6 +4,6 @@
   <resheader name="version"><value>2.0</value></resheader>
   <data name="AppDescription" xml:space="preserve"><value>YouTube Music cho máy tính</value></data>
   <data name="WidgetName" xml:space="preserve"><value>Đang phát</value></data>
-  <data name="WidgetDescription" xml:space="preserve"><value>Bài đang phát trong Otoha Music, kèm nút điều khiển</value></data>
+  <data name="WidgetDescription" xml:space="preserve"><value>Bài đang phát trong Youtube MWrap, kèm nút điều khiển</value></data>
   <data name="WidgetPreview" xml:space="preserve"><value>Bìa, tên bài và các nút điều khiển</value></data>
 </root>
