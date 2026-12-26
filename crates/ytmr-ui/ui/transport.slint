@@ -1,8 +1,9 @@
 // Playback controls, shared by the bar at the bottom and the player page.
 
 import { Theme, Icons } from "theme.slint";
-import { App, Section } from "model.slint";
+import { App, Look, Section } from "model.slint";
 import { Bar, Cover, IconButton } from "controls.slint";
+import { Wave } from "wave.slint";
 
 export component LikeButton inherits IconButton {
     icon: App.liked ? Icons.heart-full : Icons.heart;
@@ -13,15 +14,16 @@ export component LikeButton inherits IconButton {
 }
 
 export component Transport inherits HorizontalLayout {
-    in property <length> size: 40px;
+    in property <length> size: round(40 * Look.button-size / 100) * 1px;
+    private property <float> zoom: Look.button-size / 100;
     alignment: center;
     spacing: 6px;
-    VerticalLayout {
+    if Look.shuffle: VerticalLayout {
         alignment: center;
         IconButton {
             icon: Icons.shuffle;
             label: @tr("Shuffle");
-            size: 34px;
+            size: 34px * root.zoom;
             active: App.shuffle;
             clicked => { App.toggle-shuffle(); }
         }
@@ -31,6 +33,7 @@ export component Transport inherits HorizontalLayout {
         IconButton {
             icon: Icons.previous;
             label: @tr("Previous");
+            size: 36px * root.zoom;
             clicked => { App.previous(); }
         }
     }
@@ -46,15 +49,16 @@ export component Transport inherits HorizontalLayout {
         IconButton {
             icon: Icons.next;
             label: @tr("Next");
+            size: 36px * root.zoom;
             clicked => { App.next(); }
         }
     }
-    VerticalLayout {
+    if Look.repeat: VerticalLayout {
         alignment: center;
         IconButton {
             icon: App.repeat == 2 ? Icons.repeat-one : Icons.repeat;
             label: App.repeat == 0 ? @tr("Repeat: off") : App.repeat == 1 ? @tr("Repeat: all") : @tr("Repeat: one song");
-            size: 34px;
+            size: 34px * root.zoom;
             active: App.repeat != 0;
             clicked => { App.cycle-repeat(); }
         }
@@ -66,13 +70,14 @@ export component Progress inherits HorizontalLayout {
     Text {
         width: 44px;
         text: App.position-text;
-        font-size: 11px;
+        font-size: 11px * Theme.scale;
         color: Theme.dim;
         horizontal-alignment: right;
         vertical-alignment: center;
     }
     Bar {
         label: @tr("Playback position");
+        look: Look.progress;
         value: App.position;
         maximum: App.duration;
         enabled: !App.ad && App.duration > 0;
@@ -81,7 +86,7 @@ export component Progress inherits HorizontalLayout {
     Text {
         width: 44px;
         text: App.duration-text;
-        font-size: 11px;
+        font-size: 11px * Theme.scale;
         color: Theme.dim;
         vertical-alignment: center;
     }
@@ -92,11 +97,11 @@ export component Extras inherits HorizontalLayout {
     spacing: 4px;
     if App.sleep-text != "": Text {
         text: App.sleep-text;
-        font-size: 11px;
+        font-size: 11px * Theme.scale;
         color: Theme.accent;
         vertical-alignment: center;
     }
-    VerticalLayout {
+    if Look.timer: VerticalLayout {
         alignment: center;
         timer := ContextMenuArea {
             width: 36px;
@@ -115,7 +120,7 @@ export component Extras inherits HorizontalLayout {
             }
         }
     }
-    VerticalLayout {
+    if Look.volume: VerticalLayout {
         alignment: center;
         IconButton {
             private property <float> before: 50;
@@ -131,7 +136,7 @@ export component Extras inherits HorizontalLayout {
             }
         }
     }
-    VerticalLayout {
+    if Look.volume: VerticalLayout {
         alignment: center;
         Bar {
             width: 90px;
@@ -143,7 +148,7 @@ export component Extras inherits HorizontalLayout {
             released(value) => { App.set-volume(value); }
         }
     }
-    VerticalLayout {
+    if Look.queue: VerticalLayout {
         alignment: center;
         IconButton {
             icon: Icons.queue;
@@ -155,11 +160,22 @@ export component Extras inherits HorizontalLayout {
 }
 
 export component PlayerBar inherits Rectangle {
-    height: 84px;
+    private property <bool> compact: Look.compact-bar;
+    height: root.compact ? 56px : 84px;
     background: Theme.surface;
 
+    if Look.wave-bar: Wave { }
+    if root.compact: Bar {
+        y: -8px;
+        height: 16px;
+        label: @tr("Playback position");
+        value: App.position;
+        maximum: App.duration;
+        enabled: !App.ad && App.duration > 0;
+        released(value) => { App.seek(value); }
+    }
     HorizontalLayout {
-        padding: 10px;
+        padding: root.compact ? 8px : 10px;
         padding-left: 16px;
         padding-right: 16px;
         spacing: 16px;
@@ -171,8 +187,9 @@ export component PlayerBar inherits Rectangle {
             HorizontalLayout {
                 spacing: 12px;
                 Cover {
-                    width: 64px;
+                    width: root.compact ? 40px : 64px;
                     url: App.thumb;
+                    themed: true;
                     TouchArea {
                         mouse-cursor: pointer;
                         clicked => { App.go(Section.player); }
@@ -184,19 +201,19 @@ export component PlayerBar inherits Rectangle {
                     horizontal-stretch: 1;
                     Text {
                         text: App.title == "" ? @tr("Nothing playing yet") : App.title;
-                        font-size: 14px;
+                        font-size: 14px * Theme.scale;
                         font-weight: 600;
                         color: Theme.text;
                         overflow: elide;
                     }
                     Text {
                         text: App.ad ? @tr("Advertisement") : App.artist;
-                        font-size: 12px;
+                        font-size: 12px * Theme.scale;
                         color: Theme.dim;
                         overflow: elide;
                     }
                 }
-                VerticalLayout {
+                if Look.like: VerticalLayout {
                     alignment: center;
                     LikeButton { }
                 }
@@ -207,8 +224,10 @@ export component PlayerBar inherits Rectangle {
             min-width: 300px;
             preferred-width: 0px;
             alignment: center;
-            Transport { }
-            Progress { }
+            Transport {
+                size: round((root.compact ? 36 : 40) * Look.button-size / 100) * 1px;
+            }
+            if !root.compact: Progress { }
         }
         Rectangle {
             horizontal-stretch: 1;

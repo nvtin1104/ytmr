@@ -1,0 +1,18 @@
+name = "Hào quang"
+
+[colors]
+background = "#0a0a0c"
+
+[player]
+cover_shape = "round"
+
+[wave]
+player = true
+bar = true
+widget = true
+style = "ring"
+color = "two"
+opacity = 90
+
+[window]
+radius = 20

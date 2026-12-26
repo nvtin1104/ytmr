@@ -1,0 +1,11 @@
+name = "Đêm"
+
+[colors]
+accent = "#8fa8ff"
+background = "#10131f"
+
+[player]
+layout = "vinyl"
+
+[window]
+radius = 20

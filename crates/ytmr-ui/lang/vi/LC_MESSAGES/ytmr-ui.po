@@ -20,44 +20,257 @@ msgstr "Đang phát"
 msgid "Playstyle"
 msgstr "Playstyle"
 
+msgid "Appearance"
+msgstr "Giao diện"
+
 msgid "Floating widget"
 msgstr "Widget nổi"
+
+msgid "Language"
+msgstr "Ngôn ngữ"
 
 msgid "Sign in"
 msgstr "Đăng nhập"
 
-msgid "Nothing playing yet"
-msgstr "Chưa phát bài nào"
+msgid "Clear text"
+msgstr "Xóa chữ"
 
-msgid "Advertisement"
-msgstr "Quảng cáo"
+msgid "Choose your language"
+msgstr "Chọn ngôn ngữ"
 
-msgid "Previous"
-msgstr "Bài trước"
+msgid "You can change it at any time in the sidebar."
+msgstr "Bạn có thể đổi lại bất cứ lúc nào ở thanh bên."
 
-msgid "Next"
-msgstr "Bài tiếp"
+msgid "Close"
+msgstr "Đóng"
 
-msgid "Pause"
-msgstr "Tạm dừng"
+msgid "Any color"
+msgstr "Màu bất kỳ"
 
-msgid "Play"
-msgstr "Phát"
+msgid "{}, e.g. #ff4d5e"
+msgstr "{}, ví dụ #ff4d5e"
 
-msgid "Open Otoha Music"
-msgstr "Mở Otoha Music"
+msgid "Colors and text"
+msgstr "Màu và chữ"
 
-msgid "Playback position"
-msgstr "Vị trí phát"
+msgid "Accent color"
+msgstr "Màu nhấn"
 
-msgid "Hide widget"
-msgstr "Ẩn widget"
+msgid "From cover"
+msgstr "Theo bìa"
 
-msgid "Make smaller"
-msgstr "Thu nhỏ"
+msgid "Second color"
+msgstr "Màu thứ hai"
 
-msgid "Make larger"
-msgstr "Phóng to"
+msgid "Automatic"
+msgstr "Tự động"
+
+msgid "Background color"
+msgstr "Màu nền"
+
+msgid "Text color"
+msgstr "Màu chữ"
+
+msgid "Font"
+msgstr "Phông chữ"
+
+msgid "Search the fonts on this computer"
+msgstr "Tìm font trên máy này"
+
+msgid "Text size"
+msgstr "Cỡ chữ"
+
+msgid "Background"
+msgstr "Nền"
+
+msgid "Glow"
+msgstr "Ánh sáng nhẹ"
+
+msgid "One color"
+msgstr "Một màu"
+
+msgid "Gradient"
+msgstr "Chuyển màu"
+
+msgid "Album cover"
+msgstr "Bìa album"
+
+msgid "Your picture"
+msgstr "Ảnh của bạn"
+
+msgid "Second background color"
+msgstr "Màu nền thứ hai"
+
+msgid "Direction"
+msgstr "Hướng"
+
+msgid "Choose a picture…"
+msgstr "Chọn ảnh…"
+
+msgid "Blur"
+msgstr "Độ mờ"
+
+msgid "Darken with the background color"
+msgstr "Phủ màu nền lên ảnh"
+
+msgid "Behind the whole window"
+msgstr "Dùng cho cả cửa sổ"
+
+msgid "Waves of the music"
+msgstr "Sóng nhạc"
+
+msgid "On the player page"
+msgstr "Ở trang Đang phát"
+
+msgid "In the bar at the bottom"
+msgstr "Ở thanh phát dưới cùng"
+
+msgid "On the floating widget"
+msgstr "Ở widget nổi"
+
+msgid "Style"
+msgstr "Kiểu"
+
+msgid "Flow"
+msgstr "Dòng chảy"
+
+msgid "Bars"
+msgstr "Cột"
+
+msgid "Mirrored bars"
+msgstr "Cột đối xứng"
+
+msgid "Line"
+msgstr "Đường"
+
+msgid "Around the cover"
+msgstr "Vòng quanh bìa"
+
+msgid "Goes around the big cover and the record. Elsewhere it shows as flow."
+msgstr "Chạy quanh bìa lớn và đĩa than. Ở những chỗ khác sẽ hiện kiểu Dòng chảy."
+
+msgid "Color"
+msgstr "Màu"
+
+msgid "Two colors"
+msgstr "Hai màu"
+
+msgid "Sensitivity"
+msgstr "Độ nhạy"
+
+msgid "Height"
+msgstr "Chiều cao"
+
+msgid "Smoothness"
+msgstr "Độ mượt"
+
+msgid "Opacity"
+msgstr "Độ đậm"
+
+msgid "Player"
+msgstr "Trình phát"
+
+msgid "Player layout"
+msgstr "Bố cục trình phát"
+
+msgid "Big cover"
+msgstr "Bìa lớn"
+
+msgid "Vinyl"
+msgstr "Đĩa than"
+
+msgid "Cassette"
+msgstr "Cassette"
+
+msgid "Minimal"
+msgstr "Tối giản"
+
+msgid "Lyrics"
+msgstr "Lời"
+
+msgid "Cover size"
+msgstr "Cỡ bìa"
+
+msgid "Cover shape"
+msgstr "Hình bìa"
+
+msgid "Rounded"
+msgstr "Bo góc"
+
+msgid "Square"
+msgstr "Vuông"
+
+msgid "Round"
+msgstr "Tròn"
+
+msgid "Progress bar"
+msgstr "Thanh tiến trình"
+
+msgid "Thin"
+msgstr "Mảnh"
+
+msgid "Thick"
+msgstr "Dày"
+
+msgid "Wavy"
+msgstr "Gợn sóng"
+
+msgid "Position of the buttons in the player"
+msgstr "Vị trí nút trong trình phát"
+
+msgid "Left"
+msgstr "Trái"
+
+msgid "Center"
+msgstr "Giữa"
+
+msgid "Right"
+msgstr "Phải"
+
+msgid "Button size"
+msgstr "Cỡ nút"
+
+msgid "Buttons to show"
+msgstr "Nút được hiện"
+
+msgid "Shuffle"
+msgstr "Trộn bài"
+
+msgid "Repeat"
+msgstr "Lặp lại"
+
+msgid "Like"
+msgstr "Thích"
+
+msgid "Sleep timer"
+msgstr "Hẹn giờ tắt"
+
+msgid "Volume"
+msgstr "Âm lượng"
+
+msgid "Queue"
+msgstr "Hàng đợi"
+
+msgid "Window and floating widget"
+msgstr "Cửa sổ và widget nổi"
+
+msgid "Rounded corners"
+msgstr "Bo góc"
+
+msgid "Sidebar with icons only"
+msgstr "Thanh bên chỉ có biểu tượng"
+
+msgid "Low bar at the bottom"
+msgstr "Thanh phát gọn"
+
+msgid "Opacity of the widget"
+msgstr "Độ đậm của widget"
+
+msgid "Size of the widget"
+msgstr "Cỡ widget"
+
+msgid "Theme name"
+msgstr "Tên giao diện"
 
 msgid "Play now"
 msgstr "Phát ngay"
@@ -119,98 +332,23 @@ msgstr "Lịch sử"
 msgid "All"
 msgstr "Tất cả"
 
-msgid "Queue"
-msgstr "Hàng đợi"
-
 msgid "Close queue"
 msgstr "Đóng hàng đợi"
 
 msgid "No songs yet."
 msgstr "Chưa có bài nào."
 
-msgid "Unlike"
-msgstr "Bỏ thích"
+msgid "Nothing playing yet"
+msgstr "Chưa phát bài nào"
 
-msgid "Like"
-msgstr "Thích"
+msgid "Advertisement"
+msgstr "Quảng cáo"
 
-msgid "Shuffle"
-msgstr "Trộn bài"
+msgid "Save"
+msgstr "Lưu"
 
-msgid "Repeat: off"
-msgstr "Lặp lại: tắt"
-
-msgid "Repeat: all"
-msgstr "Lặp lại: tất cả"
-
-msgid "Repeat: one song"
-msgstr "Lặp lại: một bài"
-
-msgid "Stop after {} minutes"
-msgstr "Tắt nhạc sau {} phút"
-
-msgid "Cancel timer"
-msgstr "Hủy hẹn giờ"
-
-msgid "Sleep timer"
-msgstr "Hẹn giờ tắt"
-
-msgid "Mute"
-msgstr "Tắt tiếng"
-
-msgid "Volume"
-msgstr "Âm lượng"
-
-msgid "From cover"
-msgstr "Theo bìa"
-
-msgid "{}, e.g. #ff4d5e"
-msgstr "{}, ví dụ #ff4d5e"
-
-msgid "Appearance"
-msgstr "Giao diện"
-
-msgid "Player layout"
-msgstr "Bố cục trình phát"
-
-msgid "Big cover"
-msgstr "Bìa lớn"
-
-msgid "Vinyl"
-msgstr "Đĩa than"
-
-msgid "Cassette"
-msgstr "Cassette"
-
-msgid "Minimal"
-msgstr "Tối giản"
-
-msgid "Lyrics"
-msgstr "Lời"
-
-msgid "Accent color"
-msgstr "Màu nhấn"
-
-msgid "Background color"
-msgstr "Màu nền"
-
-msgid "Font"
-msgstr "Phông chữ"
-
-msgid "Rounded corners"
-msgstr "Bo góc"
-
-msgid "Position of the buttons in the player"
-msgstr "Vị trí nút trong trình phát"
-
-msgid "Left"
-msgstr "Trái"
-
-msgid "Center"
-msgstr "Giữa"
-
-msgid "Right"
-msgstr "Phải"
+msgid "Save as new"
+msgstr "Lưu thành mới"
 
 msgid "Playback"
 msgstr "Chế độ phát"
@@ -281,23 +419,50 @@ msgstr "Cân bằng âm lượng (đoạn nhỏ to hơn, đoạn to nhỏ lại)
 msgid "Playstyle name"
 msgstr "Tên playstyle"
 
-msgid "Save"
-msgstr "Lưu"
+msgid "Unlike"
+msgstr "Bỏ thích"
 
-msgid "Save as new"
-msgstr "Lưu thành mới"
+msgid "Previous"
+msgstr "Bài trước"
 
-msgid "Clear text"
-msgstr "Xóa chữ"
+msgid "Pause"
+msgstr "Tạm dừng"
 
-msgid "Language"
-msgstr "Ngôn ngữ"
+msgid "Play"
+msgstr "Phát"
 
-msgid "Choose your language"
-msgstr "Chọn ngôn ngữ"
+msgid "Next"
+msgstr "Bài tiếp"
 
-msgid "You can change it at any time in the sidebar."
-msgstr "Bạn có thể đổi lại bất cứ lúc nào ở thanh bên."
+msgid "Repeat: off"
+msgstr "Lặp lại: tắt"
 
-msgid "Close"
-msgstr "Đóng"
+msgid "Repeat: all"
+msgstr "Lặp lại: tất cả"
+
+msgid "Repeat: one song"
+msgstr "Lặp lại: một bài"
+
+msgid "Playback position"
+msgstr "Vị trí phát"
+
+msgid "Stop after {} minutes"
+msgstr "Tắt nhạc sau {} phút"
+
+msgid "Cancel timer"
+msgstr "Hủy hẹn giờ"
+
+msgid "Mute"
+msgstr "Tắt tiếng"
+
+msgid "Open Otoha Music"
+msgstr "Mở Otoha Music"
+
+msgid "Hide widget"
+msgstr "Ẩn widget"
+
+msgid "Make smaller"
+msgstr "Thu nhỏ"
+
+msgid "Make larger"
+msgstr "Phóng to"

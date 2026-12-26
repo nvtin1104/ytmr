@@ -6,18 +6,21 @@ use slint::{ComponentHandle, Global, Model, ModelRc, SharedString, Timer, TimerM
 use ytmr_core::{
     language::{Language, fill, texts},
     model::{Item as Entry, ItemKind, Page, PlayerState, Queue, Repeat, ShelfStyle, Target, Watch},
-    preset::{self, Layout},
     protocol::{Command, Library, Message, Response, Role, SearchFilter, Source},
+    store,
+    theme::Layout,
 };
 
 use crate::{
-    App, Item, MainWindow, Row, RowKind, Section, Style, Theme, desktop, language,
+    App, Item, Look, MainWindow, Row, RowKind, Section, Style, Theme, Waves, desktop, language,
     link::{self, Event, Host},
+    looks::{self, Looks},
     palette::Palette,
     pictures,
     player::Player,
     quit, raise,
     style::Styles,
+    wave,
 };
 
 type Reply = Result<Response, String>;
@@ -97,11 +100,21 @@ struct Controller {
     notice: Timer,
 
     styles: Styles,
-    /// A preview is on its way; what the host reports meanwhile is outdated.
-    previewing: bool,
-    preview_again: bool,
+    looks: Looks,
+    /// Previews of the playstyle and of the theme.
+    style_preview: Preview,
+    look_preview: Preview,
     /// Track the lyrics on screen belong to.
     lyrics_of: String,
+}
+
+/// Edits on their way to the host. One at a time, so that dragging a slider does
+/// not queue up hundreds.
+#[derive(Default)]
+struct Preview {
+    /// What the host reports meanwhile is outdated.
+    busy: bool,
+    again: bool,
 }
 
 /// Pages kept for going back.
@@ -142,11 +155,20 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         });
     });
 
+    let weak = window.as_weak();
+    wave::start(Duration::from_millis(33), move || {
+        if let Some(window) = weak.upgrade() {
+            let waves = Waves::get(&window);
+            waves.set_frame(waves.get_frame().wrapping_add(1));
+        }
+    });
+
     bind(&window);
     let rows = Rc::new(VecModel::default());
     App::get(&window).set_rows(ModelRc::from(rows.clone()));
     window.show()?;
     let styles = Styles::new(&window);
+    let looks = Looks::new(&window);
     CONTROLLER.set(Some(Controller {
         window,
         host,
@@ -160,14 +182,19 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         player: Player::default(),
         notice: Timer::default(),
         styles,
-        previewing: false,
-        preview_again: false,
+        looks,
+        style_preview: Preview::default(),
+        look_preview: Preview::default(),
         lyrics_of: String::new(),
     }));
 
     let clock = Timer::default();
     clock.start(TimerMode::Repeated, Duration::from_millis(500), || {
-        with(|c| c.player.show_position(&c.app()));
+        with(|c| {
+            c.player.show_position(&c.app());
+            // Nothing tells when the window was minimized.
+            c.show_waves();
+        });
     });
     slint::run_event_loop()?;
     CONTROLLER.take();
@@ -246,6 +273,40 @@ fn bind(window: &MainWindow) {
     style.on_choose(|index| with(|c| c.choose_style(at(index))));
     style.on_save(|| with(|c| c.save_style()));
     style.on_delete(|| with(|c| c.delete_style()));
+
+    let look = Look::get(window);
+    looks::bind_drawings(&look, &Waves::get(window));
+    look.on_edited(|| {
+        with(|c| {
+            c.looks.read();
+            c.preview_look();
+        })
+    });
+    look.on_choose(|index| with(|c| c.choose_look(at(index))));
+    look.on_save(|| with(|c| c.save_look()));
+    look.on_delete(|| with(|c| c.delete_look()));
+    look.on_search_fonts(|| with(|c| c.looks.search_fonts()));
+    look.on_choose_picture(choose_picture);
+}
+
+/// Asks for a picture and takes it over, both of which take their time.
+fn choose_picture() {
+    std::thread::spawn(|| {
+        let Some(path) = desktop::pick_picture() else {
+            return;
+        };
+        let name = pictures::import(&path);
+        let _ = slint::invoke_from_event_loop(move || {
+            with(|c| match name {
+                Some(name) => {
+                    Look::get(&c.window).set_picture(name.into());
+                    c.looks.read();
+                    c.preview_look();
+                }
+                None => c.notify(texts().bad_picture),
+            });
+        });
+    });
 }
 
 /// Indexes come from our own models; anything odd simply finds nothing.
@@ -285,11 +346,16 @@ impl Controller {
                 }
                 self.load_playlists();
                 self.load_styles();
+                self.load_looks();
             }
             Event::Refused => quit(),
             Event::Lost => {
                 self.app().set_connected(false);
                 self.player.state.playing = false;
+                wave::set_process(None);
+                self.show_waves();
+                self.style_preview = Preview::default();
+                self.look_preview = Preview::default();
                 for (_, reply) in std::mem::take(&mut self.waiting) {
                     reply(self, Err(texts().connection_lost.into()));
                 }
@@ -309,11 +375,17 @@ impl Controller {
             Message::State(state) => self.on_state(state),
             Message::Queue(queue) => self.show_queue(queue),
             Message::Preset(preset) => {
-                if !self.previewing {
+                if !self.style_preview.busy {
                     self.styles.set_current(preset);
+                }
+            }
+            Message::Theme(theme) => {
+                if !self.look_preview.busy {
+                    self.looks.set_current(*theme);
                     self.show_theme();
                 }
             }
+            Message::Sound(process) => wave::set_process(process),
             Message::Language(chosen) => self.show_language(chosen),
             Message::Focus => raise(self.window.window()),
             Message::Close => quit(),
@@ -348,6 +420,7 @@ impl Controller {
             return;
         }
         self.styles.show();
+        self.looks.show();
         self.player.show_position(&self.app());
         self.show_status();
         // The page translates its titles too, so ask for everything again.
@@ -366,6 +439,7 @@ impl Controller {
         let signed_in = old.ready && !old.signed_in && state.ready && state.signed_in;
         self.player.update(&App::get(&self.window), state);
         self.show_theme();
+        self.show_waves();
         // Signing in changes everything that was loaded before.
         if signed_in {
             self.history.clear();
@@ -439,28 +513,19 @@ impl Controller {
         }
     }
 
-    fn show_theme(&mut self) {
-        let look = &self.styles.draft.look;
-        Palette::new(look, self.player.color).apply(&Theme::get(&self.window), look);
-        self.load_lyrics();
-    }
-
-    /// Lets the host play what the page shows. One at a time, so that dragging
-    /// a slider does not queue up hundreds.
+    /// Lets the host play what the page shows.
     fn preview(&mut self) {
-        self.show_theme();
-        if self.previewing {
-            self.preview_again = true;
+        if self.style_preview.busy {
+            self.style_preview.again = true;
             return;
         }
-        self.previewing = true;
+        self.style_preview.busy = true;
         let preset = self.styles.draft.clone();
         self.ask(Command::PreviewPreset { preset }, |c, reply| {
-            c.previewing = false;
+            let again = std::mem::take(&mut c.style_preview).again;
             if let Err(e) = reply {
-                c.preview_again = false;
                 c.notify(&e);
-            } else if std::mem::take(&mut c.preview_again) {
+            } else if again {
                 c.preview();
             }
         });
@@ -475,7 +540,7 @@ impl Controller {
     fn save_style(&mut self) {
         let title = Style::get(&self.window).get_new_name();
         let mut preset = self.styles.draft.clone();
-        preset.name = preset::name(title.trim()).into();
+        preset.name = store::name(title.trim()).into();
         self.ask(Command::SavePreset { preset }, |c, reply| {
             let saved = reply.is_ok();
             c.show_styles(reply);
@@ -490,6 +555,81 @@ impl Controller {
         self.ask(Command::DeletePreset { name }, Self::show_styles);
     }
 
+    // ---- theme ----------------------------------------------------------
+
+    fn load_looks(&mut self) {
+        self.ask(Command::Themes, Self::show_looks);
+    }
+
+    fn show_looks(&mut self, reply: Reply) {
+        match reply {
+            Ok(Response::Themes(all)) => self.looks.set_all(all),
+            Ok(_) => {}
+            Err(e) => self.notify(&e),
+        }
+    }
+
+    fn show_theme(&mut self) {
+        let look = &self.looks.draft;
+        let palette = Palette::new(look, self.player.color);
+        palette.apply(&Theme::get(&self.window), look);
+        wave::set_look(&look.wave, palette.wave);
+        self.load_lyrics();
+        self.show_waves();
+    }
+
+    /// Lets waves move as long as they can be seen.
+    fn show_waves(&self) {
+        let (section, wave) = (self.app().get_section(), &self.looks.draft.wave);
+        let on_page = matches!(section, Section::Player | Section::Look) && wave.player;
+        let in_bar = section != Section::Player && wave.bar;
+        let shown = (on_page || in_bar) && !desktop::is_minimized(self.window.window());
+        wave::update(self.player.state.playing, shown);
+    }
+
+    /// Shows the edited theme here at once, and has the widget follow.
+    fn preview_look(&mut self) {
+        self.show_theme();
+        if self.look_preview.busy {
+            self.look_preview.again = true;
+            return;
+        }
+        self.look_preview.busy = true;
+        let theme = Box::new(self.looks.draft.clone());
+        self.ask(Command::PreviewTheme { theme }, |c, reply| {
+            let again = std::mem::take(&mut c.look_preview).again;
+            if let Err(e) = reply {
+                c.notify(&e);
+            } else if again {
+                c.preview_look();
+            }
+        });
+    }
+
+    fn choose_look(&mut self, index: usize) {
+        if let Some(name) = self.looks.name_at(index) {
+            self.command(Command::UseTheme { name });
+        }
+    }
+
+    fn save_look(&mut self) {
+        let title = Look::get(&self.window).get_new_name();
+        let mut theme = Box::new(self.looks.draft.clone());
+        theme.name = store::name(title.trim()).into();
+        self.ask(Command::SaveTheme { theme }, |c, reply| {
+            let saved = reply.is_ok();
+            c.show_looks(reply);
+            if saved {
+                c.notify(texts().theme_saved);
+            }
+        });
+    }
+
+    fn delete_look(&mut self) {
+        let name = self.looks.draft.name.clone();
+        self.ask(Command::DeleteTheme { name }, Self::show_looks);
+    }
+
     /// Fetches the lyrics if they are on screen and not there yet.
     fn load_lyrics(&mut self) {
         let video_id = match &self.player.state.track {
@@ -497,8 +637,8 @@ impl Controller {
             None => return,
         };
         let app = self.app();
-        let shown =
-            app.get_section() == Section::Player && self.styles.draft.look.layout == Layout::Lyrics;
+        let shown = matches!(app.get_section(), Section::Player | Section::Look)
+            && self.looks.draft.player.layout == Layout::Lyrics;
         if !shown || self.lyrics_of == video_id {
             return;
         }
@@ -525,7 +665,10 @@ impl Controller {
     // ---- pages ----------------------------------------------------------
 
     fn go(&mut self, section: Section) {
-        if matches!(section, Section::Player | Section::Style) {
+        if matches!(section, Section::Player | Section::Style | Section::Look) {
+            if section == Section::Look {
+                self.looks.search_fonts();
+            }
             self.app().set_section(section);
             self.show_back();
             self.load_lyrics();
@@ -733,6 +876,8 @@ impl Controller {
         let app = self.app();
         let elsewhere = app.get_section() != self.view.place.section();
         app.set_can_go_back(elsewhere || !self.history.is_empty());
+        // Every way to another page comes through here.
+        self.show_waves();
     }
 
     fn show_status(&self) {

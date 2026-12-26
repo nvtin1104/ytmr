@@ -20,44 +20,257 @@ msgstr "En reproducción"
 msgid "Playstyle"
 msgstr "Estilo"
 
+msgid "Appearance"
+msgstr "Apariencia"
+
 msgid "Floating widget"
 msgstr "Widget flotante"
+
+msgid "Language"
+msgstr "Idioma"
 
 msgid "Sign in"
 msgstr "Iniciar sesión"
 
-msgid "Nothing playing yet"
-msgstr "Sin reproducción"
+msgid "Clear text"
+msgstr "Borrar texto"
 
-msgid "Advertisement"
-msgstr "Anuncio"
+msgid "Choose your language"
+msgstr "Elige tu idioma"
 
-msgid "Previous"
-msgstr "Anterior"
+msgid "You can change it at any time in the sidebar."
+msgstr "Puedes cambiarlo cuando quieras en la barra lateral."
 
-msgid "Next"
-msgstr "Siguiente"
+msgid "Close"
+msgstr "Cerrar"
 
-msgid "Pause"
-msgstr "Pausar"
+msgid "Any color"
+msgstr "Cualquier color"
 
-msgid "Play"
-msgstr "Reproducir"
+msgid "{}, e.g. #ff4d5e"
+msgstr "{}, p. ej. #ff4d5e"
 
-msgid "Open Otoha Music"
-msgstr "Abrir Otoha Music"
+msgid "Colors and text"
+msgstr "Colores y texto"
 
-msgid "Playback position"
-msgstr "Posición de reproducción"
+msgid "Accent color"
+msgstr "Color de acento"
 
-msgid "Hide widget"
-msgstr "Ocultar widget"
+msgid "From cover"
+msgstr "Según portada"
 
-msgid "Make smaller"
-msgstr "Reducir"
+msgid "Second color"
+msgstr "Segundo color"
 
-msgid "Make larger"
-msgstr "Ampliar"
+msgid "Automatic"
+msgstr "Automático"
+
+msgid "Background color"
+msgstr "Color de fondo"
+
+msgid "Text color"
+msgstr "Color del texto"
+
+msgid "Font"
+msgstr "Fuente"
+
+msgid "Search the fonts on this computer"
+msgstr "Busca entre las fuentes del equipo"
+
+msgid "Text size"
+msgstr "Tamaño del texto"
+
+msgid "Background"
+msgstr "Fondo"
+
+msgid "Glow"
+msgstr "Resplandor"
+
+msgid "One color"
+msgstr "Un color"
+
+msgid "Gradient"
+msgstr "Degradado"
+
+msgid "Album cover"
+msgstr "Portada"
+
+msgid "Your picture"
+msgstr "Tu imagen"
+
+msgid "Second background color"
+msgstr "Segundo color de fondo"
+
+msgid "Direction"
+msgstr "Dirección"
+
+msgid "Choose a picture…"
+msgstr "Elegir una imagen…"
+
+msgid "Blur"
+msgstr "Desenfoque"
+
+msgid "Darken with the background color"
+msgstr "Cubrir con el color de fondo"
+
+msgid "Behind the whole window"
+msgstr "En toda la ventana"
+
+msgid "Waves of the music"
+msgstr "Ondas de la música"
+
+msgid "On the player page"
+msgstr "En la página del reproductor"
+
+msgid "In the bar at the bottom"
+msgstr "En la barra inferior"
+
+msgid "On the floating widget"
+msgstr "En el widget flotante"
+
+msgid "Style"
+msgstr "Forma"
+
+msgid "Flow"
+msgstr "Flujo"
+
+msgid "Bars"
+msgstr "Barras"
+
+msgid "Mirrored bars"
+msgstr "Barras simétricas"
+
+msgid "Line"
+msgstr "Línea"
+
+msgid "Around the cover"
+msgstr "Alrededor de la portada"
+
+msgid "Goes around the big cover and the record. Elsewhere it shows as flow."
+msgstr "Rodea la portada grande y el vinilo. En los demás sitios se ve como flujo."
+
+msgid "Color"
+msgstr "Color"
+
+msgid "Two colors"
+msgstr "Dos colores"
+
+msgid "Sensitivity"
+msgstr "Sensibilidad"
+
+msgid "Height"
+msgstr "Altura"
+
+msgid "Smoothness"
+msgstr "Suavidad"
+
+msgid "Opacity"
+msgstr "Opacidad"
+
+msgid "Player"
+msgstr "Reproductor"
+
+msgid "Player layout"
+msgstr "Diseño del reproductor"
+
+msgid "Big cover"
+msgstr "Portada"
+
+msgid "Vinyl"
+msgstr "Vinilo"
+
+msgid "Cassette"
+msgstr "Casete"
+
+msgid "Minimal"
+msgstr "Mínimo"
+
+msgid "Lyrics"
+msgstr "Letra"
+
+msgid "Cover size"
+msgstr "Tamaño de la portada"
+
+msgid "Cover shape"
+msgstr "Forma de la portada"
+
+msgid "Rounded"
+msgstr "Redondeada"
+
+msgid "Square"
+msgstr "Cuadrada"
+
+msgid "Round"
+msgstr "Circular"
+
+msgid "Progress bar"
+msgstr "Barra de progreso"
+
+msgid "Thin"
+msgstr "Fina"
+
+msgid "Thick"
+msgstr "Gruesa"
+
+msgid "Wavy"
+msgstr "Ondulada"
+
+msgid "Position of the buttons in the player"
+msgstr "Posición de los botones en el reproductor"
+
+msgid "Left"
+msgstr "Izquierda"
+
+msgid "Center"
+msgstr "Centro"
+
+msgid "Right"
+msgstr "Derecha"
+
+msgid "Button size"
+msgstr "Tamaño de los botones"
+
+msgid "Buttons to show"
+msgstr "Botones visibles"
+
+msgid "Shuffle"
+msgstr "Aleatorio"
+
+msgid "Repeat"
+msgstr "Repetir"
+
+msgid "Like"
+msgstr "Me gusta"
+
+msgid "Sleep timer"
+msgstr "Temporizador de apagado"
+
+msgid "Volume"
+msgstr "Volumen"
+
+msgid "Queue"
+msgstr "Cola"
+
+msgid "Window and floating widget"
+msgstr "Ventana y widget flotante"
+
+msgid "Rounded corners"
+msgstr "Esquinas redondeadas"
+
+msgid "Sidebar with icons only"
+msgstr "Barra lateral solo con iconos"
+
+msgid "Low bar at the bottom"
+msgstr "Barra inferior compacta"
+
+msgid "Opacity of the widget"
+msgstr "Opacidad del widget"
+
+msgid "Size of the widget"
+msgstr "Tamaño del widget"
+
+msgid "Theme name"
+msgstr "Nombre del tema"
 
 msgid "Play now"
 msgstr "Reproducir ahora"
@@ -119,98 +332,23 @@ msgstr "Historial"
 msgid "All"
 msgstr "Todo"
 
-msgid "Queue"
-msgstr "Cola"
-
 msgid "Close queue"
 msgstr "Cerrar la cola"
 
 msgid "No songs yet."
 msgstr "Aún no hay canciones."
 
-msgid "Unlike"
-msgstr "Ya no me gusta"
+msgid "Nothing playing yet"
+msgstr "Sin reproducción"
 
-msgid "Like"
-msgstr "Me gusta"
+msgid "Advertisement"
+msgstr "Anuncio"
 
-msgid "Shuffle"
-msgstr "Aleatorio"
+msgid "Save"
+msgstr "Guardar"
 
-msgid "Repeat: off"
-msgstr "Repetir: no"
-
-msgid "Repeat: all"
-msgstr "Repetir: todo"
-
-msgid "Repeat: one song"
-msgstr "Repetir: una canción"
-
-msgid "Stop after {} minutes"
-msgstr "Detener en {} minutos"
-
-msgid "Cancel timer"
-msgstr "Cancelar temporizador"
-
-msgid "Sleep timer"
-msgstr "Temporizador de apagado"
-
-msgid "Mute"
-msgstr "Silenciar"
-
-msgid "Volume"
-msgstr "Volumen"
-
-msgid "From cover"
-msgstr "Según portada"
-
-msgid "{}, e.g. #ff4d5e"
-msgstr "{}, p. ej. #ff4d5e"
-
-msgid "Appearance"
-msgstr "Apariencia"
-
-msgid "Player layout"
-msgstr "Diseño del reproductor"
-
-msgid "Big cover"
-msgstr "Portada"
-
-msgid "Vinyl"
-msgstr "Vinilo"
-
-msgid "Cassette"
-msgstr "Casete"
-
-msgid "Minimal"
-msgstr "Mínimo"
-
-msgid "Lyrics"
-msgstr "Letra"
-
-msgid "Accent color"
-msgstr "Color de acento"
-
-msgid "Background color"
-msgstr "Color de fondo"
-
-msgid "Font"
-msgstr "Fuente"
-
-msgid "Rounded corners"
-msgstr "Esquinas redondeadas"
-
-msgid "Position of the buttons in the player"
-msgstr "Posición de los botones en el reproductor"
-
-msgid "Left"
-msgstr "Izquierda"
-
-msgid "Center"
-msgstr "Centro"
-
-msgid "Right"
-msgstr "Derecha"
+msgid "Save as new"
+msgstr "Guardar como nuevo"
 
 msgid "Playback"
 msgstr "Reproducción"
@@ -281,23 +419,50 @@ msgstr "Igualar el volumen (sube lo bajo y baja lo alto)"
 msgid "Playstyle name"
 msgstr "Nombre del estilo"
 
-msgid "Save"
-msgstr "Guardar"
+msgid "Unlike"
+msgstr "Ya no me gusta"
 
-msgid "Save as new"
-msgstr "Guardar como nuevo"
+msgid "Previous"
+msgstr "Anterior"
 
-msgid "Clear text"
-msgstr "Borrar texto"
+msgid "Pause"
+msgstr "Pausar"
 
-msgid "Language"
-msgstr "Idioma"
+msgid "Play"
+msgstr "Reproducir"
 
-msgid "Choose your language"
-msgstr "Elige tu idioma"
+msgid "Next"
+msgstr "Siguiente"
 
-msgid "You can change it at any time in the sidebar."
-msgstr "Puedes cambiarlo cuando quieras en la barra lateral."
+msgid "Repeat: off"
+msgstr "Repetir: no"
 
-msgid "Close"
-msgstr "Cerrar"
+msgid "Repeat: all"
+msgstr "Repetir: todo"
+
+msgid "Repeat: one song"
+msgstr "Repetir: una canción"
+
+msgid "Playback position"
+msgstr "Posición de reproducción"
+
+msgid "Stop after {} minutes"
+msgstr "Detener en {} minutos"
+
+msgid "Cancel timer"
+msgstr "Cancelar temporizador"
+
+msgid "Mute"
+msgstr "Silenciar"
+
+msgid "Open Otoha Music"
+msgstr "Abrir Otoha Music"
+
+msgid "Hide widget"
+msgstr "Ocultar widget"
+
+msgid "Make smaller"
+msgstr "Reducir"
+
+msgid "Make larger"
+msgstr "Ampliar"

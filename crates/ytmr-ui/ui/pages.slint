@@ -75,20 +75,20 @@ component ItemRow inherits Rectangle {
             Text {
                 text: root.item.title;
                 color: root.current ? Theme.accent : Theme.text;
-                font-size: 14px;
+                font-size: 14px * Theme.scale;
                 overflow: elide;
             }
             if root.item.subtitle != "": Text {
                 text: root.item.subtitle;
                 color: Theme.dim;
-                font-size: 12px;
+                font-size: 12px * Theme.scale;
                 overflow: elide;
             }
         }
         Text {
             text: root.item.length;
             color: Theme.dim;
-            font-size: 12px;
+            font-size: 12px * Theme.scale;
             vertical-alignment: center;
         }
         VerticalLayout {
@@ -143,14 +143,14 @@ component Card inherits Rectangle {
         }
         Text {
             text: root.item.title;
-            font-size: 13px;
+            font-size: 13px * Theme.scale;
             font-weight: 600;
             color: root.item.video-id != "" && root.item.video-id == App.video-id ? Theme.accent : Theme.text;
             overflow: elide;
         }
         Text {
             text: root.item.subtitle;
-            font-size: 12px;
+            font-size: 12px * Theme.scale;
             color: Theme.dim;
             overflow: elide;
         }
@@ -232,7 +232,7 @@ component Header inherits Rectangle {
             spacing: 10px;
             Text {
                 text: root.line.title;
-                font-size: 28px;
+                font-size: 28px * Theme.scale;
                 font-weight: 700;
                 color: Theme.text;
                 wrap: word-wrap;
@@ -241,7 +241,7 @@ component Header inherits Rectangle {
             }
             Text {
                 text: root.line.subtitle;
-                font-size: 13px;
+                font-size: 13px * Theme.scale;
                 color: Theme.dim;
                 overflow: elide;
             }
@@ -269,7 +269,7 @@ export component PageView inherits Rectangle {
         width: min(parent.width - 40px, 420px);
         text: App.empty-text;
         color: Theme.dim;
-        font-size: 14px;
+        font-size: 14px * Theme.scale;
         horizontal-alignment: center;
         wrap: word-wrap;
     }
@@ -283,7 +283,7 @@ export component PageView inherits Rectangle {
                 width: parent.width - 16px;
                 height: 40px;
                 text: row.title;
-                font-size: 19px;
+                font-size: 19px * Theme.scale;
                 font-weight: 700;
                 color: Theme.text;
                 vertical-alignment: bottom;
@@ -329,7 +329,7 @@ export component BrowsePage inherits VerticalLayout {
         }
         if App.section == Section.home: Text {
             text: @tr("Home");
-            font-size: 22px;
+            font-size: 22px * Theme.scale;
             font-weight: 700;
             color: Theme.text;
             vertical-alignment: center;
@@ -370,7 +370,7 @@ export component QueuePanel inherits Rectangle {
         HorizontalLayout {
             Text {
                 text: @tr("Queue");
-                font-size: 16px;
+                font-size: 16px * Theme.scale;
                 font-weight: 700;
                 color: Theme.text;
                 vertical-alignment: center;
@@ -416,13 +416,13 @@ export component QueuePanel inherits Rectangle {
                         horizontal-stretch: 1;
                         Text {
                             text: item.title;
-                            font-size: 13px;
+                            font-size: 13px * Theme.scale;
                             color: i == App.queue-current ? Theme.accent : Theme.text;
                             overflow: elide;
                         }
                         Text {
                             text: item.subtitle;
-                            font-size: 11px;
+                            font-size: 11px * Theme.scale;
                             color: Theme.dim;
                             overflow: elide;
                         }
@@ -436,7 +436,7 @@ export component QueuePanel inherits Rectangle {
                         }
                         if !(touch.has-hover || remove.has-hover) || i == App.queue-current: Text {
                             text: item.length;
-                            font-size: 11px;
+                            font-size: 11px * Theme.scale;
                             color: Theme.dim;
                         }
                         remove := TouchArea {

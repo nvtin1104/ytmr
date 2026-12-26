@@ -98,6 +98,14 @@ impl WebView {
         unsafe { IsWindowVisible(self.hwnd).as_bool() }
     }
 
+    /// The browser's main process. Windows gives out what it and its helpers
+    /// play; asking for our own process would only return silence.
+    pub fn process(&self) -> Option<u32> {
+        let mut id = 0;
+        unsafe { self.webview.BrowserProcessId(&mut id).ok()? };
+        (id != 0).then_some(id)
+    }
+
     fn watch_for_crashes(&self, number: u64, inbox: Inbox) -> Result<()> {
         let handler = ProcessFailedEventHandler::create(Box::new(move |_, args| {
             let Some(args) = args else { return Ok(()) };

@@ -1,4 +1,4 @@
-export enum Section { home, search, library, detail, player, style }
+export enum Section { home, search, library, detail, player, style, look }
 
 export struct Item {
     title: string,
@@ -116,23 +116,12 @@ export global App {
 
 export struct PresetCard {
     name: string,
-    layout: string,
-    accent: color,
-    background: color,
+    // What makes it different.
+    detail: string,
 }
 
-// The playstyle in use, as shown and changed on the playstyle page.
+// The playstyle in use, as shown and changed on its page.
 export global Style {
-    // Look. Layout: 0 cover, 1 vinyl, 2 cassette, 3 minimal, 4 lyrics.
-    in-out property <int> layout;
-    // `#rrggbb`, or empty to follow the cover.
-    in-out property <string> accent;
-    in-out property <string> background;
-    in-out property <string> font: "Segoe UI";
-    in-out property <float> radius: 12;
-    // 0 left, 1 center, 2 right
-    in-out property <int> controls: 1;
-
     // Playback. Shuffle: 0 as is, 1 on, 2 off. Repeat: 0 as is, 1 off, 2 all, 3 one.
     in-out property <int> shuffle;
     in-out property <int> repeat;
@@ -164,10 +153,103 @@ export global Style {
     callback choose(index: int);
     callback save();
     callback delete();
+}
+
+export struct ThemeCard {
+    name: string,
+    layout: string,
+    accent: color,
+    background: color,
+    fade: color,
+    text: color,
+}
+
+// The theme in use, as shown and changed on its page. Both windows follow it.
+// Percentages go from 0 to 100, colors are `#rrggbb` or empty for automatic.
+export global Look {
+    in-out property <string> accent;
+    in-out property <string> second;
+    in-out property <string> background;
+    in-out property <string> text;
+
+    // 0 glow, 1 plain, 2 gradient, 3 cover, 4 picture
+    in-out property <int> backdrop;
+    in-out property <string> fade;
+    in-out property <float> angle: 160;
+    in-out property <string> picture;
+    in-out property <float> blur;
+    in-out property <float> dim;
+    in-out property <bool> everywhere;
+
+    in-out property <string> font: "Segoe UI";
+    in-out property <float> text-size: 100;
+
+    // 0 cover, 1 vinyl, 2 cassette, 3 minimal, 4 lyrics
+    in-out property <int> layout;
+    // 0 left, 1 center, 2 right
+    in-out property <int> controls: 1;
+    in-out property <float> cover-size: 100;
+    // 0 rounded, 1 square, 2 round
+    in-out property <int> cover-shape;
+    // 0 thin, 1 thick, 2 wavy
+    in-out property <int> progress;
+    in-out property <float> button-size: 100;
+    in-out property <bool> shuffle: true;
+    in-out property <bool> repeat: true;
+    in-out property <bool> like: true;
+    in-out property <bool> timer: true;
+    in-out property <bool> volume: true;
+    in-out property <bool> queue: true;
+
+    in-out property <bool> wave-player;
+    in-out property <bool> wave-bar;
+    in-out property <bool> wave-widget;
+    // 0 flow, 1 bars, 2 mirror, 3 line, 4 ring
+    in-out property <int> wave-style;
+    // 0 accent, 1 two colors, 2 cover
+    in-out property <int> wave-color;
+    in-out property <float> sensitivity: 100;
+    in-out property <float> wave-height: 60;
+    in-out property <float> smooth: 40;
+    in-out property <float> wave-opacity: 60;
+
+    in-out property <float> radius: 12;
+    in-out property <bool> icons-only;
+    in-out property <bool> compact-bar;
+    in-out property <float> widget-opacity: 100;
+    in-out property <float> widget-size: 100;
+
+    // Which one
+    in property <string> name;
+    in-out property <string> new-name;
+    in property <[ThemeCard]> themes;
+    in property <int> current: -1;
+    in property <bool> changed;
+    in property <string> delete-text;
+
+    // Fonts that match what was typed.
+    in property <[string]> fonts;
+    in-out property <string> font-search;
+    callback search-fonts();
+
+    callback edited();
+    callback choose(index: int);
+    callback save();
+    callback delete();
+    callback choose-picture();
+    pure callback hex(color: color) -> string;
 
     // Drawn by hand, see artwork.rs.
     pure callback record(size: int) -> image;
     pure callback tonearm(size: int, playing: bool) -> image;
     pure callback label(url: string, size: int, angle: float, pictures: int) -> image;
     pure callback reel(size: int, angle: float) -> image;
+    pure callback squiggle(width: int, height: int, thick: float, color: color) -> image;
+    pure callback scene(source: string, width: int, height: int, blur: int, pictures: int) -> image;
+}
+
+// See wave.rs. `frame` changes whenever there is something new to draw.
+export global Waves {
+    in property <int> frame;
+    pure callback draw(style: int, width: int, height: int, frame: int) -> image;
 }

@@ -1,10 +1,16 @@
-// Colors and shapes the current playstyle controls.
+// Colors and shapes that follow from the theme. What was chosen is in `Look`.
 export global Theme {
     in-out property <color> accent: #ff4d5e;
+    // Goes with the accent.
+    in-out property <color> second: #ff9f43;
     in-out property <color> background: #121214;
+    // The other end of a background that changes its color.
+    in-out property <color> fade: #ff4d5e;
     in-out property <color> text: #f4f4f5;
     in-out property <color> on-accent: #ffffff;
     in-out property <string> font: "Segoe UI";
+    // Size of all texts, 1 is normal.
+    in-out property <float> scale: 1;
     in-out property <length> radius: 12px;
 
     out property <color> surface: root.text.with-alpha(0.06);
@@ -12,7 +18,7 @@ export global Theme {
     out property <color> line: root.text.with-alpha(0.14);
     out property <color> dim: root.text.with-alpha(0.62);
     out property <color> glow: root.background.mix(root.accent, 0.72);
-    // Small things should not become circles when the playstyle is very round.
+    // Small things should not become circles when the theme is very round.
     out property <length> small-radius: min(root.radius, 10px);
 }
 
@@ -41,6 +47,8 @@ export global Icons {
     out property <string> music: "\u{EC4F}";
     out property <string> palette: "\u{E790}";
     out property <string> globe: "\u{E774}";
+    out property <string> sound: "\u{E9E9}";
+    out property <string> check: "\u{E73E}";
     out property <string> widget: "\u{E8A7}";
     out property <string> larger: "\u{E740}";
     out property <string> smaller: "\u{E73F}";

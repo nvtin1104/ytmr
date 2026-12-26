@@ -1,0 +1,14 @@
+name = "Đĩa than"
+
+[colors]
+accent = "#e0a458"
+background = "#1c1512"
+
+[text]
+font = "Cambria"
+
+[player]
+layout = "vinyl"
+
+[window]
+radius = 6

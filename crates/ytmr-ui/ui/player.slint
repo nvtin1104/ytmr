@@ -1,24 +1,41 @@
-// The full player. `Style.layout` picks one of five looks.
+// The full player. `Look.layout` picks one of five.
 
-import { ScrollView } from "std-widgets.slint";
 import { Theme } from "theme.slint";
-import { App, Style } from "model.slint";
+import { App, Look } from "model.slint";
 import { Cover } from "controls.slint";
+import { Backdrop, Wave } from "wave.slint";
 import { Extras, LikeButton, Progress, Transport } from "transport.slint";
 
-component CoverLook inherits Rectangle {
+// The room for a cover, with waves around it if the theme says so.
+component Spot inherits Rectangle {
+    in property <length> least;
+    private property <length> room: min(root.width, root.height);
+    out property <bool> ring: Look.wave-player && Look.wave-style == 4;
     // Whole steps, so that resizing the window does not fetch every size.
-    private property <length> size: max(120px, floor(min(root.width, root.height) / 24px) * 24px);
-    Cover {
+    out property <length> size: max(root.least, floor(root.room * Look.cover-size / 100 / 24px) * 24px);
+    if root.ring: Rectangle {
         width: root.size;
-        height: self.width;
-        url: App.thumb;
+        height: root.size;
+        Wave { ring: true; }
     }
 }
 
-component VinylLook inherits Rectangle {
-    private property <length> size: max(160px, floor(min(root.width, root.height) / 24px) * 24px);
-    private property <length> label-size: root.size * 0.46;
+component CoverLook inherits Spot {
+    least: 120px;
+    Cover {
+        // A square has to fit into the ring with its corners.
+        width: !root.ring ? root.size
+            : round(root.size * (Look.cover-shape == 2 ? 0.74 : 0.56) / 1phx) * 1phx;
+        height: self.width;
+        url: App.thumb;
+        themed: true;
+    }
+}
+
+component VinylLook inherits Spot {
+    least: 160px;
+    private property <length> disc: root.ring ? round(root.size * 0.75 / 1phx) * 1phx : root.size;
+    private property <length> label-size: root.disc * 0.46;
     private property <float> angle;
 
     // 33 1/3 turns a minute.
@@ -28,12 +45,12 @@ component VinylLook inherits Rectangle {
         triggered => { root.angle = mod(root.angle + 8, 360); }
     }
     Rectangle {
-        width: root.size;
-        height: root.size;
+        width: root.disc;
+        height: root.disc;
         Image {
             width: 100%;
             height: 100%;
-            source: Style.record(ceil(self.width / 1phx));
+            source: Look.record(ceil(self.width / 1phx));
         }
         Rectangle {
             width: root.label-size;
@@ -44,7 +61,7 @@ component VinylLook inherits Rectangle {
         Image {
             width: root.label-size;
             height: root.label-size;
-            source: Style.label(App.thumb, ceil(self.width / 1phx), root.angle, App.pictures);
+            source: Look.label(App.thumb, ceil(self.width / 1phx), root.angle, App.pictures);
         }
         Rectangle {
             width: 8px;
@@ -56,7 +73,7 @@ component VinylLook inherits Rectangle {
             x: parent.width * 0.09;
             width: 100%;
             height: 100%;
-            source: Style.tonearm(ceil(self.width / 1phx), App.playing);
+            source: Look.tonearm(ceil(self.width / 1phx), App.playing);
         }
     }
 }
@@ -78,7 +95,7 @@ component Reel inherits Rectangle {
         x: round((parent.width - self.width) / 2px) * 1px;
         width: root.hub;
         height: root.hub;
-        source: Style.reel(ceil(self.width / 1phx), root.angle);
+        source: Look.reel(ceil(self.width / 1phx), root.angle);
     }
 }
 
@@ -90,7 +107,7 @@ component Screw inherits Rectangle {
 }
 
 component CassetteLook inherits Rectangle {
-    private property <length> w: max(260px, min(root.width, root.height * 1.55, 640px));
+    private property <length> w: max(200px, min(root.width, root.height * 1.55, 640px) * Look.cover-size / 100);
     private property <float> played: App.duration > 0 ? clamp(App.position / App.duration, 0, 1) : 0;
     private property <float> angle;
     private property <color> shell: Theme.background.mix(Theme.text, 0.80);
@@ -202,14 +219,14 @@ component MinimalLook inherits VerticalLayout {
     spacing: 14px;
     Text {
         text: App.artist;
-        font-size: 16px;
+        font-size: 16px * Theme.scale;
         color: Theme.accent;
         horizontal-alignment: root.align;
         overflow: elide;
     }
     Text {
         text: App.title == "" ? @tr("Nothing playing yet") : App.title;
-        font-size: App.title.character-count > 40 ? 36px : 54px;
+        font-size: (App.title.character-count > 40 ? 36px : 54px) * (root.width < 500px ? 0.6 : 1) * Theme.scale;
         font-weight: 800;
         color: Theme.text;
         wrap: word-wrap;
@@ -217,7 +234,7 @@ component MinimalLook inherits VerticalLayout {
     }
     Text {
         text: App.position-text;
-        font-size: 28px;
+        font-size: 28px * Theme.scale;
         font-weight: 300;
         color: Theme.dim;
         horizontal-alignment: root.align;
@@ -225,26 +242,29 @@ component MinimalLook inherits VerticalLayout {
 }
 
 component LyricsLook inherits HorizontalLayout {
-    spacing: 32px;
+    in property <bool> small;
+    private property <length> aside: root.small ? 96px : 220px;
+    spacing: root.small ? 14px : 32px;
     VerticalLayout {
-        width: 220px;
+        width: root.aside;
         alignment: center;
         spacing: 12px;
         Cover {
-            width: 220px;
-            height: 220px;
+            width: root.aside;
+            height: root.aside;
             url: App.thumb;
+            themed: true;
         }
         Text {
             text: App.title;
-            font-size: 20px;
+            font-size: (root.small ? 14px : 20px) * Theme.scale;
             font-weight: 700;
             color: Theme.text;
             wrap: word-wrap;
         }
         Text {
             text: App.artist;
-            font-size: 14px;
+            font-size: 14px * Theme.scale;
             color: Theme.dim;
             wrap: word-wrap;
         }
@@ -253,7 +273,7 @@ component LyricsLook inherits HorizontalLayout {
         horizontal-stretch: 1;
         if App.lyrics == "": Text {
             text: App.lyrics-status;
-            font-size: 15px;
+            font-size: 15px * Theme.scale;
             color: Theme.dim;
         }
         if App.lyrics != "": Flickable {
@@ -267,14 +287,14 @@ component LyricsLook inherits HorizontalLayout {
                 spacing: 24px;
                 Text {
                     text: App.lyrics;
-                    font-size: 21px;
+                    font-size: (root.small ? 14px : 21px) * Theme.scale;
                     font-weight: 600;
                     color: Theme.text;
                     wrap: word-wrap;
                 }
                 Text {
                     text: App.lyrics-source;
-                    font-size: 12px;
+                    font-size: 12px * Theme.scale;
                     color: Theme.dim;
                     wrap: word-wrap;
                 }
@@ -284,57 +304,71 @@ component LyricsLook inherits HorizontalLayout {
 }
 
 export component PlayerPage inherits Rectangle {
-    private property <TextHorizontalAlignment> align: Style.controls == 0 ? TextHorizontalAlignment.left : Style.controls == 2 ? TextHorizontalAlignment.right : TextHorizontalAlignment.center;
+    // As a preview in a corner of a page.
+    in property <bool> small;
+    private property <TextHorizontalAlignment> align: Look.controls == 0 ? TextHorizontalAlignment.left : Look.controls == 2 ? TextHorizontalAlignment.right : TextHorizontalAlignment.center;
+    private property <length> main: round(48 * Look.button-size / 100) * 1px;
 
-    background: @linear-gradient(180deg, Theme.glow 0%, Theme.background 75%);
+    clip: true;
+    if root.small || !Look.everywhere: Backdrop { }
+    if Look.wave-player && (Look.wave-style != 4 || Look.layout > 1): Rectangle {
+        // Mirrored bars and the line swing around the middle of the artwork, the
+        // others stand on the ground.
+        private property <bool> middle: Look.wave-style == 2 || Look.wave-style == 3;
+        x: 0;
+        y: round((self.middle ? art.y + art.height / 2 - self.height / 2 : parent.height - self.height) / 1phx) * 1phx;
+        width: 100%;
+        height: round((self.middle ? art.height : parent.height * 0.6) / 1phx) * 1phx;
+        Wave { }
+    }
 
     VerticalLayout {
-        padding: 28px;
-        padding-bottom: 18px;
-        spacing: 14px;
+        padding: root.small ? 16px : 28px;
+        padding-bottom: root.small ? 14px : 18px;
+        spacing: root.small ? 8px : 14px;
 
-        Rectangle {
+        art := Rectangle {
             vertical-stretch: 1;
             preferred-height: 0px;
-            if Style.layout == 0: CoverLook { width: 100%; height: 100%; }
-            if Style.layout == 1: VinylLook { width: 100%; height: 100%; }
-            if Style.layout == 2: CassetteLook { width: 100%; height: 100%; }
-            if Style.layout == 3: MinimalLook { width: 100%; height: 100%; align: root.align; }
-            if Style.layout == 4: LyricsLook { width: 100%; height: 100%; }
+            if Look.layout == 0: CoverLook { width: 100%; height: 100%; }
+            if Look.layout == 1: VinylLook { width: 100%; height: 100%; }
+            if Look.layout == 2: CassetteLook { width: 100%; height: 100%; }
+            if Look.layout == 3: MinimalLook { width: 100%; height: 100%; align: root.align; }
+            if Look.layout == 4: LyricsLook { width: 100%; height: 100%; small: root.small; }
         }
         // The other looks show the title themselves.
-        if Style.layout < 2: Text {
+        if Look.layout < 2: Text {
             text: App.title == "" ? @tr("Nothing playing yet") : App.title;
-            font-size: 24px;
+            font-size: (root.small ? 16px : 24px) * Theme.scale;
             font-weight: 700;
             color: Theme.text;
             horizontal-alignment: root.align;
             overflow: elide;
         }
-        if Style.layout < 2: Text {
+        if Look.layout < 2: Text {
             text: App.ad ? @tr("Advertisement") : App.artist;
-            font-size: 14px;
+            font-size: (root.small ? 12px : 14px) * Theme.scale;
             color: Theme.dim;
             horizontal-alignment: root.align;
             overflow: elide;
         }
         Progress { }
         Rectangle {
-            height: 52px;
+            height: root.main + 4px;
             transport := Transport {
-                x: Style.controls == 0 ? 0px : Style.controls == 2 ? parent.width - self.width : (parent.width - self.width) / 2;
+                x: Look.controls == 0 ? 0px : Look.controls == 2 ? parent.width - self.width : (parent.width - self.width) / 2;
                 width: self.preferred-width;
                 height: 100%;
-                size: 48px;
+                size: root.main;
             }
-            Extras {
-                x: Style.controls == 2 ? 0px : parent.width - self.width;
+            if !root.small: Extras {
+                x: Look.controls == 2 ? 0px : parent.width - self.width;
                 width: self.preferred-width;
                 height: 100%;
             }
-            LikeButton {
+            if Look.like && !root.small: LikeButton {
                 // Next to the buttons, on their free side.
-                x: Style.controls == 0 ? transport.width + 8px : Style.controls == 2 ? transport.x - self.width - 8px : 0px;
+                x: Look.controls == 0 ? transport.width + 8px : Look.controls == 2 ? transport.x - self.width - 8px : 0px;
             }
         }
     }

@@ -1,22 +1,15 @@
 //! Shows the playstyle in use and turns edits into presets for the host.
 
-use slint::{ComponentHandle, Global, Image, Model, ModelRc, VecModel, Weak};
+use slint::{ComponentHandle, Global, Model, ModelRc, VecModel, Weak};
 use ytmr_core::{
     language::texts,
     model::Repeat,
-    preset::{self, Controls, EQ_BANDS, Layout, Preset},
+    preset::{EQ_BANDS, Preset},
+    store::{self, Stored},
 };
 
-use crate::{MainWindow, PresetCard, Style, artwork, palette::Palette, pictures};
+use crate::{MainWindow, PresetCard, Style};
 
-const LAYOUTS: [Layout; 5] = [
-    Layout::Cover,
-    Layout::Vinyl,
-    Layout::Cassette,
-    Layout::Minimal,
-    Layout::Lyrics,
-];
-const CONTROLS: [Controls; 3] = [Controls::Left, Controls::Center, Controls::Right];
 const SHUFFLE: [Option<bool>; 3] = [None, Some(true), Some(false)];
 const REPEAT: [Option<Repeat>; 4] = [
     None,
@@ -25,22 +18,11 @@ const REPEAT: [Option<Repeat>; 4] = [
     Some(Repeat::One),
 ];
 
-fn layout_name(layout: Layout) -> &'static str {
-    let t = texts();
-    match layout {
-        Layout::Cover => t.cover,
-        Layout::Vinyl => t.vinyl,
-        Layout::Cassette => t.cassette,
-        Layout::Minimal => t.minimal,
-        Layout::Lyrics => t.lyrics,
-    }
-}
-
-fn index_of<T: PartialEq>(all: &[T], value: &T) -> i32 {
+pub fn index_of<T: PartialEq>(all: &[T], value: &T) -> i32 {
     all.iter().position(|v| v == value).unwrap_or(0) as i32
 }
 
-fn at<T: Copy>(all: &[T], index: i32) -> T {
+pub fn at<T: Copy>(all: &[T], index: i32) -> T {
     *all.get(index as usize).unwrap_or(&all[0])
 }
 
@@ -61,19 +43,9 @@ impl Styles {
                 format!("{}k", hz / 1000).into()
             }
         }))));
-        style.on_record(|size| artwork::record(pixels(size)));
-        style.on_tonearm(|size, playing| artwork::tonearm(pixels(size), playing));
-        style.on_reel(|size, angle| artwork::reel(pixels(size), angle));
-        style.on_label(|url, size, angle, _| {
-            if url.is_empty() {
-                return Image::default();
-            }
-            let size = pixels(size);
-            artwork::label(&pictures::get(&url, size), size, angle)
-        });
         let styles = Self {
             window: window.as_weak(),
-            all: preset::built_in(),
+            all: Preset::bundled(),
             draft: Preset::default(),
         };
         styles.show();
@@ -102,12 +74,6 @@ impl Styles {
             return;
         };
         let (style, p) = (Style::get(&window), &self.draft);
-        style.set_layout(index_of(&LAYOUTS, &p.look.layout));
-        style.set_accent(p.look.accent.as_str().into());
-        style.set_background(p.look.background.as_str().into());
-        style.set_font(p.look.font.as_str().into());
-        style.set_radius(p.look.radius as f32);
-        style.set_controls(index_of(&CONTROLS, &p.look.controls));
         style.set_shuffle(index_of(&SHUFFLE, &p.mode.shuffle));
         style.set_repeat(index_of(&REPEAT, &p.mode.repeat));
         style.set_radio(p.mode.radio);
@@ -118,21 +84,16 @@ impl Styles {
         style.set_normalize(p.sound.normalize);
         style.set_keep_pitch(p.sound.keep_pitch);
         self.show_eq(&style);
-        let title = preset::title(&p.name);
+        let title = store::title(&p.name);
         if style.get_name() != title {
             style.set_new_name(title.into());
         }
         style.set_name(title.into());
 
         style.set_presets(ModelRc::new(VecModel::from_iter(self.all.iter().map(
-            |p| {
-                let colors = Palette::new(&p.look, None);
-                PresetCard {
-                    name: preset::title(&p.name).into(),
-                    layout: layout_name(p.look.layout).into(),
-                    accent: colors.accent,
-                    background: colors.background,
-                }
+            |p| PresetCard {
+                name: store::title(&p.name).into(),
+                detail: detail(p).into(),
             },
         ))));
         self.show_status();
@@ -161,7 +122,7 @@ impl Styles {
         let saved = self.all.iter().position(|p| p.name == self.draft.name);
         style.set_current(saved.map_or(-1, |i| i as i32));
         style.set_changed(saved.is_none_or(|i| self.all[i] != self.draft));
-        let bundled = preset::built_in()
+        let bundled = Preset::bundled()
             .into_iter()
             .find(|p| p.name == self.draft.name);
         style.set_delete_text(
@@ -180,12 +141,6 @@ impl Styles {
             return;
         };
         let (style, p) = (Style::get(&window), &mut self.draft);
-        p.look.layout = at(&LAYOUTS, style.get_layout());
-        p.look.accent = style.get_accent().trim().into();
-        p.look.background = style.get_background().trim().into();
-        p.look.font = style.get_font().into();
-        p.look.radius = style.get_radius() as u32;
-        p.look.controls = at(&CONTROLS, style.get_controls());
         p.mode.shuffle = at(&SHUFFLE, style.get_shuffle());
         p.mode.repeat = at(&REPEAT, style.get_repeat());
         p.mode.radio = style.get_radio();
@@ -212,9 +167,17 @@ impl Styles {
     }
 }
 
-/// Sizes come from layout, which may briefly be zero or absurd.
-fn pixels(size: i32) -> u32 {
-    size.clamp(0, 2000) as u32
+/// What a playstyle does, in few enough words to need no translation.
+fn detail(preset: &Preset) -> String {
+    let (mode, sound) = (&preset.mode, &preset.sound);
+    let mut parts = vec![format!("{}x", mode.speed)];
+    if sound.bass > 0.0 {
+        parts.push(format!("Bass +{}", sound.bass));
+    }
+    if sound.eq.iter().any(|g| *g != 0.0) {
+        parts.push("EQ".into());
+    }
+    parts.join(" · ")
 }
 
 /// `0.85f32` should be saved as `0.85`, not `0.8500000238418579`.

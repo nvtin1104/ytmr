@@ -4,14 +4,19 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod artwork;
+mod audio;
 mod desktop;
 mod language;
 mod link;
+mod looks;
 mod main_window;
 mod palette;
 mod pictures;
 mod player;
+#[cfg(test)]
+mod snapshots;
 mod style;
+mod wave;
 mod widget;
 
 slint::include_modules!();

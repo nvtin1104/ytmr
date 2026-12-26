@@ -1,0 +1,25 @@
+name = "Cực quang"
+
+[colors]
+accent = "#5eead4"
+second = "#a78bfa"
+background = "#0b1220"
+
+[background]
+kind = "gradient"
+second = "#2a1c4d"
+angle = 160
+everywhere = true
+
+[player]
+cover_size = 80
+
+[wave]
+player = true
+bar = true
+widget = true
+style = "mirror"
+color = "two"
+
+[window]
+radius = 14

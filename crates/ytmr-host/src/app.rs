@@ -18,9 +18,11 @@ use ytmr_core::{
     language::{self, Language, texts},
     model::{PlayerState, Queue, Watch},
     paths,
-    preset::{self, Preset},
+    preset::Preset,
     protocol::{Command, Library, Message, Request, Response, Role, SearchFilter, Source},
     settings::Settings,
+    store::{self, Stored},
+    theme::{self, Theme},
 };
 
 use crate::{
@@ -92,6 +94,7 @@ pub struct App {
     clients: HashMap<ClientId, Client>,
 
     preset: Preset,
+    theme: Theme,
     settings: Settings,
     idle: Duration,
     paused_since: Option<Instant>,
@@ -102,18 +105,18 @@ impl App {
     /// `for_board`: Windows only needs something to show on the Widgets board, so
     /// the page stays closed until a button is pressed.
     pub fn new(window: HWND, inbox: Inbox, for_board: bool) -> Result<Self> {
-        let settings = Settings::load();
+        let mut settings = Settings::load();
         settings
             .language()
             .unwrap_or_else(Language::system)
             .activate();
-        let presets = preset::load_all(&presets_dir());
-        let preset = presets
-            .iter()
-            .find(|p| p.name == settings.preset)
-            .or(presets.first())
-            .cloned()
-            .unwrap_or_default();
+        if settings.theme.is_empty() {
+            theme::split_old(&mut settings, &presets_dir(), &themes_dir());
+            // Not worth failing over: it would be done again the next time.
+            let _ = settings.save();
+        }
+        let preset = pick(store::load_all(&presets_dir()), &settings.preset);
+        let theme = pick(store::load_all(&themes_dir()), &settings.theme);
         let idle = std::env::var("YTMR_IDLE_SECS")
             .ok()
             .and_then(|s| s.parse().ok())
@@ -140,6 +143,7 @@ impl App {
             queue: Queue::default(),
             clients: HashMap::new(),
             preset,
+            theme,
             settings,
             idle,
             paused_since: Some(Instant::now()),
@@ -232,6 +236,8 @@ impl App {
         }
         self.send(client, Message::Language(self.settings.language()));
         self.send(client, Message::Preset(self.preset.clone()));
+        self.send(client, Message::Theme(self.theme.clone().into()));
+        self.send(client, Message::Sound(self.sound()));
         self.send(client, Message::Queue(self.queue.clone()));
         self.send(client, Message::State(self.snapshot()));
         Ok(())
@@ -352,10 +358,10 @@ impl App {
             ),
 
             Command::Presets => {
-                return Ok(Some(Response::Presets(preset::load_all(&presets_dir()))));
+                return Ok(Some(Response::Presets(store::load_all(&presets_dir()))));
             }
             Command::UsePreset { name } => {
-                let chosen = preset::load_all(&presets_dir())
+                let chosen = store::load_all::<Preset>(&presets_dir())
                     .into_iter()
                     .find(|p| p.name == name)
                     .ok_or(texts().no_such_style)?;
@@ -372,20 +378,55 @@ impl App {
                 if preset.name.is_empty() {
                     return Err(texts().style_needs_name.into());
                 }
-                preset::save(&presets_dir(), &preset)?;
+                store::save(&presets_dir(), &preset)?;
                 self.use_preset(preset, false);
                 self.remember_preset()?;
-                return Ok(Some(Response::Presets(preset::load_all(&presets_dir()))));
+                return Ok(Some(Response::Presets(store::load_all(&presets_dir()))));
             }
             Command::DeletePreset { name } => {
-                preset::delete(&presets_dir(), &name)?;
-                let all = preset::load_all(&presets_dir());
+                store::delete(&presets_dir(), &name)?;
+                let all: Vec<Preset> = store::load_all(&presets_dir());
                 if self.preset.name == name {
-                    let replacement = all.iter().find(|p| p.name == name).or(all.first());
-                    self.use_preset(replacement.cloned().unwrap_or_default(), false);
+                    self.use_preset(pick(all.clone(), &name), false);
                     self.remember_preset()?;
                 }
                 return Ok(Some(Response::Presets(all)));
+            }
+
+            Command::Themes => {
+                return Ok(Some(Response::Themes(store::load_all(&themes_dir()))));
+            }
+            Command::UseTheme { name } => {
+                let chosen = store::load_all::<Theme>(&themes_dir())
+                    .into_iter()
+                    .find(|t| t.name == name)
+                    .ok_or(texts().no_such_theme)?;
+                self.use_theme(chosen);
+                self.remember_theme()?;
+                return done;
+            }
+            Command::PreviewTheme { theme } => {
+                self.use_theme(theme.clamped());
+                return done;
+            }
+            Command::SaveTheme { theme } => {
+                let theme = theme.clamped();
+                if theme.name.is_empty() {
+                    return Err(texts().theme_needs_name.into());
+                }
+                store::save(&themes_dir(), &theme)?;
+                self.use_theme(theme);
+                self.remember_theme()?;
+                return Ok(Some(Response::Themes(store::load_all(&themes_dir()))));
+            }
+            Command::DeleteTheme { name } => {
+                store::delete(&themes_dir(), &name)?;
+                let all: Vec<Theme> = store::load_all(&themes_dir());
+                if self.theme.name == name {
+                    self.use_theme(pick(all.clone(), &name));
+                    self.remember_theme()?;
+                }
+                return Ok(Some(Response::Themes(all)));
             }
 
             Command::SetLanguage { language } => {
@@ -439,6 +480,7 @@ impl App {
                 self.view_number,
                 self.inbox.clone(),
             )?);
+            self.broadcast(Message::Sound(self.sound()));
         }
         Ok(())
     }
@@ -451,7 +493,13 @@ impl App {
         self.page_ready = false;
         self.state.ready = false;
         self.state.playing = false;
+        self.broadcast(Message::Sound(None));
         self.publish_state();
+    }
+
+    /// The process that plays, for windows that show waves.
+    fn sound(&self) -> Option<u32> {
+        self.view.as_ref().and_then(WebView::process)
     }
 
     fn remember_position(&mut self) {
@@ -750,6 +798,27 @@ impl App {
         self.settings.save()?;
         Ok(())
     }
+
+    // ---- themes ---------------------------------------------------------
+
+    /// Only the windows care about it.
+    fn use_theme(&mut self, theme: Theme) {
+        self.theme = theme;
+        self.broadcast(Message::Theme(self.theme.clone().into()));
+    }
+
+    fn remember_theme(&mut self) -> Result<()> {
+        self.settings.theme = self.theme.name.clone();
+        self.settings.save()?;
+        Ok(())
+    }
+}
+
+/// The one with this name, or the first.
+fn pick<T: Stored>(mut all: Vec<T>, name: &str) -> T {
+    let index = all.iter().position(|t| t.name() == name).unwrap_or(0);
+    // The bundled ones are always there.
+    all.swap_remove(index)
 }
 
 fn api(mut message: Value) -> Value {
@@ -779,6 +848,10 @@ fn search_params(filter: SearchFilter) -> Option<&'static str> {
 
 fn presets_dir() -> PathBuf {
     paths::config_dir().unwrap_or_default().join("presets")
+}
+
+fn themes_dir() -> PathBuf {
+    paths::config_dir().unwrap_or_default().join("themes")
 }
 
 /// The UI ships next to the host and must outlive or predecease it freely.

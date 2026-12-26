@@ -1,0 +1,9 @@
+name = "Đêm khuya"
+
+[mode]
+fade_ms = 3000
+sleep_minutes = 45
+
+[sound]
+eq = [-3.0, -2.0, -1.0, 0.0, 0.0, 0.0, 0.0, -1.0, -2.0, -3.0]
+normalize = true

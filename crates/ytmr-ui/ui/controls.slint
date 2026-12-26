@@ -1,5 +1,5 @@
 import { Theme, Icons } from "theme.slint";
-import { App } from "model.slint";
+import { App, Look } from "model.slint";
 
 export component Icon inherits Text {
     in property <length> size: 16px;
@@ -61,7 +61,7 @@ export component Chip inherits Rectangle {
         Text {
             text: root.text;
             color: root.active ? Theme.background : Theme.text;
-            font-size: 13px;
+            font-size: 13px * Theme.scale;
             vertical-alignment: center;
         }
     }
@@ -81,6 +81,8 @@ export component Bar inherits Rectangle {
     in property <float> step: root.maximum / 20;
     // Change the value with the mouse wheel. Not on pages that scroll.
     in property <bool> wheel;
+    // 0 thin, 1 thick, 2 wavy
+    in property <int> look;
     callback moved(value: float);
     callback released(value: float);
 
@@ -88,6 +90,7 @@ export component Bar inherits Rectangle {
     private property <bool> dragging;
     private property <float> shown: touch.pressed ? root.dragged : root.value;
     private property <float> ratio: root.maximum > 0 ? clamp(root.shown / root.maximum, 0, 1) : 0;
+    private property <length> thick: root.look == 1 ? 9px : 4px;
     private property <bool> hot: (touch.has-hover || touch.pressed) && root.enabled;
 
     height: 20px;
@@ -100,16 +103,24 @@ export component Bar inherits Rectangle {
     accessible-action-decrement => { root.released(max(0, root.value - root.step)); }
 
     Rectangle {
-        height: 4px;
-        border-radius: 2px;
+        x: root.look == 2 ? parent.width * root.ratio : 0px;
+        width: parent.width - self.x;
+        height: root.thick;
+        border-radius: self.height / 2;
         background: Theme.line;
     }
-    Rectangle {
+    if root.look != 2: Rectangle {
         x: 0;
         width: parent.width * root.ratio;
-        height: 4px;
-        border-radius: 2px;
+        height: root.thick;
+        border-radius: self.height / 2;
         background: Theme.accent;
+    }
+    if root.look == 2: Image {
+        x: 0;
+        width: round(parent.width * root.ratio / 1phx) * 1phx;
+        height: 100%;
+        source: Look.squiggle(round(self.width / 1phx), round(self.height / 1phx), 3px / 1phx, Theme.accent);
     }
     if root.hot: Rectangle {
         x: clamp(root.width * root.ratio - 6px, 0px, root.width - 12px);
@@ -162,8 +173,11 @@ export component Cover inherits Rectangle {
     // The renderer does not filter, so get the picture in its exact size.
     private property <int> pixels: ceil(root.width / 1phx);
     in property <bool> round;
+    // The playing track follows the theme.
+    in property <bool> themed;
 
-    border-radius: root.round ? min(root.width, root.height) / 2 : min(Theme.radius, root.width / 8);
+    border-radius: root.round || (root.themed && Look.cover-shape == 2) ? min(root.width, root.height) / 2
+        : root.themed && Look.cover-shape == 1 ? 0px : min(Theme.radius, root.width / 8);
     background: Theme.surface;
     clip: true;
 
@@ -202,7 +216,7 @@ export component Field inherits Rectangle {
                 x: 0;
                 text: root.placeholder;
                 color: Theme.dim;
-                font-size: 14px;
+                font-size: 14px * Theme.scale;
             }
             input := TextInput {
                 width: 100%;
@@ -210,7 +224,7 @@ export component Field inherits Rectangle {
                 color: Theme.text;
                 selection-background-color: Theme.accent;
                 selection-foreground-color: Theme.on-accent;
-                font-size: 14px;
+                font-size: 14px * Theme.scale;
                 single-line: true;
                 vertical-alignment: center;
                 accessible-role: text-input;
@@ -252,7 +266,7 @@ export component Toggle inherits Rectangle {
         spacing: 12px;
         Text {
             text: root.text;
-            font-size: 13px;
+            font-size: 13px * Theme.scale;
             color: Theme.text;
             vertical-alignment: center;
             horizontal-stretch: 1;
@@ -281,17 +295,20 @@ export component Toggle inherits Rectangle {
     }
 }
 
-// One of a few options, side by side.
-export component Choice inherits HorizontalLayout {
+// One of a few options, in as many lines as they need. The one in use is given by
+// its number or its text.
+export component Choice inherits FlexboxLayout {
     in property <[string]> options;
-    in property <int> current;
+    in property <int> current: -1;
+    in property <string> chosen;
     callback picked(index: int);
 
-    alignment: start;
+    flex-direction: row;
+    flex-wrap: wrap;
     spacing: 6px;
     for option[i] in root.options: Chip {
         text: option;
-        active: i == root.current;
+        active: i == root.current || (root.chosen != "" && option == root.chosen);
         clicked => { root.picked(i); }
     }
 }

@@ -1,18 +1,19 @@
-// Choosing and changing playstyles.
+// Choosing and changing playstyles: how the music sounds and what plays next.
 
 import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
-import { App, PresetCard, Style } from "model.slint";
-import { Bar, Chip, Choice, Field, GainBar, Icon, IconButton, Toggle } from "controls.slint";
+import { PresetCard, Style } from "model.slint";
+import { Bar, Chip, Choice, GainBar, Icon, Toggle } from "controls.slint";
+import { CardSpot, Group, SaveBar, Setting } from "settings.slint";
 
-component Card inherits Rectangle {
+component Card inherits CardSpot {
     in property <PresetCard> preset;
     in property <bool> active;
     callback clicked();
 
-    height: 74px;
+    tall: 64px;
     border-radius: Theme.small-radius;
-    background: root.preset.background;
+    background: touch.has-hover ? Theme.hover : Theme.surface;
     border-width: root.active ? 2px : 1px;
     border-color: root.active ? Theme.accent : Theme.line;
     accessible-role: button;
@@ -21,190 +22,34 @@ component Card inherits Rectangle {
 
     HorizontalLayout {
         padding: 12px;
-        spacing: 10px;
-        VerticalLayout {
-            alignment: center;
-            Rectangle {
-                width: 26px;
-                height: 26px;
-                border-radius: 13px;
-                background: root.preset.accent;
-            }
+        spacing: 12px;
+        Icon {
+            text: Icons.sound;
+            size: 18px;
+            color: root.active ? Theme.accent : Theme.dim;
         }
         VerticalLayout {
             alignment: center;
             spacing: 2px;
+            horizontal-stretch: 1;
             Text {
                 text: root.preset.name;
-                font-size: 14px;
+                font-size: 14px * Theme.scale;
                 font-weight: 600;
-                color: #f4f4f5;
+                color: Theme.text;
                 overflow: elide;
             }
             Text {
-                text: root.preset.layout;
-                font-size: 11px;
-                color: #f4f4f5a0;
+                text: root.preset.detail;
+                font-size: 11px * Theme.scale;
+                color: Theme.dim;
                 overflow: elide;
             }
         }
     }
-    TouchArea {
+    touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
-    }
-}
-
-component Group inherits Rectangle {
-    in property <string> title;
-    border-radius: Theme.radius;
-    background: Theme.surface;
-    VerticalLayout {
-        padding: 18px;
-        spacing: 14px;
-        alignment: start;
-        Text {
-            text: root.title;
-            font-size: 16px;
-            font-weight: 700;
-            color: Theme.text;
-        }
-        @children
-    }
-}
-
-component Setting inherits VerticalLayout {
-    in property <string> text;
-    in property <string> value;
-    spacing: 6px;
-    HorizontalLayout {
-        Text {
-            text: root.text;
-            font-size: 12px;
-            color: Theme.dim;
-            horizontal-stretch: 1;
-        }
-        Text {
-            text: root.value;
-            font-size: 12px;
-            color: Theme.text;
-        }
-    }
-    @children
-}
-
-component ColorPicker inherits VerticalLayout {
-    in property <string> label;
-    in property <string> value;
-    in property <[{hex: string, shown: color}]> colors;
-    callback picked(hex: string);
-
-    spacing: 8px;
-    HorizontalLayout {
-        alignment: start;
-        spacing: 6px;
-        Chip {
-            text: @tr("From cover");
-            active: root.value == "";
-            clicked => { root.picked(""); }
-        }
-        for color in root.colors: Rectangle {
-            width: 28px;
-            height: 32px;
-            swatch := Rectangle {
-                width: 24px;
-                height: 24px;
-                border-radius: 12px;
-                background: color.shown;
-                border-width: root.value == color.hex ? 3px : 1px;
-                border-color: root.value == color.hex ? Theme.text : Theme.line;
-                accessible-role: button;
-                accessible-label: root.label + " " + color.hex;
-                accessible-action-default => { root.picked(color.hex); }
-                TouchArea {
-                    mouse-cursor: pointer;
-                    clicked => { root.picked(color.hex); }
-                }
-            }
-        }
-    }
-    Field {
-        text: root.value;
-        placeholder: @tr("{}, e.g. #ff4d5e", root.label);
-        accepted => { root.picked(self.text); }
-    }
-}
-
-component LookGroup inherits Group {
-    title: @tr("Appearance");
-    private property <[string]> fonts: ["Segoe UI", "Cambria", "Consolas", "Bahnschrift", "Verdana"];
-
-    Setting {
-        text: @tr("Player layout");
-        Choice {
-            options: [@tr("Big cover"), @tr("Vinyl"), @tr("Cassette"), @tr("Minimal"), @tr("Lyrics")];
-            current: Style.layout;
-            picked(i) => { Style.layout = i; Style.edited(); }
-        }
-    }
-    Setting {
-        text: @tr("Accent color");
-        ColorPicker {
-            label: @tr("Accent color");
-            value: Style.accent;
-            colors: [
-                { hex: "#ff4d5e", shown: #ff4d5e }, { hex: "#ff9f43", shown: #ff9f43 },
-                { hex: "#ffd166", shown: #ffd166 }, { hex: "#3ddc97", shown: #3ddc97 },
-                { hex: "#4dabf7", shown: #4dabf7 }, { hex: "#b388ff", shown: #b388ff },
-            ];
-            picked(hex) => { Style.accent = hex; Style.edited(); }
-        }
-    }
-    Setting {
-        text: @tr("Background color");
-        ColorPicker {
-            label: @tr("Background color");
-            value: Style.background;
-            colors: [
-                { hex: "#121214", shown: #121214 }, { hex: "#1c1512", shown: #1c1512 },
-                { hex: "#10131f", shown: #10131f }, { hex: "#17102b", shown: #17102b },
-                { hex: "#0f1f1a", shown: #0f1f1a }, { hex: "#f3f0ea", shown: #f3f0ea },
-            ];
-            picked(hex) => { Style.background = hex; Style.edited(); }
-        }
-    }
-    Setting {
-        text: @tr("Font");
-        value: Style.font;
-        HorizontalLayout {
-            alignment: start;
-            spacing: 6px;
-            for font in root.fonts: Chip {
-                text: font == "Segoe UI" ? "Segoe" : font;
-                active: Style.font == font;
-                clicked => { Style.font = font; Style.edited(); }
-            }
-        }
-    }
-    Setting {
-        text: @tr("Rounded corners");
-        value: round(Style.radius) + " px";
-        Bar {
-            label: @tr("Rounded corners");
-            value: Style.radius;
-            maximum: 40;
-            step: 2;
-            moved(v) => { Style.radius = round(v); Style.edited(); }
-            released(v) => { Style.radius = round(v); Style.edited(); }
-        }
-    }
-    Setting {
-        text: @tr("Position of the buttons in the player");
-        Choice {
-            options: [@tr("Left"), @tr("Center"), @tr("Right")];
-            current: Style.controls;
-            picked(i) => { Style.controls = i; Style.edited(); }
-        }
     }
 }
 
@@ -283,7 +128,7 @@ component SoundGroup inherits Group {
             spacing: 4px;
             Text {
                 text: (gain > 0 ? "+" : "") + round(gain * 10) / 10;
-                font-size: 11px;
+                font-size: 11px * Theme.scale;
                 color: Theme.text;
                 horizontal-alignment: center;
             }
@@ -295,7 +140,7 @@ component SoundGroup inherits Group {
             }
             Text {
                 text: Style.eq-bands[i];
-                font-size: 11px;
+                font-size: 11px * Theme.scale;
                 color: Theme.dim;
                 horizontal-alignment: center;
             }
@@ -329,48 +174,18 @@ component SoundGroup inherits Group {
 
 export component StylePage inherits Rectangle {
     private property <length> inner: root.width - 48px;
-    private property <int> columns: max(2, floor(root.inner / 190px));
-    private property <int> card-rows: ceil(Style.presets.length / root.columns);
-    private property <length> card-width: (root.inner - (root.columns - 1) * 10px) / root.columns;
+    private property <int> per-row: max(2, floor(root.inner / 200px));
 
     VerticalLayout {
-        HorizontalLayout {
-            height: 68px;
-            padding-left: 24px;
-            padding-right: 24px;
-            spacing: 10px;
-            Text {
-                text: @tr("Playstyle");
-                font-size: 22px;
-                font-weight: 700;
-                color: Theme.text;
-                vertical-alignment: center;
-                horizontal-stretch: 1;
-            }
-            VerticalLayout {
-                alignment: center;
-                Field {
-                    width: 210px;
-                    text <=> Style.new-name;
-                    placeholder: @tr("Playstyle name");
-                    accepted => { Style.save(); }
-                }
-            }
-            VerticalLayout {
-                alignment: center;
-                Chip {
-                    text: Style.new-name == Style.name ? @tr("Save") : @tr("Save as new");
-                    active: Style.changed || Style.new-name != Style.name;
-                    clicked => { Style.save(); }
-                }
-            }
-            if Style.delete-text != "": VerticalLayout {
-                alignment: center;
-                Chip {
-                    text: Style.delete-text;
-                    clicked => { Style.delete(); }
-                }
-            }
+        SaveBar {
+            title: @tr("Playstyle");
+            placeholder: @tr("Playstyle name");
+            name: Style.name;
+            new-name <=> Style.new-name;
+            changed: Style.changed;
+            delete-text: Style.delete-text;
+            save => { Style.save(); }
+            delete => { Style.delete(); }
         }
         ScrollView {
             vertical-stretch: 1;
@@ -383,11 +198,11 @@ export component StylePage inherits Rectangle {
                 padding-bottom: 24px;
                 spacing: 16px;
                 Rectangle {
-                    height: root.card-rows * 84px - 10px;
+                    height: ceil(Style.presets.length / root.per-row) * 74px - 10px;
                     for preset[i] in Style.presets: Card {
-                        x: mod(i, root.columns) * (root.card-width + 10px);
-                        y: floor(i / root.columns) * 84px;
-                        width: root.card-width;
+                        index: i;
+                        per-row: root.per-row;
+                        room: root.inner;
                         preset: preset;
                         active: i == Style.current;
                         clicked => { Style.choose(i); }
@@ -395,14 +210,9 @@ export component StylePage inherits Rectangle {
                 }
                 HorizontalLayout {
                     spacing: 16px;
-                    LookGroup {
-                        width: (root.inner - 16px) / 2;
-                    }
-                    ModeGroup {
-                        width: (root.inner - 16px) / 2;
-                    }
+                    ModeGroup { width: (root.inner - 16px) / 2; }
+                    SoundGroup { width: (root.inner - 16px) / 2; }
                 }
-                SoundGroup { }
             }
         }
     }

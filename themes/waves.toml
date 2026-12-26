@@ -1,0 +1,20 @@
+name = "Sóng"
+
+[background]
+kind = "cover"
+blur = 70
+dim = 60
+everywhere = true
+
+[player]
+cover_size = 85
+progress = "wavy"
+
+[wave]
+player = true
+bar = true
+widget = true
+style = "flow"
+
+[window]
+radius = 16

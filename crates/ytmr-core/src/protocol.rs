@@ -6,6 +6,7 @@ use crate::{
     language::Language,
     model::{Like, Lyrics, Page, PlayerState, Queue, Repeat, Target, Watch},
     preset::Preset,
+    theme::Theme,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -139,6 +140,21 @@ pub enum Command {
         name: String,
     },
 
+    // Themes, in the same way
+    Themes,
+    UseTheme {
+        name: String,
+    },
+    PreviewTheme {
+        theme: Box<Theme>,
+    },
+    SaveTheme {
+        theme: Box<Theme>,
+    },
+    DeleteTheme {
+        name: String,
+    },
+
     // App
     SetLanguage {
         language: Language,
@@ -164,6 +180,7 @@ pub enum Response {
     Page(Page),
     Lyrics(Option<Lyrics>),
     Presets(Vec<Preset>),
+    Themes(Vec<Theme>),
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -179,6 +196,10 @@ pub enum Message {
     State(PlayerState),
     Queue(Queue),
     Preset(Preset),
+    Theme(Box<Theme>),
+    /// The process that plays the sound, for listening to it. `None` while the
+    /// page is closed.
+    Sound(Option<u32>),
     /// `None` as long as the user has not chosen one.
     Language(Option<Language>),
     /// Another launch asked for this window.
@@ -236,6 +257,9 @@ mod tests {
             Command::PreviewPreset {
                 preset: Preset::default(),
             },
+            Command::PreviewTheme {
+                theme: Default::default(),
+            },
         ] {
             let line = Request { id: 7, command }.to_line();
             assert_eq!(line.matches('\n').count(), 1);
@@ -263,6 +287,8 @@ mod tests {
         for message in [
             Message::Focus,
             Message::Language(None),
+            Message::Sound(Some(7)),
+            Message::Theme(Default::default()),
             Message::Language(Some(Language::Ko)),
             Message::State(PlayerState::default()),
             Message::reply(3, Err("no".into())),

@@ -1,7 +1,7 @@
 # Otoha Music
 
 Ứng dụng YouTube Music cho Windows, viết bằng Rust. Nhạc phát tiếp khi đóng cửa
-sổ, giao diện và âm thanh đổi theo playstyle, có widget để điều khiển nhanh.
+sổ, âm thanh và giao diện tùy chỉnh riêng, có sóng nhạc và widget nổi.
 
 Nhạc do trang `music.youtube.com` chính thức phát trong một WebView2 ẩn, bằng tài
 khoản của bạn. Otoha Music không phải sản phẩm của Google hay YouTube, không chặn
@@ -13,9 +13,12 @@ sẵn được cập nhật tại chỗ, không mất đăng nhập và cài đ�
 ## Có gì
 
 - Trang chủ, tìm kiếm, thư viện, lịch sử, hàng đợi, lời bài hát, thích bài hát.
-- 7 playstyle có sẵn trên 5 giao diện (Bìa lớn, Đĩa than, Cassette, Tối giản, Lời
-  bài hát) và trình chỉnh sửa: màu, font, EQ 10 băng, bass, cân bằng âm lượng, tốc
+- 8 playstyle có sẵn và trình chỉnh sửa: EQ 10 băng, bass, cân bằng âm lượng, tốc
   độ, chuyển bài mờ dần, hẹn giờ tắt.
+- 10 giao diện có sẵn và trình chỉnh sửa có xem trước: 5 bố cục (Bìa lớn, Đĩa than,
+  Cassette, Tối giản, Lời bài hát), màu bất kỳ, mọi font trên máy, nền từ bìa hoặc
+  ảnh của bạn, hình bìa, thanh tiến trình, nút nào được hiện, cỡ widget.
+- Sóng nhạc theo âm thanh thật, 5 kiểu, ở trang Đang phát, thanh phát và widget nổi.
 - Đóng cửa sổ thì giao diện thoát hẳn, nhạc vẫn chạy. Mở lại hoặc thoát hoàn toàn
   từ biểu tượng ở khay hệ thống.
 - Widget nổi luôn nằm trên cùng, thẻ trên bảng Widgets của Windows 11 (Win+W), bảng
@@ -91,21 +94,16 @@ thấy mật khẩu; cookie nằm trong hồ sơ WebView2 và không rời khỏ
 Trên widget nổi: kéo để di chuyển, lăn chuột để chỉnh âm lượng, bấm vào bìa để mở
 cửa sổ chính. Hai nút nhỏ ở góc phải để ẩn và đổi cỡ.
 
-### Playstyle
+### Playstyle và Giao diện
 
-Mỗi playstyle là một file TOML trong `%APPDATA%\ytmr\presets`. Sửa trong app hoặc
-bằng tay; phần nào bỏ trống sẽ lấy giá trị mặc định.
+Hai thứ này độc lập và ghép với nhau tùy ý. **Playstyle** là cách nhạc nghe và phát:
+tốc độ, EQ, bass, chuyển bài. **Giao diện** là cách app trông: màu, nền, bố cục, sóng
+nhạc. Sửa trong app hoặc bằng tay; phần nào bỏ trống sẽ lấy giá trị mặc định.
+
+Mỗi playstyle là một file TOML trong `%APPDATA%\ytmr\presets`:
 
 ```toml
-name = "Đêm khuya"
-
-[look]
-layout = "vinyl"      # cover, vinyl, cassette, minimal, lyrics
-accent = ""           # "#rrggbb", để trống thì lấy từ bìa
-background = "#101014"
-font = "Segoe UI"
-radius = 12
-controls = "center"   # left, center, right
+name = "Thư giãn"
 
 [mode]
 shuffle = false       # bỏ dòng này để giữ nguyên lựa chọn hiện tại
@@ -121,6 +119,73 @@ bass = 2
 normalize = true      # làm đều đoạn to và đoạn nhỏ
 keep_pitch = false    # false: đổi tốc độ thì đổi cả cao độ
 ```
+
+Mỗi giao diện là một file trong `%APPDATA%\ytmr\themes`. Màu viết dạng `"#rrggbb"`, số
+không ghi đơn vị là phần trăm:
+
+```toml
+name = "Của tôi"
+
+[colors]
+accent = ""           # để trống thì lấy từ bìa
+second = "#4dabf7"    # đi cùng màu nhấn trong sóng hai màu
+background = "#101014"
+text = ""             # để trống thì tự chọn cho dễ đọc
+
+[background]
+kind = "cover"        # glow, plain, gradient, cover, picture
+second = ""           # màu cuối của gradient
+angle = 160           # hướng của gradient, theo độ
+picture = ""          # tên file trong %LOCALAPPDATA%\ytmr\backgrounds
+blur = 60
+dim = 55              # phủ màu nền lên ảnh để chữ dễ đọc
+everywhere = true     # false: chỉ trang Đang phát
+
+[text]
+font = "Segoe UI"
+size = 100            # 85 đến 120
+
+[player]
+layout = "vinyl"      # cover, vinyl, cassette, minimal, lyrics
+controls = "center"   # left, center, right
+cover_size = 90
+cover_shape = "rounded"   # rounded, square, round
+progress = "wavy"     # thin, thick, wavy
+button_size = 100     # 80 đến 130
+shuffle = true        # các dòng này ẩn hoặc hiện từng nút
+repeat = true
+like = true
+timer = true
+volume = true
+queue = true
+
+[wave]
+player = true         # hiện ở trang Đang phát, thanh phát, widget nổi
+bar = true
+widget = false
+style = "mirror"      # flow, bars, mirror, line, ring
+color = "two"         # accent, two, cover
+sensitivity = 100
+height = 60
+smooth = 40
+opacity = 60
+
+[window]
+radius = 12           # góc bo, theo pixel
+icons_only = false    # thanh bên chỉ có biểu tượng
+compact_bar = false   # thanh phát gọn
+
+[widget]
+opacity = 100         # 40 đến 100
+size = 100            # 90 đến 150
+```
+
+Lần đầu chạy bản 0.3, playstyle của bản cũ được tách làm đôi: phần giao diện thành một
+giao diện cùng tên, phần âm thanh ở lại. File cũ không bị sửa.
+
+Sóng nhạc chuyển động theo âm thanh thật. Cửa sổ nhờ Windows đưa tiếng của riêng
+WebView2 trong app này, chỉ khi có sóng đang hiện và nhạc đang phát; không nghe micro
+hay app khác, không ghi và không gửi đi đâu.
 
 ## Bộ nhớ
 
@@ -159,13 +224,13 @@ ytmr-host.exe  (luôn chạy)            ytmr.exe  (chạy khi cần)
 
 | Đường dẫn | Nội dung |
 |---|---|
-| `crates/ytmr-core` | Kiểu dữ liệu, giao thức pipe, playstyle, đọc dữ liệu trang |
+| `crates/ytmr-core` | Kiểu dữ liệu, giao thức pipe, playstyle, giao diện, đọc dữ liệu trang |
 | `crates/ytmr-host` | Tiến trình nền; `src/board` là thẻ Win+W |
 | `crates/ytmr-host/js/bridge.js` | Mọi thứ phụ thuộc vào bên trong trang YouTube Music |
 | `crates/ytmr-ui` | Cửa sổ chính và widget nổi |
 | `crates/ytmr-ui/lang` | Bản dịch chữ trong các file `.slint` |
 | `crates/ytmr-core/src/language.rs` | Danh sách ngôn ngữ và mọi chữ còn lại |
-| `presets` | Playstyle có sẵn |
+| `presets`, `themes` | Playstyle và giao diện có sẵn |
 | `packaging` | Manifest, hình và script tạo gói MSIX |
 
 Host là nơi duy nhất giữ trạng thái; các cửa sổ chỉ gửi lệnh và hiển thị. Hàng đợi do
@@ -184,6 +249,8 @@ cargo clippy --workspace --all-targets -- -D warnings
 - `YTMR_DATA_DIR`: đặt thành một thư mục trống để chạy một bản hoàn toàn riêng, không
   đụng tới đăng nhập và cài đặt thật.
 - `YTMR_IDLE_SECS`: số giây tạm dừng trước khi host đóng trang (mặc định 600).
+- Vẽ mọi trang ra ảnh mà không mở cửa sổ nào: đặt `YTMR_SNAPSHOTS` thành một thư mục
+  có sẵn rồi chạy `cargo test -p ytmr-ui take_all -- --ignored`.
 - `scripts/measure-ram.ps1`: RAM của host và mọi tiến trình nó mở.
 - `crates/ytmr-host/src/board/bindings.rs` do `windows-bindgen` sinh ra từ
   `Microsoft.Windows.Widgets.winmd` của Windows App Runtime 1.8; đừng sửa tay.

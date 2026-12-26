@@ -16,17 +16,18 @@ use slint::{
 };
 use ytmr_core::{
     paths,
-    preset::Look,
     protocol::{Command, Message, Role},
+    theme,
 };
 
 use crate::{
-    App, Theme, WidgetWindow, desktop, language,
+    App, Look, Theme, Waves, WidgetWindow, desktop, language,
     link::{self, Event, Host},
+    looks,
     palette::Palette,
     pictures,
     player::Player,
-    quit, raise,
+    quit, raise, wave,
 };
 
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
@@ -35,6 +36,8 @@ struct Settings {
     /// Top left corner in physical pixels.
     position: Option<(i32, i32)>,
     medium: bool,
+    /// Percent, from the theme; kept to be right before the host answers.
+    zoom: Option<u32>,
 }
 
 fn settings_file() -> Option<PathBuf> {
@@ -60,7 +63,7 @@ impl Settings {
     }
 
     fn size(&self) -> PhysicalSize<i32> {
-        let scale = desktop::scale();
+        let scale = desktop::scale() * f64::from(self.zoom.unwrap_or(100)) / 100.0;
         let height = if self.medium { 136.0 } else { 64.0 };
         PhysicalSize::new((320.0 * scale) as i32, (height * scale) as i32)
     }
@@ -86,7 +89,7 @@ struct Controller {
     window: WidgetWindow,
     host: Host,
     player: Player,
-    look: Look,
+    look: Box<theme::Theme>,
     settings: Settings,
     save: Timer,
 }
@@ -118,6 +121,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let window = WidgetWindow::new()?;
     language::start(&App::get(&window));
     window.set_medium(settings.medium);
+    Look::get(&window).set_widget_size(settings.zoom.unwrap_or(100) as f32);
     let host = link::connect(Role::Widget, |event| {
         let _ = slint::invoke_from_event_loop(move || with(|c| c.on_event(event)));
     });
@@ -134,6 +138,14 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         });
     });
 
+    let weak = window.as_weak();
+    wave::start(Duration::from_millis(50), move || {
+        if let Some(window) = weak.upgrade() {
+            let waves = Waves::get(&window);
+            waves.set_frame(waves.get_frame().wrapping_add(1));
+        }
+    });
+
     bind(&window);
     window.show()?;
     window.window().on_winit_window_event(|_, event| {
@@ -147,7 +159,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         window,
         host,
         player: Player::default(),
-        look: Look::default(),
+        look: Box::default(),
         settings,
         save: Timer::default(),
     }));
@@ -166,6 +178,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
 fn bind(window: &WidgetWindow) {
     let app = App::get(window);
     app.on_picture(|url, size, _| pictures::get(&url, size.max(1) as u32));
+    looks::bind_drawings(&Look::get(window), &Waves::get(window));
     app.on_toggle(|| with(|c| c.command(Command::Toggle)));
     app.on_next(|| with(|c| c.command(Command::Next)));
     app.on_previous(|| with(|c| c.command(Command::Previous)));
@@ -221,6 +234,8 @@ impl Controller {
                 state.playing = false;
                 self.player.update(&App::get(&self.window), state);
                 self.app().set_connected(false);
+                wave::set_process(None);
+                self.show_theme();
             }
             Event::Refused => quit(),
             Event::Message(message) => match *message {
@@ -228,30 +243,46 @@ impl Controller {
                     self.player.update(&App::get(&self.window), state);
                     self.show_theme();
                 }
-                Message::Preset(preset) => {
-                    self.look = preset.look;
+                Message::Theme(theme) => {
+                    self.look = theme;
+                    looks::show_on(&Look::get(&self.window), &self.look);
+                    desktop::set_opacity(self.window.window(), self.look.widget.opacity);
+                    let zoom = Some(self.look.widget.size);
+                    if self.settings.zoom.unwrap_or(100) != self.look.widget.size {
+                        self.resize(|s| s.zoom = zoom);
+                    }
                     self.show_theme();
                 }
+                Message::Sound(process) => wave::set_process(process),
                 Message::Language(chosen) => {
                     language::show(&self.app(), chosen);
                     self.player.show_position(&self.app());
                 }
                 Message::Focus => raise(self.window.window()),
                 Message::Close => quit(),
-                Message::Queue(_) | Message::Reply { .. } => {}
+                Message::Queue(_) | Message::Preset(_) | Message::Reply { .. } => {}
             },
         }
     }
 
     fn show_theme(&self) {
-        Palette::new(&self.look, self.player.color).apply(&Theme::get(&self.window), &self.look);
+        let palette = Palette::new(&self.look, self.player.color);
+        palette.apply(&Theme::get(&self.window), &self.look);
+        wave::set_look(&self.look.wave, palette.wave);
+        wave::update(self.player.state.playing, self.look.wave.widget);
     }
 
     fn toggle_size(&mut self) {
-        let old = self.settings.size();
-        self.settings.medium = !self.settings.medium;
-        let new = self.settings.size();
+        self.resize(|s| s.medium = !s.medium);
         self.window.set_medium(self.settings.medium);
+    }
+
+    /// Moves the window so that it grows in the right direction. The size itself
+    /// follows from what it shows.
+    fn resize(&mut self, change: impl FnOnce(&mut Settings)) {
+        let old = self.settings.size();
+        change(&mut self.settings);
+        let new = self.settings.size();
         let Some(position) = self
             .window
             .window()

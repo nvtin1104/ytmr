@@ -1,8 +1,11 @@
-//! Loads cover art in the background and keeps a bounded amount of it.
+//! Loads cover art and backgrounds away from the UI, and keeps a bounded amount.
 
 use std::{
     cell::RefCell,
     collections::HashMap,
+    fs,
+    hash::{DefaultHasher, Hash, Hasher},
+    path::{Path, PathBuf},
     rc::Rc,
     sync::{Arc, Mutex, mpsc},
     time::Duration,
@@ -10,9 +13,19 @@ use std::{
 
 use image::{RgbImage, imageops::FilterType};
 use slint::{Image, Rgb8Pixel, SharedPixelBuffer};
-use ytmr_core::model;
+use ytmr_core::{model, paths};
 
-type Key = (String, u32);
+/// A picture in the exact size it is shown.
+#[derive(Clone, PartialEq, Eq, Hash)]
+struct Key {
+    /// Address of a cover, or name of one of the user's own pictures.
+    source: String,
+    width: u32,
+    height: u32,
+    /// Backgrounds have one, from 0 to 100.
+    blur: Option<u32>,
+}
+
 type Pixels = SharedPixelBuffer<Rgb8Pixel>;
 
 struct Entry {
@@ -50,7 +63,7 @@ pub fn start(budget: usize, workers: usize, changed: impl Fn() + 'static) {
             loop {
                 let job = queue.lock().ok().and_then(|q| q.recv().ok());
                 let Some(key) = job else { return };
-                let pixels = load(&agent, &key.0, key.1);
+                let pixels = load(&agent, &key);
                 if slint::invoke_from_event_loop(move || arrived(key, pixels)).is_err() {
                     return;
                 }
@@ -73,28 +86,49 @@ pub fn get(url: &str, size: u32) -> Image {
         let Some(p) = pictures else {
             return Image::default();
         };
-        p.clock += 1;
-        let key = (url.to_owned(), size);
-        if let Some(entry) = p.entries.get_mut(&key) {
-            entry.used = p.clock;
-            return entry.image.clone().unwrap_or_default();
-        }
-        let _ = p.jobs.send(key.clone());
-        p.entries.insert(
-            key,
-            Entry {
-                image: None,
-                bytes: 0,
-                used: p.clock,
-            },
-        );
-        Image::default()
+        p.find(Key {
+            source: url.to_owned(),
+            width: size,
+            height: size,
+            blur: None,
+        })
+        .unwrap_or_default()
+    })
+}
+
+/// A cover or one of the user's pictures as a background. Until it is there, the
+/// one before stays.
+pub fn background(source: &str, width: u32, height: u32, blur: u32) -> Image {
+    PICTURES.with_borrow_mut(|pictures| {
+        let Some(p) = pictures.as_mut().filter(|_| !source.is_empty()) else {
+            return Image::default();
+        };
+        let key = Key {
+            source: source.to_owned(),
+            width: width.max(1),
+            height: height.max(1),
+            blur: Some(blur),
+        };
+        p.find(key).unwrap_or_else(|| {
+            let before = p
+                .entries
+                .iter()
+                .find(|(k, e)| k.blur.is_some() && e.bytes > 0);
+            before
+                .and_then(|(_, e)| e.image.clone())
+                .unwrap_or_default()
+        })
     })
 }
 
 fn arrived(key: Key, pixels: Option<Pixels>) {
     let announce = PICTURES.with_borrow_mut(|pictures| {
         let Some(p) = pictures else { return false };
+        if key.blur.is_some() && pixels.is_some() {
+            // These are large, and only one is ever on screen.
+            p.entries
+                .retain(|k, e| k.blur.is_none() || *k == key || e.bytes == 0);
+        }
         if let (Some(entry), Some(pixels)) = (p.entries.get_mut(&key), pixels) {
             entry.bytes = pixels.as_bytes().len();
             entry.image = Some(Image::from_rgb8(pixels));
@@ -119,6 +153,25 @@ fn arrived(key: Key, pixels: Option<Pixels>) {
 }
 
 impl Pictures {
+    /// Has it fetched when it was not asked for before.
+    fn find(&mut self, key: Key) -> Option<Image> {
+        self.clock += 1;
+        if let Some(entry) = self.entries.get_mut(&key) {
+            entry.used = self.clock;
+            return entry.image.clone();
+        }
+        let _ = self.jobs.send(key.clone());
+        self.entries.insert(
+            key,
+            Entry {
+                image: None,
+                bytes: 0,
+                used: self.clock,
+            },
+        );
+        None
+    }
+
     fn trim(&mut self) {
         let mut total: usize = self.entries.values().map(|e| e.bytes).sum();
         while total > self.budget {
@@ -136,16 +189,30 @@ impl Pictures {
     }
 }
 
-fn load(agent: &ureq::Agent, url: &str, size: u32) -> Option<Pixels> {
-    let mut response = agent.get(model::sized_picture(url, size)).call().ok()?;
-    let bytes = response
-        .body_mut()
-        .with_config()
-        .limit(8 * 1024 * 1024)
-        .read_to_vec()
-        .ok()?;
+fn load(agent: &ureq::Agent, key: &Key) -> Option<Pixels> {
+    // Large enough for a background, which is mostly blurred.
+    const COVER: u32 = 544;
+    let bytes = if key.source.starts_with("https://") {
+        let size = if key.blur.is_some() { COVER } else { key.width };
+        let mut response = agent
+            .get(model::sized_picture(&key.source, size))
+            .call()
+            .ok()?;
+        response
+            .body_mut()
+            .with_config()
+            .limit(8 * 1024 * 1024)
+            .read_to_vec()
+            .ok()?
+    } else {
+        // Never leaves the folder, whatever the name says.
+        fs::read(folder()?.join(Path::new(&key.source).file_name()?)).ok()?
+    };
     let picture = image::load_from_memory(&bytes).ok()?.into_rgb8();
-    let picture = square(&picture, size);
+    let picture = match key.blur {
+        None => square(&picture, key.width),
+        Some(blur) => backdrop(&picture, key.width, key.height, blur),
+    };
     Some(Pixels::clone_from_slice(
         picture.as_raw(),
         picture.width(),
@@ -153,15 +220,107 @@ fn load(agent: &ureq::Agent, url: &str, size: u32) -> Option<Pixels> {
     ))
 }
 
-/// Center crop, scaled to `size` on each side.
-fn square(picture: &RgbImage, size: u32) -> RgbImage {
+/// What was asked for and is not there: width, height, blur.
+#[cfg(test)]
+pub fn wanted() -> Vec<(u32, u32, Option<u32>)> {
+    PICTURES.with_borrow(|p| {
+        let entries = p.iter().flat_map(|p| &p.entries);
+        let missing = entries.filter(|(k, e)| e.image.is_none() && !k.source.is_empty());
+        missing.map(|(k, _)| (k.width, k.height, k.blur)).collect()
+    })
+}
+
+/// Puts a picture where it would be fetched to.
+#[cfg(test)]
+pub fn pretend(url: &str, (width, height, blur): (u32, u32, Option<u32>), picture: &RgbImage) {
+    let picture = match blur {
+        None => square(picture, width),
+        Some(blur) => backdrop(picture, width, height, blur),
+    };
+    let pixels = Pixels::clone_from_slice(picture.as_raw(), width, height);
+    let key = Key {
+        source: url.to_owned(),
+        width,
+        height,
+        blur,
+    };
+    PICTURES.with_borrow_mut(|p| {
+        let entry = Entry {
+            image: Some(Image::from_rgb8(pixels.clone())),
+            bytes: pixels.as_bytes().len(),
+            used: 0,
+        };
+        p.as_mut().unwrap().entries.insert(key, entry);
+    });
+}
+
+/// Where the user's own pictures are kept.
+fn folder() -> Option<PathBuf> {
+    Some(paths::local_dir()?.join("backgrounds"))
+}
+
+/// Takes over a picture of the user, so that it stays when the original goes.
+/// Returns the name to use as a source. Slow; not for the UI thread.
+pub fn import(path: &Path) -> Option<String> {
+    let picture = image::ImageReader::open(path)
+        .ok()?
+        .with_guessed_format()
+        .ok()?
+        .decode()
+        .ok()?;
+    let picture = if picture.width() > 1920 || picture.height() > 1200 {
+        picture.resize(1920, 1200, FilterType::Triangle)
+    } else {
+        picture
+    };
+    let mut bytes = Vec::new();
+    let encoder = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut bytes, 90);
+    picture.into_rgb8().write_with_encoder(encoder).ok()?;
+    let mut hasher = DefaultHasher::new();
+    bytes.hash(&mut hasher);
+    let name = format!("{:016x}.jpg", hasher.finish());
+    let folder = folder()?;
+    fs::create_dir_all(&folder).ok()?;
+    fs::write(folder.join(&name), bytes).ok()?;
+    Some(name)
+}
+
+/// The largest part in the middle with these proportions.
+fn middle(picture: &RgbImage, width: u32, height: u32) -> RgbImage {
     let (w, h) = picture.dimensions();
     // 4:3 video stills have black bars above and below a 16:9 picture.
-    let content = if w * 3 == h * 4 { w * 9 / 16 } else { h };
-    let side = w.min(content).max(1);
-    let (x, y) = ((w - side.min(w)) / 2, (h - side.min(h)) / 2);
-    let crop = image::imageops::crop_imm(picture, x, y, side, side);
-    image::imageops::resize(&*crop, size, size, FilterType::Triangle)
+    let content = if w * 3 == h * 4 && w <= 640 {
+        w * 9 / 16
+    } else {
+        h
+    };
+    let ratio = f64::from(width) / f64::from(height);
+    let wide = f64::from(w).min(f64::from(content) * ratio);
+    let (cw, ch) = (
+        (wide.round() as u32).clamp(1, w.max(1)),
+        ((wide / ratio).round() as u32).clamp(1, h.max(1)),
+    );
+    let (x, y) = ((w - cw.min(w)) / 2, (h - ch.min(h)) / 2);
+    image::imageops::crop_imm(picture, x, y, cw, ch).to_image()
+}
+
+/// Center crop, scaled to `size` on each side.
+fn square(picture: &RgbImage, size: u32) -> RgbImage {
+    let crop = middle(picture, 1, 1);
+    image::imageops::resize(&crop, size, size, FilterType::Triangle)
+}
+
+fn backdrop(picture: &RgbImage, width: u32, height: u32, blur: u32) -> RgbImage {
+    let crop = middle(picture, width, height);
+    if blur == 0 {
+        return image::imageops::resize(&crop, width, height, FilterType::Triangle);
+    }
+    // Blurring a small copy looks the same and takes a fraction of the time.
+    let less = 1.0 + blur as f32 / 4.0;
+    let small = |v: u32| ((v as f32 / less) as u32).max(4);
+    let crop = image::imageops::resize(&crop, small(width), small(height), FilterType::Triangle);
+    let crop = image::imageops::blur(&crop, 2.0);
+    image::imageops::resize(&crop, width, height, FilterType::CatmullRom)
 }
 
 #[cfg(test)]
@@ -171,7 +330,12 @@ mod tests {
     #[test]
     fn crops_to_a_square() {
         for (w, h) in [(480, 360), (100, 100), (1, 9), (320, 180)] {
-            assert_eq!(square(&RgbImage::new(w, h), 96).dimensions(), (96, 96));
+            let picture = RgbImage::new(w, h);
+            assert_eq!(square(&picture, 96).dimensions(), (96, 96));
+            for blur in [0, 1, 100] {
+                let back = backdrop(&picture, 200, 90, blur);
+                assert_eq!(back.dimensions(), (200, 90));
+            }
         }
     }
 }

@@ -5746,7 +5746,7 @@ dependencies = [
 
 [[package]]
 name = "ytmr-core"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "serde",
  "serde_json",
@@ -5755,7 +5755,7 @@ dependencies = [
 
 [[package]]
 name = "ytmr-host"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "base64 0.22.1",
  "serde",
@@ -5770,7 +5770,7 @@ dependencies = [
 
 [[package]]
 name = "ytmr-ui"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "image",
  "serde",
@@ -5780,6 +5780,8 @@ dependencies = [
  "tokio",
  "toml",
  "ureq",
+ "windows",
+ "windows-core",
  "windows-sys 0.61.2",
  "ytmr-core",
 ]

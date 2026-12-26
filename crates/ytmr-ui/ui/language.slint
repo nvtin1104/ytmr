@@ -21,7 +21,7 @@ component LanguageButton inherits Rectangle {
 
     Text {
         text: root.text;
-        font-size: 15px;
+        font-size: 15px * Theme.scale;
         font-weight: root.active ? 600 : 400;
         color: Theme.text;
     }
@@ -44,14 +44,14 @@ export component LanguagePage inherits Rectangle {
         spacing: 8px;
         Text {
             text: "Otoha Music";
-            font-size: 30px;
+            font-size: 30px * Theme.scale;
             font-weight: 800;
             color: Theme.accent;
             horizontal-alignment: center;
         }
         Text {
             text: @tr("Choose your language");
-            font-size: 18px;
+            font-size: 18px * Theme.scale;
             font-weight: 600;
             color: Theme.text;
             horizontal-alignment: center;
@@ -65,7 +65,7 @@ export component LanguagePage inherits Rectangle {
         Rectangle { height: 2px; }
         Text {
             text: @tr("You can change it at any time in the sidebar.");
-            font-size: 12px;
+            font-size: 12px * Theme.scale;
             color: Theme.dim;
             horizontal-alignment: center;
             wrap: word-wrap;

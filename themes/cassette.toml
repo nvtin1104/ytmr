@@ -1,0 +1,15 @@
+name = "Cassette"
+
+[colors]
+accent = "#ff6b4a"
+background = "#20262e"
+
+[text]
+font = "Consolas"
+
+[player]
+layout = "cassette"
+controls = "left"
+
+[window]
+radius = 4

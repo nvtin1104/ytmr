@@ -1,0 +1,591 @@
+// Choosing and changing themes: how the windows look.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme, Icons } from "theme.slint";
+import { App, Look, ThemeCard } from "model.slint";
+import { Chip, Choice, Field, Icon, Toggle } from "controls.slint";
+import { PlayerPage } from "player.slint";
+import { CardSpot, Group, SaveBar, Setting, Slider } from "settings.slint";
+
+component Card inherits CardSpot {
+    in property <ThemeCard> theme;
+    in property <bool> active;
+    callback clicked();
+
+    tall: 74px;
+    border-radius: Theme.small-radius;
+    background: @linear-gradient(135deg, root.theme.background 30%, root.theme.fade 160%);
+    border-width: root.active ? 2px : 1px;
+    border-color: root.active ? Theme.accent : Theme.line;
+    accessible-role: button;
+    accessible-label: root.theme.name;
+    accessible-action-default => { root.clicked(); }
+
+    HorizontalLayout {
+        padding: 12px;
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 26px;
+                height: 26px;
+                border-radius: 13px;
+                background: root.theme.accent;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            horizontal-stretch: 1;
+            Text {
+                text: root.theme.name;
+                font-size: 14px * Theme.scale;
+                font-weight: 600;
+                color: root.theme.text;
+                overflow: elide;
+            }
+            Text {
+                text: root.theme.layout;
+                font-size: 11px * Theme.scale;
+                color: root.theme.text.with-alpha(0.65);
+                overflow: elide;
+            }
+        }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component Swatch inherits Rectangle {
+    in property <string> label;
+    in property <brush> fill;
+    in property <bool> active;
+    callback clicked();
+
+    width: 26px;
+    height: 32px;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    Rectangle {
+        width: 24px;
+        height: 24px;
+        border-radius: 12px;
+        background: root.fill;
+        border-width: root.active ? 3px : 1px;
+        border-color: root.active ? Theme.text : Theme.line;
+        @children
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Any color: a field for how strong and light it is, and a bar for its hue. The
+// text field below it does the same without a mouse.
+component ColorField inherits HorizontalLayout {
+    in-out property <float> hue;
+    in-out property <float> strong;
+    in-out property <float> light;
+    callback picked();
+
+    height: 120px;
+    spacing: 10px;
+    Rectangle {
+        horizontal-stretch: 1;
+        border-radius: 8px;
+        clip: true;
+        background: @linear-gradient(90deg, #ffffff 0%, hsv(root.hue, 1, 1) 100%);
+        Rectangle {
+            background: @linear-gradient(180deg, #00000000 0%, #000000 100%);
+        }
+        Rectangle {
+            x: root.strong * parent.width - 7px;
+            y: (1 - root.light) * parent.height - 7px;
+            width: 14px;
+            height: 14px;
+            border-radius: 7px;
+            border-width: 2px;
+            border-color: root.light > 0.6 && root.strong < 0.5 ? #000000 : #ffffff;
+        }
+        TouchArea {
+            mouse-cursor: crosshair;
+            function pick() {
+                root.strong = clamp(self.mouse-x / self.width, 0, 1);
+                root.light = clamp(1 - self.mouse-y / self.height, 0, 1);
+                root.picked();
+            }
+            pointer-event(event) => {
+                if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                    self.pick();
+                }
+            }
+            moved => { self.pick(); }
+        }
+    }
+    Rectangle {
+        width: 22px;
+        border-radius: 8px;
+        background: @linear-gradient(180deg, #ff0000 0%, #ffff00 16.7%, #00ff00 33.3%, #00ffff 50%, #0000ff 66.7%, #ff00ff 83.3%, #ff0000 100%);
+        Rectangle {
+            y: root.hue / 360 * parent.height - 3px;
+            width: parent.width + 4px;
+            height: 6px;
+            border-radius: 3px;
+            border-width: 1px;
+            border-color: #000000;
+            background: #ffffff;
+        }
+        TouchArea {
+            mouse-cursor: ns-resize;
+            function pick() {
+                root.hue = clamp(self.mouse-y / self.height, 0, 1) * 359.9;
+                // On a grey, nothing would seem to happen.
+                root.strong = max(root.strong, 0.05);
+                root.picked();
+            }
+            pointer-event(event) => {
+                if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                    self.pick();
+                }
+            }
+            moved => { self.pick(); }
+        }
+    }
+}
+
+component ColorPicker inherits Setting {
+    in property <string> automatic;
+    // As written in the theme, and as it looks now.
+    in property <string> hex;
+    in property <color> shown;
+    in property <[{hex: string, shown: color}]> colors;
+    callback picked(hex: string);
+    private property <bool> open;
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: 5px;
+        Chip {
+            text: root.automatic;
+            active: root.hex == "";
+            clicked => { root.picked(""); }
+        }
+        for color in root.colors: Swatch {
+            label: root.text + " " + color.hex;
+            fill: color.shown;
+            active: root.hex == color.hex;
+            clicked => { root.picked(color.hex); }
+        }
+        Swatch {
+            label: root.text + ": " + @tr("Any color");
+            fill: root.shown;
+            active: root.open;
+            clicked => {
+                if (!root.open) {
+                    field.hue = root.shown.to-hsv().hue;
+                    field.strong = root.shown.to-hsv().saturation;
+                    field.light = root.shown.to-hsv().value;
+                }
+                root.open = !root.open;
+            }
+            Icon {
+                text: Icons.palette;
+                size: 12px;
+                color: root.shown.to-hsv().value > 0.7 ? #000000 : #ffffff;
+            }
+        }
+    }
+    field := ColorField {
+        visible: root.open;
+        height: root.open ? 120px : 0px;
+        picked => { root.picked(Look.hex(hsv(self.hue, self.strong, self.light))); }
+    }
+    if root.open: Field {
+        text: root.hex;
+        placeholder: @tr("{}, e.g. #ff4d5e", root.text);
+        accepted => { root.picked(self.text); }
+    }
+}
+
+component ColorGroup inherits Group {
+    title: @tr("Colors and text");
+    ColorPicker {
+        text: @tr("Accent color");
+        automatic: @tr("From cover");
+        hex: Look.accent;
+        shown: Theme.accent;
+        colors: [
+            { hex: "#ff4d5e", shown: #ff4d5e }, { hex: "#ff9f43", shown: #ff9f43 },
+            { hex: "#3ddc97", shown: #3ddc97 }, { hex: "#4dabf7", shown: #4dabf7 },
+            { hex: "#b388ff", shown: #b388ff },
+        ];
+        picked(hex) => { Look.accent = hex; Look.edited(); }
+    }
+    ColorPicker {
+        text: @tr("Second color");
+        automatic: @tr("Automatic");
+        hex: Look.second;
+        shown: Theme.second;
+        colors: [
+            { hex: "#ff5fd2", shown: #ff5fd2 }, { hex: "#ffd166", shown: #ffd166 },
+            { hex: "#5eead4", shown: #5eead4 }, { hex: "#4dabf7", shown: #4dabf7 },
+            { hex: "#a78bfa", shown: #a78bfa },
+        ];
+        picked(hex) => { Look.second = hex; Look.edited(); }
+    }
+    ColorPicker {
+        text: @tr("Background color");
+        automatic: @tr("From cover");
+        hex: Look.background;
+        shown: Theme.background;
+        colors: [
+            { hex: "#121214", shown: #121214 }, { hex: "#1c1512", shown: #1c1512 },
+            { hex: "#10131f", shown: #10131f }, { hex: "#0f1f1a", shown: #0f1f1a },
+            { hex: "#f3f0ea", shown: #f3f0ea },
+        ];
+        picked(hex) => { Look.background = hex; Look.edited(); }
+    }
+    ColorPicker {
+        text: @tr("Text color");
+        automatic: @tr("Automatic");
+        hex: Look.text;
+        shown: Theme.text;
+        colors: [
+            { hex: "#ffffff", shown: #ffffff }, { hex: "#ffe8c7", shown: #ffe8c7 },
+            { hex: "#c7e8ff", shown: #c7e8ff }, { hex: "#141416", shown: #141416 },
+        ];
+        picked(hex) => { Look.text = hex; Look.edited(); }
+    }
+    Setting {
+        text: @tr("Font");
+        value: Look.font;
+        Field {
+            text <=> Look.font-search;
+            placeholder: @tr("Search the fonts on this computer");
+            edited => { Look.search-fonts(); }
+        }
+        Choice {
+            options: Look.fonts;
+            chosen: Look.font;
+            picked(i) => { Look.font = Look.fonts[i]; Look.edited(); }
+        }
+    }
+    Slider {
+        text: @tr("Text size");
+        number: Look.text-size;
+        low: 85;
+        high: 120;
+        changed(v) => { Look.text-size = v; Look.edited(); }
+    }
+}
+
+component BackgroundGroup inherits Group {
+    title: @tr("Background");
+    Choice {
+        options: [@tr("Glow"), @tr("One color"), @tr("Gradient"), @tr("Album cover"), @tr("Your picture")];
+        current: Look.backdrop;
+        picked(i) => {
+            Look.backdrop = i;
+            Look.edited();
+            if (i == 4 && Look.picture == "") {
+                Look.choose-picture();
+            }
+        }
+    }
+    if Look.backdrop == 2: ColorPicker {
+        text: @tr("Second background color");
+        automatic: @tr("Accent color");
+        hex: Look.fade;
+        shown: Theme.fade;
+        colors: [
+            { hex: "#2a1c4d", shown: #2a1c4d }, { hex: "#4a1d3f", shown: #4a1d3f },
+            { hex: "#12395c", shown: #12395c }, { hex: "#0f4a3c", shown: #0f4a3c },
+            { hex: "#5c3512", shown: #5c3512 },
+        ];
+        picked(hex) => { Look.fade = hex; Look.edited(); }
+    }
+    if Look.backdrop == 2: Slider {
+        text: @tr("Direction");
+        value: Look.angle + "°";
+        number: Look.angle;
+        high: 355;
+        changed(v) => { Look.angle = v; Look.edited(); }
+    }
+    if Look.backdrop == 4: Choice {
+        options: [@tr("Choose a picture…")];
+        picked(i) => { Look.choose-picture(); }
+    }
+    if Look.backdrop >= 3: Slider {
+        text: @tr("Blur");
+        number: Look.blur;
+        changed(v) => { Look.blur = v; Look.edited(); }
+    }
+    if Look.backdrop >= 3: Slider {
+        text: @tr("Darken with the background color");
+        number: Look.dim;
+        high: 95;
+        changed(v) => { Look.dim = v; Look.edited(); }
+    }
+    Toggle {
+        text: @tr("Behind the whole window");
+        checked: Look.everywhere;
+        toggled(on) => { Look.everywhere = on; Look.edited(); }
+    }
+}
+
+component WaveGroup inherits Group {
+    title: @tr("Waves of the music");
+    Toggle {
+        text: @tr("On the player page");
+        checked: Look.wave-player;
+        toggled(on) => { Look.wave-player = on; Look.edited(); }
+    }
+    Toggle {
+        text: @tr("In the bar at the bottom");
+        checked: Look.wave-bar;
+        toggled(on) => { Look.wave-bar = on; Look.edited(); }
+    }
+    Toggle {
+        text: @tr("On the floating widget");
+        checked: Look.wave-widget;
+        toggled(on) => { Look.wave-widget = on; Look.edited(); }
+    }
+    Setting {
+        text: @tr("Style");
+        Choice {
+            options: [@tr("Flow"), @tr("Bars"), @tr("Mirrored bars"), @tr("Line"), @tr("Around the cover")];
+            current: Look.wave-style;
+            picked(i) => { Look.wave-style = i; Look.edited(); }
+        }
+    }
+    if Look.wave-style == 4: Text {
+        text: @tr("Goes around the big cover and the record. Elsewhere it shows as flow.");
+        font-size: 12px * Theme.scale;
+        color: Theme.dim;
+        wrap: word-wrap;
+    }
+    Setting {
+        text: @tr("Color");
+        Choice {
+            options: [@tr("Accent color"), @tr("Two colors"), @tr("From cover")];
+            current: Look.wave-color;
+            picked(i) => { Look.wave-color = i; Look.edited(); }
+        }
+    }
+    Slider {
+        text: @tr("Sensitivity");
+        number: Look.sensitivity;
+        low: 30;
+        high: 200;
+        changed(v) => { Look.sensitivity = v; Look.edited(); }
+    }
+    Slider {
+        text: @tr("Height");
+        number: Look.wave-height;
+        low: 20;
+        changed(v) => { Look.wave-height = v; Look.edited(); }
+    }
+    Slider {
+        text: @tr("Smoothness");
+        number: Look.smooth;
+        changed(v) => { Look.smooth = v; Look.edited(); }
+    }
+    Slider {
+        text: @tr("Opacity");
+        number: Look.wave-opacity;
+        low: 10;
+        changed(v) => { Look.wave-opacity = v; Look.edited(); }
+    }
+}
+
+component PlayerGroup inherits Group {
+    title: @tr("Player");
+    Setting {
+        text: @tr("Player layout");
+        Choice {
+            options: [@tr("Big cover"), @tr("Vinyl"), @tr("Cassette"), @tr("Minimal"), @tr("Lyrics")];
+            current: Look.layout;
+            picked(i) => { Look.layout = i; Look.edited(); }
+        }
+    }
+    if Look.layout < 3: Slider {
+        text: @tr("Cover size");
+        number: Look.cover-size;
+        low: 40;
+        changed(v) => { Look.cover-size = v; Look.edited(); }
+    }
+    Setting {
+        text: @tr("Cover shape");
+        Choice {
+            options: [@tr("Rounded"), @tr("Square"), @tr("Round")];
+            current: Look.cover-shape;
+            picked(i) => { Look.cover-shape = i; Look.edited(); }
+        }
+    }
+    Setting {
+        text: @tr("Progress bar");
+        Choice {
+            options: [@tr("Thin"), @tr("Thick"), @tr("Wavy")];
+            current: Look.progress;
+            picked(i) => { Look.progress = i; Look.edited(); }
+        }
+    }
+    Setting {
+        text: @tr("Position of the buttons in the player");
+        Choice {
+            options: [@tr("Left"), @tr("Center"), @tr("Right")];
+            current: Look.controls;
+            picked(i) => { Look.controls = i; Look.edited(); }
+        }
+    }
+    Slider {
+        text: @tr("Button size");
+        number: Look.button-size;
+        low: 80;
+        high: 130;
+        changed(v) => { Look.button-size = v; Look.edited(); }
+    }
+    Setting {
+        text: @tr("Buttons to show");
+        VerticalLayout {
+            Toggle {
+                text: @tr("Shuffle");
+                checked: Look.shuffle;
+                toggled(on) => { Look.shuffle = on; Look.edited(); }
+            }
+            Toggle {
+                text: @tr("Repeat");
+                checked: Look.repeat;
+                toggled(on) => { Look.repeat = on; Look.edited(); }
+            }
+            Toggle {
+                text: @tr("Like");
+                checked: Look.like;
+                toggled(on) => { Look.like = on; Look.edited(); }
+            }
+            Toggle {
+                text: @tr("Sleep timer");
+                checked: Look.timer;
+                toggled(on) => { Look.timer = on; Look.edited(); }
+            }
+            Toggle {
+                text: @tr("Volume");
+                checked: Look.volume;
+                toggled(on) => { Look.volume = on; Look.edited(); }
+            }
+            Toggle {
+                text: @tr("Queue");
+                checked: Look.queue;
+                toggled(on) => { Look.queue = on; Look.edited(); }
+            }
+        }
+    }
+}
+
+component WindowGroup inherits Group {
+    title: @tr("Window and floating widget");
+    Slider {
+        text: @tr("Rounded corners");
+        value: Look.radius + " px";
+        number: Look.radius;
+        high: 40;
+        step: 1;
+        changed(v) => { Look.radius = v; Look.edited(); }
+    }
+    Toggle {
+        text: @tr("Sidebar with icons only");
+        checked: Look.icons-only;
+        toggled(on) => { Look.icons-only = on; Look.edited(); }
+    }
+    Toggle {
+        text: @tr("Low bar at the bottom");
+        checked: Look.compact-bar;
+        toggled(on) => { Look.compact-bar = on; Look.edited(); }
+    }
+    Slider {
+        text: @tr("Opacity of the widget");
+        number: Look.widget-opacity;
+        low: 40;
+        changed(v) => { Look.widget-opacity = v; Look.edited(); }
+    }
+    Slider {
+        text: @tr("Size of the widget");
+        number: Look.widget-size;
+        low: 90;
+        high: 150;
+        changed(v) => { Look.widget-size = v; Look.edited(); }
+    }
+}
+
+export component LookPage inherits Rectangle {
+    // The preview stays in sight while the settings scroll.
+    private property <length> aside: clamp(root.width * 0.40, 270px, 420px);
+    private property <length> inner: root.width - root.aside - 24px - 24px - 16px;
+    private property <int> per-row: max(2, floor(root.inner / 170px));
+
+    VerticalLayout {
+        SaveBar {
+            title: @tr("Appearance");
+            placeholder: @tr("Theme name");
+            name: Look.name;
+            new-name <=> Look.new-name;
+            changed: Look.changed;
+            delete-text: Look.delete-text;
+            save => { Look.save(); }
+            delete => { Look.delete(); }
+        }
+        HorizontalLayout {
+            vertical-stretch: 1;
+            ScrollView {
+                horizontal-stretch: 1;
+                content-width: root.inner + 40px;
+                content-height: content.preferred-height;
+                content := VerticalLayout {
+                    width: root.inner + 40px;
+                    padding-left: 24px;
+                    padding-right: 16px;
+                    padding-bottom: 24px;
+                    spacing: 16px;
+                    Rectangle {
+                        height: ceil(Look.themes.length / root.per-row) * 84px - 10px;
+                        for theme[i] in Look.themes: Card {
+                            index: i;
+                            per-row: root.per-row;
+                            room: root.inner;
+                            theme: theme;
+                            active: i == Look.current;
+                            clicked => { Look.choose(i); }
+                        }
+                    }
+                    WaveGroup { }
+                    BackgroundGroup { }
+                    ColorGroup { }
+                    PlayerGroup { }
+                    WindowGroup { }
+                }
+            }
+            VerticalLayout {
+                width: root.aside + 24px;
+                padding-right: 24px;
+                padding-bottom: 24px;
+                alignment: start;
+                Rectangle {
+                    height: min(root.height - 68px - 24px, root.aside * 1.25);
+                    border-radius: Theme.radius;
+                    border-width: 1px;
+                    border-color: Theme.line;
+                    clip: true;
+                    PlayerPage {
+                        width: 100%;
+                        height: 100%;
+                        small: true;
+                    }
+                }
+            }
+        }
+    }
+}

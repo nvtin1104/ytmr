@@ -10,10 +10,13 @@ use crate::{language::Language, paths};
 #[derive(Default, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Settings {
+    /// Name of the playstyle.
     pub preset: String,
+    /// Name of the theme; empty until version 0.3 has split the two.
+    pub theme: String,
     /// Code of the language; empty until one was chosen. Kept as text so that
     /// an unknown one does not make the rest unreadable.
-    language: String,
+    pub(crate) language: String,
 }
 
 fn file() -> Option<PathBuf> {

@@ -1,15 +1,17 @@
 import { Theme, Icons } from "theme.slint";
-import { App, Item, PresetCard, Row, RowKind, Section, Style } from "model.slint";
+import { App, Item, Look, PresetCard, Row, RowKind, Section, Style, ThemeCard, Waves } from "model.slint";
 import { Icon, IconButton } from "controls.slint";
 import { LanguagePage } from "language.slint";
+import { LookPage } from "look.slint";
 import { BrowsePage, QueuePanel } from "pages.slint";
 import { PlayerPage } from "player.slint";
 import { StylePage } from "style.slint";
 import { PlayerBar } from "transport.slint";
+import { Backdrop } from "wave.slint";
 import { WidgetWindow } from "widget.slint";
 
 export { WidgetWindow }
-export { App, Theme, Item, PresetCard, Row, RowKind, Section, Style }
+export { App, Theme, Item, Look, PresetCard, Row, RowKind, Section, Style, ThemeCard, Waves }
 
 component NavButton inherits Rectangle {
     in property <string> icon;
@@ -28,7 +30,7 @@ component NavButton inherits Rectangle {
         clicked => { root.clicked(); }
     }
     HorizontalLayout {
-        padding-left: 12px;
+        padding-left: Look.icons-only ? 10px : 12px;
         spacing: 12px;
         alignment: start;
         Icon {
@@ -36,9 +38,9 @@ component NavButton inherits Rectangle {
             color: root.active ? Theme.accent : Theme.text;
             width: 20px;
         }
-        Text {
+        if !Look.icons-only: Text {
             text: root.text;
-            font-size: 14px;
+            font-size: 14px * Theme.scale;
             color: Theme.text;
             vertical-alignment: center;
         }
@@ -54,8 +56,13 @@ export component MainWindow inherits Window {
     preferred-height: 690px;
     background: Theme.background;
     default-font-family: Theme.font;
-    default-font-size: 14px;
+    default-font-size: 14px * Theme.scale;
     forward-focus: keys;
+
+    if Look.everywhere: Backdrop {
+        width: 100%;
+        height: 100%;
+    }
 
     keys := FocusScope {
         key-pressed(event) => {
@@ -90,14 +97,20 @@ export component MainWindow inherits Window {
             HorizontalLayout {
                 vertical-stretch: 1;
                 Rectangle {
-                    width: 200px;
+                    width: Look.icons-only ? 64px : 200px;
                     background: Theme.surface;
                     VerticalLayout {
                         padding: 12px;
                         spacing: 4px;
-                        Text {
+                        if Look.icons-only: Icon {
+                            height: 48px;
+                            text: Icons.music;
+                            size: 22px;
+                            color: Theme.accent;
+                        }
+                        if !Look.icons-only: Text {
                             text: "Otoha Music";
-                            font-size: 22px;
+                            font-size: 22px * Theme.scale;
                             font-weight: 800;
                             color: Theme.accent;
                             height: 48px;
@@ -128,10 +141,16 @@ export component MainWindow inherits Window {
                             clicked => { App.go(Section.player); }
                         }
                         NavButton {
-                            icon: Icons.palette;
+                            icon: Icons.sound;
                             text: @tr("Playstyle");
                             active: App.section == Section.style;
                             clicked => { App.go(Section.style); }
+                        }
+                        NavButton {
+                            icon: Icons.palette;
+                            text: @tr("Appearance");
+                            active: App.section == Section.look;
+                            clicked => { App.go(Section.look); }
                         }
                         Rectangle { vertical-stretch: 1; }
                         NavButton {
@@ -154,7 +173,7 @@ export component MainWindow inherits Window {
                 Rectangle {
                     horizontal-stretch: 1;
                     clip: true;
-                    if App.section != Section.player && App.section != Section.style: BrowsePage {
+                    if App.section != Section.player && App.section != Section.style && App.section != Section.look: BrowsePage {
                         width: 100%;
                         height: 100%;
                     }
@@ -163,6 +182,10 @@ export component MainWindow inherits Window {
                         height: 100%;
                     }
                     if App.section == Section.style: StylePage {
+                        width: 100%;
+                        height: 100%;
+                    }
+                    if App.section == Section.look: LookPage {
                         width: 100%;
                         height: 100%;
                     }

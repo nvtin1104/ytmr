@@ -120,6 +120,8 @@ pub struct Texts {
     pub already_open: &'static str,
     pub no_such_style: &'static str,
     pub style_needs_name: &'static str,
+    pub no_such_theme: &'static str,
+    pub theme_needs_name: &'static str,
     pub page_restarted: &'static str,
     pub page_silent: &'static str,
     pub page_not_loaded: &'static str,
@@ -134,6 +136,8 @@ pub struct Texts {
     // Main window
     pub connection_lost: &'static str,
     pub style_saved: &'static str,
+    pub theme_saved: &'static str,
+    pub bad_picture: &'static str,
     pub loading_lyrics: &'static str,
     pub no_lyrics: &'static str,
     pub type_to_search: &'static str,
@@ -149,13 +153,23 @@ pub struct Texts {
     pub restore_style: &'static str,
     pub delete_style: &'static str,
 
-    // Looks of the player, which also name the bundled playstyles
+    // Looks of the player, and names of the bundled themes and playstyles
     pub cover: &'static str,
     pub vinyl: &'static str,
     pub cassette: &'static str,
     pub minimal: &'static str,
     pub lyrics: &'static str,
     pub default_style: &'static str,
+    pub neon: &'static str,
+    pub night: &'static str,
+    pub waves: &'static str,
+    pub aurora: &'static str,
+    pub halo: &'static str,
+    pub warm: &'static str,
+    pub old_tape: &'static str,
+    pub heavy_bass: &'static str,
+    pub vocals: &'static str,
+    pub late_night: &'static str,
 }
 
 impl Texts {
@@ -195,6 +209,8 @@ const EN: Texts = Texts {
     already_open: "This window is already open",
     no_such_style: "Playstyle not found",
     style_needs_name: "Give the playstyle a name",
+    no_such_theme: "Theme not found",
+    theme_needs_name: "Give the theme a name",
     page_restarted: "YouTube Music just restarted, please try again",
     page_silent: "YouTube Music is not responding",
     page_not_loaded: "YouTube Music is not loaded yet",
@@ -207,6 +223,8 @@ const EN: Texts = Texts {
 
     connection_lost: "Lost the connection to the background player",
     style_saved: "Playstyle saved",
+    theme_saved: "Theme saved",
+    bad_picture: "This picture cannot be opened",
     loading_lyrics: "Loading lyrics…",
     no_lyrics: "No lyrics for this song yet.",
     type_to_search: "Type something and press Enter.",
@@ -228,6 +246,16 @@ const EN: Texts = Texts {
     minimal: "Minimal",
     lyrics: "Lyrics",
     default_style: "Default",
+    neon: "Neon",
+    night: "Night",
+    waves: "Waves",
+    aurora: "Aurora",
+    halo: "Halo",
+    warm: "Warm",
+    old_tape: "Old tape",
+    heavy_bass: "Heavy bass",
+    vocals: "Vocals",
+    late_night: "Late night",
 };
 
 const VI: Texts = Texts {
@@ -246,6 +274,8 @@ const VI: Texts = Texts {
     already_open: "Cửa sổ này đang mở",
     no_such_style: "Không tìm thấy playstyle",
     style_needs_name: "Hãy đặt tên cho playstyle",
+    no_such_theme: "Không tìm thấy giao diện",
+    theme_needs_name: "Hãy đặt tên cho giao diện",
     page_restarted: "YouTube Music vừa khởi động lại, hãy thử lại",
     page_silent: "YouTube Music không trả lời",
     page_not_loaded: "Chưa tải YouTube Music",
@@ -258,6 +288,8 @@ const VI: Texts = Texts {
 
     connection_lost: "Mất kết nối với trình phát nền",
     style_saved: "Đã lưu playstyle",
+    theme_saved: "Đã lưu giao diện",
+    bad_picture: "Không mở được ảnh này",
     loading_lyrics: "Đang tải lời…",
     no_lyrics: "Bài này chưa có lời.",
     type_to_search: "Nhập từ khóa rồi nhấn Enter.",
@@ -279,6 +311,16 @@ const VI: Texts = Texts {
     minimal: "Tối giản",
     lyrics: "Lời bài hát",
     default_style: "Mặc định",
+    neon: "Neon",
+    night: "Đêm",
+    waves: "Sóng",
+    aurora: "Cực quang",
+    halo: "Hào quang",
+    warm: "Ấm",
+    old_tape: "Băng cũ",
+    heavy_bass: "Bass mạnh",
+    vocals: "Giọng hát",
+    late_night: "Đêm khuya",
 };
 
 const JA: Texts = Texts {
@@ -297,6 +339,8 @@ const JA: Texts = Texts {
     already_open: "このウィンドウはすでに開いています",
     no_such_style: "プレイスタイルが見つかりません",
     style_needs_name: "プレイスタイルに名前を付けてください",
+    no_such_theme: "テーマが見つかりません",
+    theme_needs_name: "テーマに名前を付けてください",
     page_restarted: "YouTube Music が再起動しました。もう一度お試しください",
     page_silent: "YouTube Music が応答しません",
     page_not_loaded: "YouTube Music がまだ読み込まれていません",
@@ -309,6 +353,8 @@ const JA: Texts = Texts {
 
     connection_lost: "バックグラウンドプレーヤーとの接続が切れました",
     style_saved: "プレイスタイルを保存しました",
+    theme_saved: "テーマを保存しました",
+    bad_picture: "この画像を開けません",
     loading_lyrics: "歌詞を読み込み中…",
     no_lyrics: "この曲の歌詞はまだありません。",
     type_to_search: "キーワードを入力して Enter を押してください。",
@@ -330,6 +376,16 @@ const JA: Texts = Texts {
     minimal: "ミニマル",
     lyrics: "歌詞",
     default_style: "デフォルト",
+    neon: "ネオン",
+    night: "夜",
+    waves: "波",
+    aurora: "オーロラ",
+    halo: "後光",
+    warm: "あたたかい音",
+    old_tape: "古いテープ",
+    heavy_bass: "重低音",
+    vocals: "ボーカル",
+    late_night: "深夜",
 };
 
 const KO: Texts = Texts {
@@ -348,6 +404,8 @@ const KO: Texts = Texts {
     already_open: "이 창은 이미 열려 있습니다",
     no_such_style: "플레이스타일을 찾을 수 없습니다",
     style_needs_name: "플레이스타일 이름을 입력하세요",
+    no_such_theme: "테마를 찾을 수 없습니다",
+    theme_needs_name: "테마 이름을 입력하세요",
     page_restarted: "YouTube Music이 다시 시작되었습니다. 다시 시도하세요",
     page_silent: "YouTube Music이 응답하지 않습니다",
     page_not_loaded: "YouTube Music이 아직 로드되지 않았습니다",
@@ -360,6 +418,8 @@ const KO: Texts = Texts {
 
     connection_lost: "백그라운드 플레이어와의 연결이 끊어졌습니다",
     style_saved: "플레이스타일을 저장했습니다",
+    theme_saved: "테마를 저장했습니다",
+    bad_picture: "이 이미지를 열 수 없습니다",
     loading_lyrics: "가사 불러오는 중…",
     no_lyrics: "이 곡은 아직 가사가 없습니다.",
     type_to_search: "검색어를 입력하고 Enter 키를 누르세요.",
@@ -381,6 +441,16 @@ const KO: Texts = Texts {
     minimal: "미니멀",
     lyrics: "가사",
     default_style: "기본",
+    neon: "네온",
+    night: "밤",
+    waves: "물결",
+    aurora: "오로라",
+    halo: "후광",
+    warm: "따뜻한 소리",
+    old_tape: "오래된 테이프",
+    heavy_bass: "강한 저음",
+    vocals: "보컬",
+    late_night: "늦은 밤",
 };
 
 const ES: Texts = Texts {
@@ -399,6 +469,8 @@ const ES: Texts = Texts {
     already_open: "Esta ventana ya está abierta",
     no_such_style: "No se encontró el estilo",
     style_needs_name: "Ponle un nombre al estilo",
+    no_such_theme: "No se encontró el tema",
+    theme_needs_name: "Ponle un nombre al tema",
     page_restarted: "YouTube Music se ha reiniciado, inténtalo de nuevo",
     page_silent: "YouTube Music no responde",
     page_not_loaded: "YouTube Music aún no se ha cargado",
@@ -411,6 +483,8 @@ const ES: Texts = Texts {
 
     connection_lost: "Se perdió la conexión con el reproductor en segundo plano",
     style_saved: "Estilo guardado",
+    theme_saved: "Tema guardado",
+    bad_picture: "No se puede abrir esta imagen",
     loading_lyrics: "Cargando la letra…",
     no_lyrics: "Esta canción aún no tiene letra.",
     type_to_search: "Escribe algo y pulsa Intro.",
@@ -432,6 +506,16 @@ const ES: Texts = Texts {
     minimal: "Minimalista",
     lyrics: "Letra",
     default_style: "Predeterminado",
+    neon: "Neón",
+    night: "Noche",
+    waves: "Olas",
+    aurora: "Aurora",
+    halo: "Halo",
+    warm: "Cálido",
+    old_tape: "Cinta vieja",
+    heavy_bass: "Graves potentes",
+    vocals: "Voces",
+    late_night: "Madrugada",
 };
 
 #[cfg(test)]

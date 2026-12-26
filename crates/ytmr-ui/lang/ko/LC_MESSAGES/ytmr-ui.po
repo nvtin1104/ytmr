@@ -20,44 +20,257 @@ msgstr "재생 중"
 msgid "Playstyle"
 msgstr "플레이스타일"
 
+msgid "Appearance"
+msgstr "모양"
+
 msgid "Floating widget"
 msgstr "플로팅 위젯"
+
+msgid "Language"
+msgstr "언어"
 
 msgid "Sign in"
 msgstr "로그인"
 
-msgid "Nothing playing yet"
-msgstr "재생 중인 곡이 없습니다"
+msgid "Clear text"
+msgstr "텍스트 지우기"
 
-msgid "Advertisement"
-msgstr "광고"
+msgid "Choose your language"
+msgstr "언어를 선택하세요"
 
-msgid "Previous"
-msgstr "이전 곡"
+msgid "You can change it at any time in the sidebar."
+msgstr "사이드바에서 언제든지 바꿀 수 있습니다."
 
-msgid "Next"
-msgstr "다음 곡"
+msgid "Close"
+msgstr "닫기"
 
-msgid "Pause"
-msgstr "일시중지"
+msgid "Any color"
+msgstr "원하는 색"
 
-msgid "Play"
-msgstr "재생"
+msgid "{}, e.g. #ff4d5e"
+msgstr "{}, 예: #ff4d5e"
 
-msgid "Open Otoha Music"
-msgstr "Otoha Music 열기"
+msgid "Colors and text"
+msgstr "색과 글자"
 
-msgid "Playback position"
-msgstr "재생 위치"
+msgid "Accent color"
+msgstr "강조 색상"
 
-msgid "Hide widget"
-msgstr "위젯 숨기기"
+msgid "From cover"
+msgstr "커버 색상"
 
-msgid "Make smaller"
-msgstr "작게"
+msgid "Second color"
+msgstr "두 번째 색"
 
-msgid "Make larger"
-msgstr "크게"
+msgid "Automatic"
+msgstr "자동"
+
+msgid "Background color"
+msgstr "배경색"
+
+msgid "Text color"
+msgstr "글자색"
+
+msgid "Font"
+msgstr "글꼴"
+
+msgid "Search the fonts on this computer"
+msgstr "이 컴퓨터의 글꼴 검색"
+
+msgid "Text size"
+msgstr "글자 크기"
+
+msgid "Background"
+msgstr "배경"
+
+msgid "Glow"
+msgstr "은은한 빛"
+
+msgid "One color"
+msgstr "단색"
+
+msgid "Gradient"
+msgstr "그라데이션"
+
+msgid "Album cover"
+msgstr "앨범 커버"
+
+msgid "Your picture"
+msgstr "내 이미지"
+
+msgid "Second background color"
+msgstr "두 번째 배경색"
+
+msgid "Direction"
+msgstr "방향"
+
+msgid "Choose a picture…"
+msgstr "이미지 선택…"
+
+msgid "Blur"
+msgstr "흐림"
+
+msgid "Darken with the background color"
+msgstr "배경색 덧씌우기"
+
+msgid "Behind the whole window"
+msgstr "창 전체에 사용"
+
+msgid "Waves of the music"
+msgstr "음악 물결"
+
+msgid "On the player page"
+msgstr "재생 중 페이지"
+
+msgid "In the bar at the bottom"
+msgstr "아래쪽 막대"
+
+msgid "On the floating widget"
+msgstr "플로팅 위젯"
+
+msgid "Style"
+msgstr "스타일"
+
+msgid "Flow"
+msgstr "흐름"
+
+msgid "Bars"
+msgstr "막대"
+
+msgid "Mirrored bars"
+msgstr "대칭 막대"
+
+msgid "Line"
+msgstr "선"
+
+msgid "Around the cover"
+msgstr "커버 둘레"
+
+msgid "Goes around the big cover and the record. Elsewhere it shows as flow."
+msgstr "큰 커버와 LP판을 둘러쌉니다. 다른 곳에서는 흐름으로 표시됩니다."
+
+msgid "Color"
+msgstr "색"
+
+msgid "Two colors"
+msgstr "두 가지 색"
+
+msgid "Sensitivity"
+msgstr "감도"
+
+msgid "Height"
+msgstr "높이"
+
+msgid "Smoothness"
+msgstr "부드러움"
+
+msgid "Opacity"
+msgstr "진하기"
+
+msgid "Player"
+msgstr "플레이어"
+
+msgid "Player layout"
+msgstr "플레이어 레이아웃"
+
+msgid "Big cover"
+msgstr "큰 커버"
+
+msgid "Vinyl"
+msgstr "LP판"
+
+msgid "Cassette"
+msgstr "카세트"
+
+msgid "Minimal"
+msgstr "미니멀"
+
+msgid "Lyrics"
+msgstr "가사"
+
+msgid "Cover size"
+msgstr "커버 크기"
+
+msgid "Cover shape"
+msgstr "커버 모양"
+
+msgid "Rounded"
+msgstr "둥근 모서리"
+
+msgid "Square"
+msgstr "사각형"
+
+msgid "Round"
+msgstr "원형"
+
+msgid "Progress bar"
+msgstr "진행 막대"
+
+msgid "Thin"
+msgstr "얇게"
+
+msgid "Thick"
+msgstr "두껍게"
+
+msgid "Wavy"
+msgstr "물결"
+
+msgid "Position of the buttons in the player"
+msgstr "플레이어 버튼 위치"
+
+msgid "Left"
+msgstr "왼쪽"
+
+msgid "Center"
+msgstr "가운데"
+
+msgid "Right"
+msgstr "오른쪽"
+
+msgid "Button size"
+msgstr "버튼 크기"
+
+msgid "Buttons to show"
+msgstr "표시할 버튼"
+
+msgid "Shuffle"
+msgstr "셔플"
+
+msgid "Repeat"
+msgstr "반복"
+
+msgid "Like"
+msgstr "좋아요"
+
+msgid "Sleep timer"
+msgstr "취침 타이머"
+
+msgid "Volume"
+msgstr "음량"
+
+msgid "Queue"
+msgstr "대기열"
+
+msgid "Window and floating widget"
+msgstr "창과 플로팅 위젯"
+
+msgid "Rounded corners"
+msgstr "모서리 둥글기"
+
+msgid "Sidebar with icons only"
+msgstr "사이드바에 아이콘만 표시"
+
+msgid "Low bar at the bottom"
+msgstr "아래쪽 막대 낮게"
+
+msgid "Opacity of the widget"
+msgstr "위젯 불투명도"
+
+msgid "Size of the widget"
+msgstr "위젯 크기"
+
+msgid "Theme name"
+msgstr "테마 이름"
 
 msgid "Play now"
 msgstr "지금 재생"
@@ -119,98 +332,23 @@ msgstr "기록"
 msgid "All"
 msgstr "전체"
 
-msgid "Queue"
-msgstr "대기열"
-
 msgid "Close queue"
 msgstr "대기열 닫기"
 
 msgid "No songs yet."
 msgstr "아직 곡이 없습니다."
 
-msgid "Unlike"
-msgstr "좋아요 취소"
+msgid "Nothing playing yet"
+msgstr "재생 중인 곡이 없습니다"
 
-msgid "Like"
-msgstr "좋아요"
+msgid "Advertisement"
+msgstr "광고"
 
-msgid "Shuffle"
-msgstr "셔플"
+msgid "Save"
+msgstr "저장"
 
-msgid "Repeat: off"
-msgstr "반복: 끔"
-
-msgid "Repeat: all"
-msgstr "반복: 전체"
-
-msgid "Repeat: one song"
-msgstr "반복: 한 곡"
-
-msgid "Stop after {} minutes"
-msgstr "{}분 후 끄기"
-
-msgid "Cancel timer"
-msgstr "타이머 취소"
-
-msgid "Sleep timer"
-msgstr "취침 타이머"
-
-msgid "Mute"
-msgstr "음소거"
-
-msgid "Volume"
-msgstr "음량"
-
-msgid "From cover"
-msgstr "커버 색상"
-
-msgid "{}, e.g. #ff4d5e"
-msgstr "{}, 예: #ff4d5e"
-
-msgid "Appearance"
-msgstr "모양"
-
-msgid "Player layout"
-msgstr "플레이어 레이아웃"
-
-msgid "Big cover"
-msgstr "큰 커버"
-
-msgid "Vinyl"
-msgstr "LP판"
-
-msgid "Cassette"
-msgstr "카세트"
-
-msgid "Minimal"
-msgstr "미니멀"
-
-msgid "Lyrics"
-msgstr "가사"
-
-msgid "Accent color"
-msgstr "강조 색상"
-
-msgid "Background color"
-msgstr "배경색"
-
-msgid "Font"
-msgstr "글꼴"
-
-msgid "Rounded corners"
-msgstr "모서리 둥글기"
-
-msgid "Position of the buttons in the player"
-msgstr "플레이어 버튼 위치"
-
-msgid "Left"
-msgstr "왼쪽"
-
-msgid "Center"
-msgstr "가운데"
-
-msgid "Right"
-msgstr "오른쪽"
+msgid "Save as new"
+msgstr "새로 저장"
 
 msgid "Playback"
 msgstr "재생 방식"
@@ -281,23 +419,50 @@ msgstr "음량 평준화(작은 부분은 크게, 큰 부분은 작게)"
 msgid "Playstyle name"
 msgstr "플레이스타일 이름"
 
-msgid "Save"
-msgstr "저장"
+msgid "Unlike"
+msgstr "좋아요 취소"
 
-msgid "Save as new"
-msgstr "새로 저장"
+msgid "Previous"
+msgstr "이전 곡"
 
-msgid "Clear text"
-msgstr "텍스트 지우기"
+msgid "Pause"
+msgstr "일시중지"
 
-msgid "Language"
-msgstr "언어"
+msgid "Play"
+msgstr "재생"
 
-msgid "Choose your language"
-msgstr "언어를 선택하세요"
+msgid "Next"
+msgstr "다음 곡"
 
-msgid "You can change it at any time in the sidebar."
-msgstr "사이드바에서 언제든지 바꿀 수 있습니다."
+msgid "Repeat: off"
+msgstr "반복: 끔"
 
-msgid "Close"
-msgstr "닫기"
+msgid "Repeat: all"
+msgstr "반복: 전체"
+
+msgid "Repeat: one song"
+msgstr "반복: 한 곡"
+
+msgid "Playback position"
+msgstr "재생 위치"
+
+msgid "Stop after {} minutes"
+msgstr "{}분 후 끄기"
+
+msgid "Cancel timer"
+msgstr "타이머 취소"
+
+msgid "Mute"
+msgstr "음소거"
+
+msgid "Open Otoha Music"
+msgstr "Otoha Music 열기"
+
+msgid "Hide widget"
+msgstr "위젯 숨기기"
+
+msgid "Make smaller"
+msgstr "작게"
+
+msgid "Make larger"
+msgstr "크게"

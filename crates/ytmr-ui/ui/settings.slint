@@ -1,0 +1,127 @@
+// What the pages for playstyles and themes are made of.
+
+import { Theme } from "theme.slint";
+import { Bar, Chip, Field } from "controls.slint";
+
+export component Group inherits Rectangle {
+    in property <string> title;
+    border-radius: Theme.radius;
+    background: Theme.surface;
+    VerticalLayout {
+        padding: 18px;
+        spacing: 14px;
+        alignment: start;
+        Text {
+            text: root.title;
+            font-size: 16px * Theme.scale;
+            font-weight: 700;
+            color: Theme.text;
+        }
+        @children
+    }
+}
+
+export component Setting inherits VerticalLayout {
+    in property <string> text;
+    in property <string> value;
+    spacing: 6px;
+    HorizontalLayout {
+        Text {
+            text: root.text;
+            font-size: 12px * Theme.scale;
+            color: Theme.dim;
+            horizontal-stretch: 1;
+        }
+        Text {
+            text: root.value;
+            font-size: 12px * Theme.scale;
+            color: Theme.text;
+        }
+    }
+    @children
+}
+
+// A setting with a number. `value` and what is reported run from `low` to `high`
+// in whole steps.
+export component Slider inherits Setting {
+    in property <float> number;
+    in property <float> low;
+    in property <float> high: 100;
+    in property <float> step: 5;
+    callback changed(number: float);
+
+    value: round(root.number) + "%";
+    function pick(at: float) {
+        root.changed(clamp(round((at + root.low) / root.step) * root.step, root.low, root.high));
+    }
+    Bar {
+        label: root.text;
+        value: root.number - root.low;
+        maximum: root.high - root.low;
+        step: root.step;
+        moved(v) => { root.pick(v); }
+        released(v) => { root.pick(v); }
+    }
+}
+
+// Title of the page, and what to do with the thing it shows.
+export component SaveBar inherits HorizontalLayout {
+    in property <string> title;
+    in property <string> placeholder;
+    in property <string> name;
+    in-out property <string> new-name;
+    in property <bool> changed;
+    in property <string> delete-text;
+    callback save();
+    callback delete();
+
+    height: 68px;
+    padding-left: 24px;
+    padding-right: 24px;
+    spacing: 10px;
+    Text {
+        text: root.title;
+        font-size: 22px * Theme.scale;
+        font-weight: 700;
+        color: Theme.text;
+        vertical-alignment: center;
+        horizontal-stretch: 1;
+        overflow: elide;
+    }
+    VerticalLayout {
+        alignment: center;
+        Field {
+            width: 210px;
+            text <=> root.new-name;
+            placeholder: root.placeholder;
+            accepted => { root.save(); }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        Chip {
+            text: root.new-name == root.name ? @tr("Save") : @tr("Save as new");
+            active: root.changed || root.new-name != root.name;
+            clicked => { root.save(); }
+        }
+    }
+    if root.delete-text != "": VerticalLayout {
+        alignment: center;
+        Chip {
+            text: root.delete-text;
+            clicked => { root.delete(); }
+        }
+    }
+}
+
+// Something to choose, `per-row` side by side.
+export component CardSpot inherits Rectangle {
+    in property <int> index;
+    in property <int> per-row;
+    in property <length> room;
+    in property <length> tall;
+    width: (root.room - (root.per-row - 1) * 10px) / root.per-row;
+    height: root.tall;
+    x: mod(root.index, root.per-row) * (self.width + 10px);
+    y: floor(root.index / root.per-row) * (root.tall + 10px);
+}

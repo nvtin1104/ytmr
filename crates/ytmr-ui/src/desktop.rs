@@ -7,12 +7,24 @@ use slint::{
         window::WindowAttributes,
     },
 };
+use windows::{
+    Win32::Graphics::DirectWrite::{
+        DWRITE_FACTORY_TYPE_SHARED, DWriteCreateFactory, IDWriteFactory,
+    },
+    core::{BOOL, w},
+};
 use windows_sys::Win32::{
-    Foundation::{POINT, RECT},
+    Foundation::{HWND, POINT, RECT},
     Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONULL, MONITORINFO, MonitorFromPoint},
     UI::{
+        Controls::Dialogs::{
+            GetOpenFileNameW, OFN_FILEMUSTEXIST, OFN_HIDEREADONLY, OFN_NOCHANGEDIR, OPENFILENAMEW,
+        },
         HiDpi::GetDpiForSystem,
-        WindowsAndMessaging::{SPI_GETWORKAREA, SystemParametersInfoW},
+        WindowsAndMessaging::{
+            GWL_EXSTYLE, GetWindowLongPtrW, LWA_ALPHA, SPI_GETWORKAREA, SetLayeredWindowAttributes,
+            SetWindowLongPtrW, SystemParametersInfoW, WS_EX_LAYERED,
+        },
     },
 };
 
@@ -81,9 +93,105 @@ pub fn inside(
     )
 }
 
+fn handle(window: &slint::Window) -> Option<HWND> {
+    use slint::winit_030::{WinitWindowAccessor, winit::raw_window_handle::*};
+    window
+        .with_winit_window(|w| match w.window_handle().ok()?.as_raw() {
+            RawWindowHandle::Win32(handle) => Some(handle.hwnd.get() as HWND),
+            _ => None,
+        })
+        .flatten()
+}
+
+pub fn is_minimized(window: &slint::Window) -> bool {
+    use slint::winit_030::WinitWindowAccessor;
+    window
+        .with_winit_window(|w| w.is_minimized())
+        .flatten()
+        .unwrap_or(false)
+}
+
+/// Lets what is behind the window show through.
+pub fn set_opacity(window: &slint::Window, percent: u32) {
+    let Some(hwnd) = handle(window) else { return };
+    unsafe {
+        let style = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
+        let layered = WS_EX_LAYERED as isize;
+        if percent >= 100 {
+            if style & layered != 0 {
+                SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style & !layered);
+            }
+            return;
+        }
+        SetWindowLongPtrW(hwnd, GWL_EXSTYLE, style | layered);
+        SetLayeredWindowAttributes(hwnd, 0, (percent * 255 / 100) as u8, LWA_ALPHA);
+    }
+}
+
+/// Names of all font families, as the text renderer knows them.
+pub fn fonts() -> Vec<String> {
+    fn read() -> windows::core::Result<Vec<String>> {
+        let mut names = Vec::new();
+        unsafe {
+            let factory: IDWriteFactory = DWriteCreateFactory(DWRITE_FACTORY_TYPE_SHARED)?;
+            let mut families = None;
+            factory.GetSystemFontCollection(&mut families, false)?;
+            let families = families.ok_or_else(windows::core::Error::empty)?;
+            for i in 0..families.GetFontFamilyCount() {
+                let family = families.GetFontFamily(i)?;
+                // Icons and the like are of no use for text.
+                if family.GetFont(0)?.IsSymbolFont().as_bool() {
+                    continue;
+                }
+                let all = family.GetFamilyNames()?;
+                let (mut index, mut found) = (0, BOOL(0));
+                all.FindLocaleName(w!("en-us"), &mut index, &mut found)?;
+                let index = if found.as_bool() { index } else { 0 };
+                let mut name = vec![0; all.GetStringLength(index)? as usize + 1];
+                all.GetString(index, &mut name)?;
+                name.pop();
+                names.push(String::from_utf16_lossy(&name));
+            }
+        }
+        names.sort_by_key(|n| n.to_lowercase());
+        Ok(names)
+    }
+    read().unwrap_or_default()
+}
+
+/// Has the user pick a picture. Returns when the dialog closed, so not for the
+/// UI thread.
+pub fn pick_picture() -> Option<std::path::PathBuf> {
+    use std::os::windows::ffi::OsStringExt;
+    let kinds: Vec<u16> = "JPG, PNG, WebP\0*.jpg;*.jpeg;*.png;*.webp\0\0"
+        .encode_utf16()
+        .collect();
+    let mut path = [0u16; 1024];
+    let mut dialog = OPENFILENAMEW {
+        lStructSize: size_of::<OPENFILENAMEW>() as u32,
+        lpstrFilter: kinds.as_ptr(),
+        lpstrFile: path.as_mut_ptr(),
+        nMaxFile: path.len() as u32,
+        Flags: OFN_FILEMUSTEXIST | OFN_HIDEREADONLY | OFN_NOCHANGEDIR,
+        ..Default::default()
+    };
+    if unsafe { GetOpenFileNameW(&mut dialog) } == 0 {
+        return None;
+    }
+    let end = path.iter().position(|c| *c == 0)?;
+    Some(std::ffi::OsString::from_wide(&path[..end]).into())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn finds_the_fonts_of_windows() {
+        let fonts = fonts();
+        assert!(fonts.iter().any(|f| f == "Segoe UI"), "{fonts:?}");
+        assert!(!fonts.iter().any(|f| f == "Segoe Fluent Icons"));
+    }
 
     #[test]
     fn keeps_windows_on_the_screen() {

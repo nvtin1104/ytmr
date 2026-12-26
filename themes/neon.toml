@@ -1,0 +1,8 @@
+name = "Neon"
+
+[colors]
+accent = "#ff5fd2"
+background = "#17102b"
+
+[window]
+radius = 20

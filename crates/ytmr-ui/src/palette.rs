@@ -1,7 +1,7 @@
-//! Colors of a playstyle, fixed or taken from the cover.
+//! Colors of a theme, fixed or taken from the cover.
 
 use slint::{Color, Rgb8Pixel};
-use ytmr_core::preset::Look;
+use ytmr_core::theme::{self, WaveColor};
 
 use crate::Theme;
 
@@ -11,22 +11,26 @@ pub const BACKGROUND: Color = Color::from_rgb_u8(0x12, 0x12, 0x14);
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub struct Palette {
     pub accent: Color,
+    pub second: Color,
     pub background: Color,
     pub text: Color,
     pub on_accent: Color,
+    /// Other end of a background that changes its color.
+    pub fade: Color,
+    /// From left to right.
+    pub wave: [Color; 2],
 }
 
 impl Palette {
     /// `cover` is the main hue of the cover, when there is one.
-    pub fn new(look: &Look, cover: Option<Color>) -> Self {
-        let accent = parse(&look.accent).unwrap_or_else(|| match cover {
-            Some(color) => {
-                let hsv = color.to_hsva();
-                Color::from_hsva(hsv.hue, hsv.saturation.clamp(0.35, 0.72), 0.95, 1.0)
-            }
-            None => ACCENT,
+    pub fn new(look: &theme::Theme, cover: Option<Color>) -> Self {
+        let bright = cover.map_or(ACCENT, |color| {
+            let hsv = color.to_hsva();
+            Color::from_hsva(hsv.hue, hsv.saturation.clamp(0.35, 0.72), 0.95, 1.0)
         });
-        let background = parse(&look.background).unwrap_or_else(|| match cover {
+        let accent = parse(&look.colors.accent).unwrap_or(bright);
+        let second = parse(&look.colors.second).unwrap_or_else(|| neighbor(accent));
+        let background = parse(&look.colors.background).unwrap_or_else(|| match cover {
             Some(color) => {
                 let hsv = color.to_hsva();
                 Color::from_hsva(hsv.hue, hsv.saturation.min(0.45), 0.10, 1.0)
@@ -35,20 +39,46 @@ impl Palette {
         });
         Self {
             accent,
+            second,
             background,
-            text: readable_on(background),
+            text: parse(&look.colors.text).unwrap_or_else(|| readable_on(background)),
             on_accent: readable_on(accent),
+            fade: parse(&look.background.second).unwrap_or(accent),
+            wave: match look.wave.color {
+                WaveColor::Accent => [accent; 2],
+                WaveColor::Two => [accent, second],
+                WaveColor::Cover => [bright, neighbor(bright)],
+            },
         }
     }
 
-    pub fn apply(&self, theme: &Theme, look: &Look) {
+    pub fn apply(&self, theme: &Theme, look: &theme::Theme) {
         theme.set_accent(self.accent);
+        theme.set_second(self.second);
+        theme.set_fade(self.fade);
         theme.set_background(self.background);
         theme.set_text(self.text);
         theme.set_on_accent(self.on_accent);
-        theme.set_font(look.font.as_str().into());
-        theme.set_radius(look.radius as f32);
+        theme.set_font(look.text.font.as_str().into());
+        theme.set_scale(look.text.size as f32 / 100.0);
+        theme.set_radius(look.window.radius as f32);
     }
+}
+
+/// A color that goes well beside this one.
+fn neighbor(color: Color) -> Color {
+    let hsv = color.to_hsva();
+    Color::from_hsva((hsv.hue + 45.0) % 360.0, hsv.saturation, hsv.value, 1.0)
+}
+
+/// The way colors are written in themes.
+pub fn hex(color: Color) -> String {
+    format!(
+        "#{:02x}{:02x}{:02x}",
+        color.red(),
+        color.green(),
+        color.blue()
+    )
 }
 
 /// `#rrggbb`, with or without the hash.
@@ -111,6 +141,7 @@ mod tests {
     fn colors_from_text() {
         assert_eq!(parse("#FF4d5e"), Some(ACCENT));
         assert_eq!(parse("121214"), Some(BACKGROUND));
+        assert_eq!(parse(&hex(ACCENT)), Some(ACCENT));
         for bad in ["", "#fff", "#gggggg", "#+12345", "đỏ thẫm"] {
             assert_eq!(parse(bad), None, "{bad}");
         }
@@ -129,13 +160,13 @@ mod tests {
 
     #[test]
     fn text_stays_readable() {
-        let look = Look {
-            background: "#ffffff".into(),
-            accent: "#000000".into(),
-            ..Default::default()
-        };
+        let mut look = theme::Theme::default();
+        look.colors.background = "#ffffff".into();
+        look.colors.accent = "#000000".into();
         let palette = Palette::new(&look, None);
         assert!(palette.text.red() < 50);
         assert!(palette.on_accent.red() > 200);
+        look.colors.text = "#ff0000".into();
+        assert_eq!(Palette::new(&look, None).text, parse("#ff0000").unwrap());
     }
 }

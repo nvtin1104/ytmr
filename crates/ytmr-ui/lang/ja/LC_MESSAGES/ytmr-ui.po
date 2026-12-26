@@ -20,44 +20,257 @@ msgstr "再生中"
 msgid "Playstyle"
 msgstr "プレイスタイル"
 
+msgid "Appearance"
+msgstr "外観"
+
 msgid "Floating widget"
 msgstr "ミニウィジェット"
+
+msgid "Language"
+msgstr "言語"
 
 msgid "Sign in"
 msgstr "ログイン"
 
-msgid "Nothing playing yet"
-msgstr "曲を再生していません"
+msgid "Clear text"
+msgstr "文字を消去"
 
-msgid "Advertisement"
-msgstr "広告"
+msgid "Choose your language"
+msgstr "言語を選択"
 
-msgid "Previous"
-msgstr "前の曲"
+msgid "You can change it at any time in the sidebar."
+msgstr "サイドバーからいつでも変更できます。"
 
-msgid "Next"
-msgstr "次の曲"
+msgid "Close"
+msgstr "閉じる"
 
-msgid "Pause"
-msgstr "一時停止"
+msgid "Any color"
+msgstr "好きな色"
 
-msgid "Play"
-msgstr "再生"
+msgid "{}, e.g. #ff4d5e"
+msgstr "{}（例: #ff4d5e）"
 
-msgid "Open Otoha Music"
-msgstr "Otoha Music を開く"
+msgid "Colors and text"
+msgstr "色と文字"
 
-msgid "Playback position"
-msgstr "再生位置"
+msgid "Accent color"
+msgstr "アクセントカラー"
 
-msgid "Hide widget"
-msgstr "ウィジェットを隠す"
+msgid "From cover"
+msgstr "ジャケットに合わせる"
 
-msgid "Make smaller"
-msgstr "小さくする"
+msgid "Second color"
+msgstr "2 つ目の色"
 
-msgid "Make larger"
-msgstr "大きくする"
+msgid "Automatic"
+msgstr "自動"
+
+msgid "Background color"
+msgstr "背景色"
+
+msgid "Text color"
+msgstr "文字の色"
+
+msgid "Font"
+msgstr "フォント"
+
+msgid "Search the fonts on this computer"
+msgstr "このパソコンのフォントを検索"
+
+msgid "Text size"
+msgstr "文字の大きさ"
+
+msgid "Background"
+msgstr "背景"
+
+msgid "Glow"
+msgstr "ほのかな光"
+
+msgid "One color"
+msgstr "単色"
+
+msgid "Gradient"
+msgstr "グラデーション"
+
+msgid "Album cover"
+msgstr "ジャケット"
+
+msgid "Your picture"
+msgstr "自分の画像"
+
+msgid "Second background color"
+msgstr "背景の 2 つ目の色"
+
+msgid "Direction"
+msgstr "向き"
+
+msgid "Choose a picture…"
+msgstr "画像を選ぶ…"
+
+msgid "Blur"
+msgstr "ぼかし"
+
+msgid "Darken with the background color"
+msgstr "背景色を重ねる"
+
+msgid "Behind the whole window"
+msgstr "ウィンドウ全体に使う"
+
+msgid "Waves of the music"
+msgstr "音の波"
+
+msgid "On the player page"
+msgstr "再生中のページ"
+
+msgid "In the bar at the bottom"
+msgstr "下のバー"
+
+msgid "On the floating widget"
+msgstr "ミニウィジェット"
+
+msgid "Style"
+msgstr "スタイル"
+
+msgid "Flow"
+msgstr "流れ"
+
+msgid "Bars"
+msgstr "バー"
+
+msgid "Mirrored bars"
+msgstr "上下対称のバー"
+
+msgid "Line"
+msgstr "ライン"
+
+msgid "Around the cover"
+msgstr "ジャケットの周り"
+
+msgid "Goes around the big cover and the record. Elsewhere it shows as flow."
+msgstr "大きなジャケットとレコードを囲みます。ほかの場所では「流れ」になります。"
+
+msgid "Color"
+msgstr "色"
+
+msgid "Two colors"
+msgstr "2 色"
+
+msgid "Sensitivity"
+msgstr "感度"
+
+msgid "Height"
+msgstr "高さ"
+
+msgid "Smoothness"
+msgstr "なめらかさ"
+
+msgid "Opacity"
+msgstr "濃さ"
+
+msgid "Player"
+msgstr "プレーヤー"
+
+msgid "Player layout"
+msgstr "プレーヤーのレイアウト"
+
+msgid "Big cover"
+msgstr "ジャケット"
+
+msgid "Vinyl"
+msgstr "レコード"
+
+msgid "Cassette"
+msgstr "カセット"
+
+msgid "Minimal"
+msgstr "ミニマル"
+
+msgid "Lyrics"
+msgstr "歌詞"
+
+msgid "Cover size"
+msgstr "ジャケットの大きさ"
+
+msgid "Cover shape"
+msgstr "ジャケットの形"
+
+msgid "Rounded"
+msgstr "角丸"
+
+msgid "Square"
+msgstr "四角"
+
+msgid "Round"
+msgstr "丸"
+
+msgid "Progress bar"
+msgstr "再生バー"
+
+msgid "Thin"
+msgstr "細い"
+
+msgid "Thick"
+msgstr "太い"
+
+msgid "Wavy"
+msgstr "波形"
+
+msgid "Position of the buttons in the player"
+msgstr "プレーヤーのボタンの位置"
+
+msgid "Left"
+msgstr "左"
+
+msgid "Center"
+msgstr "中央"
+
+msgid "Right"
+msgstr "右"
+
+msgid "Button size"
+msgstr "ボタンの大きさ"
+
+msgid "Buttons to show"
+msgstr "表示するボタン"
+
+msgid "Shuffle"
+msgstr "シャッフル"
+
+msgid "Repeat"
+msgstr "リピート"
+
+msgid "Like"
+msgstr "高評価"
+
+msgid "Sleep timer"
+msgstr "スリープタイマー"
+
+msgid "Volume"
+msgstr "音量"
+
+msgid "Queue"
+msgstr "キュー"
+
+msgid "Window and floating widget"
+msgstr "ウィンドウとミニウィジェット"
+
+msgid "Rounded corners"
+msgstr "角の丸み"
+
+msgid "Sidebar with icons only"
+msgstr "サイドバーをアイコンだけにする"
+
+msgid "Low bar at the bottom"
+msgstr "下のバーを低くする"
+
+msgid "Opacity of the widget"
+msgstr "ウィジェットの不透明度"
+
+msgid "Size of the widget"
+msgstr "ウィジェットの大きさ"
+
+msgid "Theme name"
+msgstr "テーマ名"
 
 msgid "Play now"
 msgstr "今すぐ再生"
@@ -119,98 +332,23 @@ msgstr "履歴"
 msgid "All"
 msgstr "すべて"
 
-msgid "Queue"
-msgstr "キュー"
-
 msgid "Close queue"
 msgstr "キューを閉じる"
 
 msgid "No songs yet."
 msgstr "まだ曲がありません。"
 
-msgid "Unlike"
-msgstr "高評価を取り消す"
+msgid "Nothing playing yet"
+msgstr "曲を再生していません"
 
-msgid "Like"
-msgstr "高評価"
+msgid "Advertisement"
+msgstr "広告"
 
-msgid "Shuffle"
-msgstr "シャッフル"
+msgid "Save"
+msgstr "保存"
 
-msgid "Repeat: off"
-msgstr "リピート: オフ"
-
-msgid "Repeat: all"
-msgstr "リピート: すべて"
-
-msgid "Repeat: one song"
-msgstr "リピート: 1曲"
-
-msgid "Stop after {} minutes"
-msgstr "{} 分後に停止"
-
-msgid "Cancel timer"
-msgstr "タイマーを解除"
-
-msgid "Sleep timer"
-msgstr "スリープタイマー"
-
-msgid "Mute"
-msgstr "ミュート"
-
-msgid "Volume"
-msgstr "音量"
-
-msgid "From cover"
-msgstr "ジャケットに合わせる"
-
-msgid "{}, e.g. #ff4d5e"
-msgstr "{}（例: #ff4d5e）"
-
-msgid "Appearance"
-msgstr "外観"
-
-msgid "Player layout"
-msgstr "プレーヤーのレイアウト"
-
-msgid "Big cover"
-msgstr "ジャケット"
-
-msgid "Vinyl"
-msgstr "レコード"
-
-msgid "Cassette"
-msgstr "カセット"
-
-msgid "Minimal"
-msgstr "ミニマル"
-
-msgid "Lyrics"
-msgstr "歌詞"
-
-msgid "Accent color"
-msgstr "アクセントカラー"
-
-msgid "Background color"
-msgstr "背景色"
-
-msgid "Font"
-msgstr "フォント"
-
-msgid "Rounded corners"
-msgstr "角の丸み"
-
-msgid "Position of the buttons in the player"
-msgstr "プレーヤーのボタンの位置"
-
-msgid "Left"
-msgstr "左"
-
-msgid "Center"
-msgstr "中央"
-
-msgid "Right"
-msgstr "右"
+msgid "Save as new"
+msgstr "新規保存"
 
 msgid "Playback"
 msgstr "再生"
@@ -281,23 +419,50 @@ msgstr "音量を均一にする（小さい部分は大きく、大きい部分
 msgid "Playstyle name"
 msgstr "プレイスタイル名"
 
-msgid "Save"
-msgstr "保存"
+msgid "Unlike"
+msgstr "高評価を取り消す"
 
-msgid "Save as new"
-msgstr "新規保存"
+msgid "Previous"
+msgstr "前の曲"
 
-msgid "Clear text"
-msgstr "文字を消去"
+msgid "Pause"
+msgstr "一時停止"
 
-msgid "Language"
-msgstr "言語"
+msgid "Play"
+msgstr "再生"
 
-msgid "Choose your language"
-msgstr "言語を選択"
+msgid "Next"
+msgstr "次の曲"
 
-msgid "You can change it at any time in the sidebar."
-msgstr "サイドバーからいつでも変更できます。"
+msgid "Repeat: off"
+msgstr "リピート: オフ"
 
-msgid "Close"
-msgstr "閉じる"
+msgid "Repeat: all"
+msgstr "リピート: すべて"
+
+msgid "Repeat: one song"
+msgstr "リピート: 1曲"
+
+msgid "Playback position"
+msgstr "再生位置"
+
+msgid "Stop after {} minutes"
+msgstr "{} 分後に停止"
+
+msgid "Cancel timer"
+msgstr "タイマーを解除"
+
+msgid "Mute"
+msgstr "ミュート"
+
+msgid "Open Otoha Music"
+msgstr "Otoha Music を開く"
+
+msgid "Hide widget"
+msgstr "ウィジェットを隠す"
+
+msgid "Make smaller"
+msgstr "小さくする"
+
+msgid "Make larger"
+msgstr "大きくする"

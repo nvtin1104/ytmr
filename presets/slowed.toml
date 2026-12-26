@@ -1,11 +1,5 @@
 name = "Slowed"
 
-[look]
-layout = "vinyl"
-accent = "#8fa8ff"
-background = "#10131f"
-radius = 20
-
 [mode]
 speed = 0.85
 fade_ms = 2000
