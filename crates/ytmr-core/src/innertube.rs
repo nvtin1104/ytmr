@@ -6,7 +6,7 @@
 
 use serde_json::Value;
 
-use crate::model::{Item, ItemKind, Lyrics, Page, Shelf, ShelfStyle, Target, Watch};
+use crate::model::{Account, Item, ItemKind, Lyrics, Page, Shelf, ShelfStyle, Target, Watch};
 
 /// Containers that hold a list of entries, and the field the list is in.
 const SHELVES: [(&str, &str); 9] = [
@@ -66,6 +66,22 @@ pub fn lyrics(response: &Value) -> Option<Lyrics> {
     (!body.trim().is_empty()).then(|| Lyrics {
         text: body,
         source: text(&shelf["footer"]),
+    })
+}
+
+/// Reads the menu behind the user's picture.
+pub fn account(response: &Value) -> Option<Account> {
+    let header = find(response, "activeAccountHeaderRenderer")?;
+    let name = text(&header["accountName"]);
+    let detail = [&header["channelHandle"], &header["email"]]
+        .into_iter()
+        .map(text)
+        .find(|t| !t.is_empty())
+        .unwrap_or_default();
+    (!name.is_empty()).then(|| Account {
+        name,
+        detail,
+        picture: thumbnail(&header["accountPhoto"]),
     })
 }
 

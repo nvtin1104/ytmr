@@ -218,6 +218,16 @@ fn take_all() {
     studio.take("look");
     app.set_section(Section::Style);
     studio.take("style");
+    app.set_section(Section::Account);
+    studio.take("account unknown");
+    app.set_account_known(true);
+    app.set_account_name("Somebody".into());
+    app.set_account_detail("@somebody".into());
+    app.set_account_picture(COVER.into());
+    studio.take("account");
+    app.set_signed_in(false);
+    studio.take("account signed out");
+    app.set_signed_in(true);
     for (name, language) in [("es", Language::Es), ("ja", Language::Ja)] {
         speak(language);
         show(&busy);
@@ -227,6 +237,8 @@ fn take_all() {
         studio.take(&format!("small look {name}"));
         app.set_section(Section::Style);
         studio.take(&format!("small style {name}"));
+        app.set_section(Section::Account);
+        studio.take(&format!("small account {name}"));
         // Tall enough to see all settings at once.
         studio.resize(900, 3000, 1.0);
         app.set_section(Section::Look);

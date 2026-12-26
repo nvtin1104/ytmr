@@ -49,7 +49,7 @@ impl Tray {
             (next.id().clone(), Command::Next),
             (previous.id().clone(), Command::Previous),
             (widget.id().clone(), Command::ToggleWidget),
-            (account.id().clone(), Command::SignIn),
+            (account.id().clone(), Command::OpenPage),
             (quit.id().clone(), Command::Quit),
         ];
         let clicks = inbox.clone();

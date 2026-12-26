@@ -1,6 +1,7 @@
 import { Theme, Icons } from "theme.slint";
 import { App, Item, Look, PresetCard, Row, RowKind, Section, Style, ThemeCard, Waves } from "model.slint";
 import { Icon, IconButton } from "controls.slint";
+import { AccountPage } from "account.slint";
 import { LanguagePage } from "language.slint";
 import { LookPage } from "look.slint";
 import { BrowsePage, QueuePanel } from "pages.slint";
@@ -163,17 +164,18 @@ export component MainWindow inherits Window {
                             text: @tr("Language");
                             clicked => { App.choosing-language = true; }
                         }
-                        if !App.signed-in && App.ready: NavButton {
+                        NavButton {
                             icon: Icons.person;
-                            text: @tr("Sign in");
-                            clicked => { App.sign-in(); }
+                            text: App.signed-in ? @tr("Account") : @tr("Sign in");
+                            active: App.section == Section.account;
+                            clicked => { App.go(Section.account); }
                         }
                     }
                 }
                 Rectangle {
                     horizontal-stretch: 1;
                     clip: true;
-                    if App.section != Section.player && App.section != Section.style && App.section != Section.look: BrowsePage {
+                    if App.section != Section.player && App.section != Section.style && App.section != Section.look && App.section != Section.account: BrowsePage {
                         width: 100%;
                         height: 100%;
                     }
@@ -186,6 +188,10 @@ export component MainWindow inherits Window {
                         height: 100%;
                     }
                     if App.section == Section.look: LookPage {
+                        width: 100%;
+                        height: 100%;
+                    }
+                    if App.section == Section.account: AccountPage {
                         width: 100%;
                         height: 100%;
                     }

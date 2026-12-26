@@ -54,6 +54,7 @@ enum Answer {
     Done,
     Page,
     Lyrics,
+    Account,
 }
 
 struct Waiting {
@@ -331,6 +332,10 @@ impl App {
                 )
             }
             Command::Lyrics { .. } => (serde_json::to_value(&command)?, Answer::Lyrics),
+            Command::Account => (
+                api(json!({ "endpoint": "account/account_menu", "body": {} })),
+                Answer::Account,
+            ),
             Command::AddToPlaylist {
                 playlist_id,
                 video_id,
@@ -436,8 +441,20 @@ impl App {
             Command::SignIn => {
                 self.wake()?;
                 if let Some(view) = &self.view {
-                    view.set_visible(true)?;
+                    view.sign_in()?;
                 }
+                return done;
+            }
+            Command::OpenPage => {
+                self.wake()?;
+                if let Some(view) = &self.view {
+                    view.set_visible(true)?;
+                    let _ = self.post(&json!({ "cmd": "show" }));
+                }
+                return done;
+            }
+            Command::SignOut => {
+                self.sign_out()?;
                 return done;
             }
             Command::OpenWindow => {
@@ -497,6 +514,38 @@ impl App {
         self.publish_state();
     }
 
+    /// Starts over as somebody who never signed in.
+    fn sign_out(&mut self) -> Result<()> {
+        self.wake()?;
+        if let Some(view) = &self.view {
+            view.forget_account()?;
+        }
+        // Nothing of the old account should come back with the new page.
+        self.pending.clear();
+        self.fail_waiting();
+        self.restore = None;
+        self.state = PlayerState {
+            volume: self.state.volume,
+            ..Default::default()
+        };
+        self.queue = Queue::default();
+        self.broadcast(Message::Queue(self.queue.clone()));
+        self.sleep();
+        self.retry_wake = self.wake().is_err();
+        Ok(())
+    }
+
+    /// For when the page that should have answered is gone.
+    fn fail_waiting(&mut self) {
+        let failed: Vec<_> = self.waiting.drain().map(|(_, w)| w).collect();
+        for w in failed {
+            self.send(
+                w.client,
+                Message::reply(w.request, Err(texts().page_restarted.into())),
+            );
+        }
+    }
+
     /// The process that plays, for windows that show waves.
     fn sound(&self) -> Option<u32> {
         self.view.as_ref().and_then(WebView::process)
@@ -522,13 +571,7 @@ impl App {
     fn on_crash(&mut self) {
         let was_playing = self.state.playing;
         self.sleep();
-        let failed: Vec<_> = self.waiting.drain().map(|(_, w)| w).collect();
-        for w in failed {
-            self.send(
-                w.client,
-                Message::reply(w.request, Err(texts().page_restarted.into())),
-            );
-        }
+        self.fail_waiting();
         self.crashes
             .retain(|t| t.elapsed() < Duration::from_secs(60));
         self.crashes.push(Instant::now());
@@ -588,6 +631,8 @@ impl App {
                 }
             }
             Some("gone") => {
+                // To go on from there after signing in, for example.
+                self.remember_position();
                 self.page_ready = false;
                 self.state.ready = false;
                 // Its music went with it, and it can no longer say so.
@@ -623,15 +668,17 @@ impl App {
                 Answer::Done => Response::Done,
                 Answer::Page => Response::Page(innertube::page(&message["result"])),
                 Answer::Lyrics => Response::Lyrics(innertube::lyrics(&message["result"])),
+                Answer::Account => Response::Account(innertube::account(&message["result"])),
             }),
         };
         self.send(waiting.client, Message::reply(waiting.request, result));
     }
 
     fn on_state(&mut self, mut state: PlayerState) {
-        // Signing in happens in the page's own window; put it away afterwards.
+        // The user may have opened the page to sign in or to switch accounts; put
+        // it away afterwards.
         if state.signed_in
-            && !self.state.signed_in
+            && (!self.state.signed_in || state.account != self.state.account)
             && let Some(view) = &self.view
             && view.is_visible()
         {
@@ -644,6 +691,7 @@ impl App {
             } else {
                 // Keep showing the track we will return to, not the page's.
                 self.state.signed_in = state.signed_in;
+                self.state.account = state.account;
                 self.state.ready = true;
                 self.publish_state();
                 return;

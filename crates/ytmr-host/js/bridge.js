@@ -42,6 +42,7 @@
 
   async function api({ endpoint, body }) {
     const cfg = window.ytcfg;
+    const channel = cfg.get('DELEGATED_SESSION_ID');
     const response = await fetch(`/youtubei/v1/${endpoint}?prettyPrint=false`, {
       method: 'POST',
       credentials: 'include',
@@ -49,6 +50,8 @@
         'Content-Type': 'application/json',
         'X-Origin': location.origin,
         'X-Goog-AuthUser': String(cfg.get('SESSION_INDEX') ?? 0),
+        // Set while one of the account's other channels is in use.
+        ...(channel ? { 'X-Goog-PageId': channel } : {}),
         ...(await authorization()),
       },
       body: JSON.stringify({ context: requestContext(), ...body }),
@@ -244,8 +247,10 @@
     const v = video();
     const s = pageState();
     const current = track();
+    const signedIn = !!window.ytcfg?.get?.('LOGGED_IN');
     return {
-      signedIn: !!window.ytcfg?.get?.('LOGGED_IN'),
+      signedIn,
+      account: signedIn ? String(window.ytcfg.get('DATASYNC_ID') ?? '') : '',
       ready: true,
       track: current,
       playlistId: new URLSearchParams(location.search).get('list'),
@@ -394,7 +399,19 @@
     return p;
   }
 
+  // Nobody could answer "leave this page?" while it is hidden. Runs before the
+  // page's own listeners.
+  addEventListener('beforeunload', (e) => e.stopImmediatePropagation(), true);
+
+  // Pictures are not loaded while nobody sees the page. Now somebody does.
+  function show() {
+    for (const image of document.images) {
+      if (image.src && image.complete && !image.naturalWidth) image.src = image.src;
+    }
+  }
+
   const commands = {
+    show,
     play,
     resume,
     pause: () => player()?.pauseVideo?.(),

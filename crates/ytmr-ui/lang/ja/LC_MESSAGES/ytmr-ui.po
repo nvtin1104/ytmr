@@ -466,3 +466,39 @@ msgstr "小さくする"
 
 msgid "Make larger"
 msgstr "大きくする"
+
+msgid "Account"
+msgstr "アカウント"
+
+msgid "Connecting to YouTube Music…"
+msgstr "YouTube Music に接続しています…"
+
+msgid "Not signed in"
+msgstr "ログインしていません"
+
+msgid "Signed in"
+msgstr "ログイン中"
+
+msgid "Sign in with Google to see your library, playlists and history. You type your password on Google's own page; this app never sees it."
+msgstr "Google でログインすると、ライブラリ、プレイリスト、履歴が表示されます。パスワードは Google のページで入力するため、このアプリには見えません。"
+
+msgid "Open the YouTube Music page"
+msgstr "YouTube Music のページを開く"
+
+msgid "Switch account"
+msgstr "アカウントを切り替える"
+
+msgid "Choose another account on Google's page. For another channel of the same account, open the YouTube Music page and click your picture there."
+msgstr "Google のページで別のアカウントを選びます。同じアカウントの別のチャンネルを使うには、YouTube Music のページを開いて自分の写真をクリックしてください。"
+
+msgid "Sign out"
+msgstr "ログアウト"
+
+msgid "The music stops, and you will have to sign in again. Really sign out?"
+msgstr "音楽が止まり、もう一度ログインが必要になります。ログアウトしますか？"
+
+msgid "Removes your Google account from this app. Playstyles and themes stay."
+msgstr "このアプリから Google アカウントを削除します。プレイスタイルとテーマは残ります。"
+
+msgid "Cancel"
+msgstr "キャンセル"

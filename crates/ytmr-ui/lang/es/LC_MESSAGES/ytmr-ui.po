@@ -466,3 +466,39 @@ msgstr "Reducir"
 
 msgid "Make larger"
 msgstr "Ampliar"
+
+msgid "Account"
+msgstr "Cuenta"
+
+msgid "Connecting to YouTube Music…"
+msgstr "Conectando con YouTube Music…"
+
+msgid "Not signed in"
+msgstr "Sin iniciar sesión"
+
+msgid "Signed in"
+msgstr "Sesión iniciada"
+
+msgid "Sign in with Google to see your library, playlists and history. You type your password on Google's own page; this app never sees it."
+msgstr "Inicia sesión con Google para ver tu biblioteca, tus listas y tu historial. La contraseña se escribe en la página de Google; esta aplicación nunca la ve."
+
+msgid "Open the YouTube Music page"
+msgstr "Abrir la página de YouTube Music"
+
+msgid "Switch account"
+msgstr "Cambiar de cuenta"
+
+msgid "Choose another account on Google's page. For another channel of the same account, open the YouTube Music page and click your picture there."
+msgstr "Elige otra cuenta en la página de Google. Para usar otro canal de la misma cuenta, abre la página de YouTube Music y haz clic en tu foto."
+
+msgid "Sign out"
+msgstr "Cerrar sesión"
+
+msgid "The music stops, and you will have to sign in again. Really sign out?"
+msgstr "La música se detiene y tendrás que volver a iniciar sesión. ¿Cerrar sesión?"
+
+msgid "Removes your Google account from this app. Playstyles and themes stay."
+msgstr "Quita tu cuenta de Google de esta aplicación. Los estilos y los temas se conservan."
+
+msgid "Cancel"
+msgstr "Cancelar"

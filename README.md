@@ -79,8 +79,12 @@ ngữ của Windows.
 
 ### Đăng nhập
 
-Bấm "Đăng nhập" ở thanh bên và đăng nhập trên trang của Google. Otoha Music không
-thấy mật khẩu; cookie nằm trong hồ sơ WebView2 và không rời khỏi đó.
+Bấm "Đăng nhập" ở thanh bên để mở trang Tài khoản, rồi đăng nhập trên trang của Google.
+Otoha Music không thấy mật khẩu; cookie nằm trong hồ sơ WebView2 và không rời khỏi đó.
+
+Cũng ở trang Tài khoản, bạn có thể đổi sang tài khoản hoặc kênh khác, và đăng xuất.
+Đăng xuất xóa cookie trên máy này; muốn thu hồi hẳn phiên đăng nhập thì làm ở trang
+quản lý thiết bị của Google.
 
 ## Dùng
 

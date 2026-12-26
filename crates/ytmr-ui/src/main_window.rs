@@ -5,7 +5,10 @@ use std::{cell::RefCell, collections::HashMap, rc::Rc, time::Duration};
 use slint::{ComponentHandle, Global, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use ytmr_core::{
     language::{Language, fill, texts},
-    model::{Item as Entry, ItemKind, Page, PlayerState, Queue, Repeat, ShelfStyle, Target, Watch},
+    model::{
+        Account, Item as Entry, ItemKind, Page, PlayerState, Queue, Repeat, ShelfStyle, Target,
+        Watch,
+    },
     protocol::{Command, Library, Message, Response, Role, SearchFilter, Source},
     store,
     theme::Layout,
@@ -97,6 +100,8 @@ struct Controller {
     playlists: Vec<Playlist>,
 
     player: Player,
+    /// Whether someone is signed in, and who, when the page was last ready.
+    account: Option<(bool, String)>,
     notice: Timer,
 
     styles: Styles,
@@ -180,6 +185,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         rows,
         playlists: Vec::new(),
         player: Player::default(),
+        account: None,
         notice: Timer::default(),
         styles,
         looks,
@@ -251,6 +257,11 @@ fn bind(window: &MainWindow) {
         desktop::let_others_take_focus();
         with(|c| c.command(Command::SignIn));
     });
+    app.on_open_page(|| {
+        desktop::let_others_take_focus();
+        with(|c| c.command(Command::OpenPage));
+    });
+    app.on_sign_out(|| with(|c| c.command(Command::SignOut)));
     app.on_toggle_widget(|| with(|c| c.command(Command::ToggleWidget)));
 
     let style = Style::get(window);
@@ -439,20 +450,53 @@ impl Controller {
     // ---- player ---------------------------------------------------------
 
     fn on_state(&mut self, state: PlayerState) {
-        let app = App::get(&self.window);
-        // The window remembers this from when the page was last ready. While
-        // someone signs in it is not: they are on Google's page then.
-        let signed_out = !app.get_signed_in();
-        self.player.update(&app, state);
-        let signed_in = signed_out && app.get_signed_in();
+        // While someone signs in the page is not ready: they are on Google's page
+        // then. So compare with the last time it was.
+        let account = state
+            .ready
+            .then(|| (state.signed_in, state.account.clone()));
+        self.player.update(&App::get(&self.window), state);
         self.show_theme();
         self.show_waves();
-        // Signing in changes everything that was loaded before.
-        if signed_in {
+        if account.is_none() || account == self.account {
+            return;
+        }
+        let before = std::mem::replace(&mut self.account, account);
+        self.app().set_account_known(true);
+        self.show_account(None);
+        self.load_account();
+        // Another account changes everything that was loaded before.
+        if before.is_some() {
             self.history.clear();
+            self.show_back();
             self.load();
+            self.playlists.clear();
+            self.app().set_playlists(ModelRc::default());
             self.load_playlists();
         }
+    }
+
+    fn load_account(&mut self) {
+        let Some((true, _)) = self.account else {
+            return;
+        };
+        let asked = self.account.clone();
+        self.ask(Command::Account, move |c, reply| {
+            // Without an answer the page only says that someone is signed in.
+            if c.account == asked
+                && let Ok(Response::Account(account)) = reply
+            {
+                c.show_account(account);
+            }
+        });
+    }
+
+    fn show_account(&self, account: Option<Account>) {
+        let account = account.unwrap_or_default();
+        let app = self.app();
+        app.set_account_name(account.name.into());
+        app.set_account_detail(account.detail.into());
+        app.set_account_picture(account.picture.unwrap_or_default().into());
     }
 
     fn seek(&mut self, position: f64) {
@@ -672,9 +716,15 @@ impl Controller {
     // ---- pages ----------------------------------------------------------
 
     fn go(&mut self, section: Section) {
-        if matches!(section, Section::Player | Section::Style | Section::Look) {
+        if matches!(
+            section,
+            Section::Player | Section::Style | Section::Look | Section::Account
+        ) {
             if section == Section::Look {
                 self.looks.search_fonts();
+            }
+            if section == Section::Account && self.app().get_account_name().is_empty() {
+                self.load_account();
             }
             self.app().set_section(section);
             self.show_back();

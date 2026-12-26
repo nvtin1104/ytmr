@@ -136,3 +136,39 @@ fn unknown_responses_are_empty_pages() {
         assert_eq!(innertube::page(&value), Page::default());
     }
 }
+
+#[test]
+fn account_menu() {
+    // Written by hand: a recorded one would be about a real person.
+    let menu = |extra: &str| {
+        let text = format!(
+            r#"{{ "actions": [{{ "openPopupAction": {{ "popup": {{ "multiPageMenuRenderer": {{
+                "header": {{ "activeAccountHeaderRenderer": {{
+                    "accountName": {{ "runs": [{{ "text": "Some One" }}] }},
+                    "accountPhoto": {{ "thumbnails": [
+                        {{ "url": "https://example.com/a=s108", "width": 108, "height": 108 }}
+                    ] }}
+                    {extra}
+                }} }}
+            }} }} }} }}] }}"#
+        );
+        innertube::account(&serde_json::from_str(&text).unwrap()).unwrap()
+    };
+    let with_handle = menu(
+        r#", "email": { "simpleText": "a@example.com" },
+             "channelHandle": { "runs": [{ "text": "@someone" }] }"#,
+    );
+    assert_eq!(with_handle.name, "Some One");
+    assert_eq!(with_handle.detail, "@someone");
+    assert_eq!(
+        with_handle.picture.as_deref(),
+        Some("https://example.com/a=s108")
+    );
+    assert_eq!(
+        menu(r#", "email": { "simpleText": "a@example.com" }"#).detail,
+        "a@example.com"
+    );
+    assert_eq!(menu("").detail, "");
+
+    assert_eq!(innertube::account(&load("home")), None);
+}

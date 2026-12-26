@@ -466,3 +466,39 @@ msgstr "Thu nhỏ"
 
 msgid "Make larger"
 msgstr "Phóng to"
+
+msgid "Account"
+msgstr "Tài khoản"
+
+msgid "Connecting to YouTube Music…"
+msgstr "Đang kết nối với YouTube Music…"
+
+msgid "Not signed in"
+msgstr "Chưa đăng nhập"
+
+msgid "Signed in"
+msgstr "Đã đăng nhập"
+
+msgid "Sign in with Google to see your library, playlists and history. You type your password on Google's own page; this app never sees it."
+msgstr "Đăng nhập bằng Google để xem thư viện, playlist và lịch sử nghe của bạn. Bạn nhập mật khẩu trên trang của Google; app này không thấy mật khẩu."
+
+msgid "Open the YouTube Music page"
+msgstr "Mở trang YouTube Music"
+
+msgid "Switch account"
+msgstr "Đổi tài khoản"
+
+msgid "Choose another account on Google's page. For another channel of the same account, open the YouTube Music page and click your picture there."
+msgstr "Chọn tài khoản khác trên trang của Google. Muốn dùng kênh khác của cùng tài khoản, hãy mở trang YouTube Music rồi bấm vào ảnh của bạn ở đó."
+
+msgid "Sign out"
+msgstr "Đăng xuất"
+
+msgid "The music stops, and you will have to sign in again. Really sign out?"
+msgstr "Nhạc sẽ dừng và bạn sẽ phải đăng nhập lại. Bạn chắc chắn muốn đăng xuất?"
+
+msgid "Removes your Google account from this app. Playstyles and themes stay."
+msgstr "Gỡ tài khoản Google của bạn khỏi app này. Playstyle và giao diện vẫn được giữ lại."
+
+msgid "Cancel"
+msgstr "Hủy"

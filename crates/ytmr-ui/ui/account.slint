@@ -1,0 +1,147 @@
+// Who is signed in, and signing in and out.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme, Icons } from "theme.slint";
+import { App } from "model.slint";
+import { Chip, Cover, Icon } from "controls.slint";
+import { Group } from "settings.slint";
+
+component Hint inherits Text {
+    font-size: 13px * Theme.scale;
+    color: Theme.dim;
+    wrap: word-wrap;
+}
+
+// Buttons next to each other, as wide as their texts.
+component Buttons inherits HorizontalLayout {
+    alignment: start;
+    spacing: 8px;
+}
+
+export component AccountPage inherits Rectangle {
+    // Signing out takes a second click.
+    private property <bool> leaving;
+
+    ScrollView {
+        width: 100%;
+        height: 100%;
+        content-width: root.width;
+        VerticalLayout {
+            width: root.width;
+            padding-left: 24px;
+            padding-right: 24px;
+            padding-bottom: 24px;
+            alignment: start;
+            spacing: 16px;
+            Text {
+                height: 68px;
+                text: @tr("Account");
+                font-size: 22px * Theme.scale;
+                font-weight: 700;
+                color: Theme.text;
+                vertical-alignment: center;
+            }
+            HorizontalLayout {
+                spacing: 20px;
+                VerticalLayout {
+                    alignment: center;
+                    if App.signed-in && App.account-picture != "": Cover {
+                        width: 88px;
+                        height: 88px;
+                        round: true;
+                        url: App.account-picture;
+                    }
+                    if !App.signed-in || App.account-picture == "": Rectangle {
+                        width: 88px;
+                        height: 88px;
+                        border-radius: 44px;
+                        background: Theme.surface;
+                        Icon {
+                            text: Icons.person;
+                            size: 36px;
+                            color: Theme.dim;
+                        }
+                    }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 4px;
+                    horizontal-stretch: 1;
+                    Text {
+                        text: !App.account-known ? @tr("Connecting to YouTube Music…")
+                            : !App.signed-in ? @tr("Not signed in")
+                            : App.account-name == "" ? @tr("Signed in") : App.account-name;
+                        font-size: 24px * Theme.scale;
+                        font-weight: 700;
+                        color: Theme.text;
+                        overflow: elide;
+                    }
+                    if App.signed-in && App.account-detail != "": Text {
+                        text: App.account-detail;
+                        font-size: 14px * Theme.scale;
+                        color: Theme.dim;
+                        overflow: elide;
+                    }
+                }
+            }
+            // Also while connecting: the page may be waiting for an answer from the
+            // user, such as the one about cookies.
+            if !App.account-known || !App.signed-in: Group {
+                title: @tr("Sign in");
+                Hint {
+                    text: @tr("Sign in with Google to see your library, playlists and history. You type your password on Google's own page; this app never sees it.");
+                }
+                Buttons {
+                    Chip {
+                        text: @tr("Sign in");
+                        active: true;
+                        clicked => { App.sign-in(); }
+                    }
+                    if !App.account-known: Chip {
+                        text: @tr("Open the YouTube Music page");
+                        clicked => { App.open-page(); }
+                    }
+                }
+            }
+            if App.account-known && App.signed-in: Group {
+                title: @tr("Switch account");
+                Hint {
+                    text: @tr("Choose another account on Google's page. For another channel of the same account, open the YouTube Music page and click your picture there.");
+                }
+                Buttons {
+                    Chip {
+                        text: @tr("Switch account");
+                        clicked => { App.sign-in(); }
+                    }
+                    Chip {
+                        text: @tr("Open the YouTube Music page");
+                        clicked => { App.open-page(); }
+                    }
+                }
+            }
+            if App.account-known && App.signed-in: Group {
+                title: @tr("Sign out");
+                Hint {
+                    text: root.leaving ? @tr("The music stops, and you will have to sign in again. Really sign out?")
+                        : @tr("Removes your Google account from this app. Playstyles and themes stay.");
+                }
+                Buttons {
+                    Chip {
+                        text: @tr("Sign out");
+                        active: root.leaving;
+                        clicked => {
+                            if (root.leaving) {
+                                App.sign-out();
+                            }
+                            root.leaving = !root.leaving;
+                        }
+                    }
+                    if root.leaving: Chip {
+                        text: @tr("Cancel");
+                        clicked => { root.leaving = false; }
+                    }
+                }
+            }
+        }
+    }
+}

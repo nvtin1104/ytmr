@@ -1,4 +1,4 @@
-export enum Section { home, search, library, detail, player, style, look }
+export enum Section { home, search, library, detail, player, style, look, account }
 
 export struct Item {
     title: string,
@@ -104,8 +104,18 @@ export global App {
     in-out property <bool> choosing-language;
     callback choose-language(index: int);
 
-    // Other
+    // Account. Not known until the page was ready once; `signed-in` is a guess
+    // until then.
+    in property <bool> account-known;
+    in property <string> account-name;
+    in property <string> account-detail;
+    in property <string> account-picture;
     callback sign-in();
+    callback sign-out();
+    // Shows the YouTube Music page itself.
+    callback open-page();
+
+    // Other
     callback toggle-widget();
     callback open-window();
 

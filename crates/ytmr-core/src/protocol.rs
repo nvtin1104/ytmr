@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 
 use crate::{
     language::Language,
-    model::{Like, Lyrics, Page, PlayerState, Queue, Repeat, Target, Watch},
+    model::{Account, Like, Lyrics, Page, PlayerState, Queue, Repeat, Target, Watch},
     preset::Preset,
     theme::Theme,
 };
@@ -124,6 +124,8 @@ pub enum Command {
         set_video_id: String,
     },
 
+    Account,
+
     // Playstyles
     Presets,
     UsePreset {
@@ -159,7 +161,12 @@ pub enum Command {
     SetLanguage {
         language: Language,
     },
+    /// Opens Google's page, where the user signs in or chooses another account.
     SignIn,
+    /// Shows the YouTube Music page itself.
+    OpenPage,
+    /// Removes the account from this app.
+    SignOut,
     OpenWindow,
     ToggleWidget,
     Quit,
@@ -179,6 +186,7 @@ pub enum Response {
     Done,
     Page(Page),
     Lyrics(Option<Lyrics>),
+    Account(Option<Account>),
     Presets(Vec<Preset>),
     Themes(Vec<Theme>),
 }
@@ -294,6 +302,7 @@ mod tests {
             Message::reply(3, Err("no".into())),
             Message::reply(4, Ok(Response::Done)),
             Message::reply(5, Ok(Response::Lyrics(None))),
+            Message::reply(6, Ok(Response::Account(Some(Account::default())))),
         ] {
             let back: Message = serde_json::from_str(&message.to_line()).unwrap();
             assert_eq!(back, message);

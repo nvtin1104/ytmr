@@ -33,6 +33,9 @@ pub enum Like {
 #[serde(rename_all = "camelCase", default)]
 pub struct PlayerState {
     pub signed_in: bool,
+    /// Changes with the account in use; means nothing by itself. Empty when
+    /// signed out.
+    pub account: String,
     /// The page is up and accepts commands. False while starting or asleep.
     pub ready: bool,
     pub track: Option<Track>,
@@ -54,6 +57,7 @@ impl Default for PlayerState {
     fn default() -> Self {
         Self {
             signed_in: false,
+            account: String::new(),
             ready: false,
             track: None,
             playlist_id: None,
@@ -159,6 +163,16 @@ pub struct Page {
 pub struct Lyrics {
     pub text: String,
     pub source: String,
+}
+
+/// Who is signed in.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Account {
+    pub name: String,
+    /// Handle or email address, whatever YouTube Music shows.
+    pub detail: String,
+    pub picture: Option<String>,
 }
 
 /// Google's image server scales on request: `...=w60-h60-l90-rj`.
