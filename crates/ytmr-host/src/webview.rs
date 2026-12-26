@@ -68,12 +68,20 @@ impl WebView {
         Ok(view)
     }
 
-    /// Shows the page (used for signing in) or hides it and asks Chromium to
-    /// give memory back. Playback continues either way.
+    /// Shows the page in front of other windows (used for signing in) or hides
+    /// it and asks Chromium to give memory back. Playback continues either way.
     pub fn set_visible(&self, visible: bool) -> Result<()> {
         unsafe {
-            let _ = ShowWindow(self.hwnd, if visible { SW_SHOW } else { SW_HIDE });
+            let how = match visible {
+                false => SW_HIDE,
+                true if IsIconic(self.hwnd).as_bool() => SW_RESTORE,
+                true => SW_SHOW,
+            };
+            let _ = ShowWindow(self.hwnd, how);
             on_visibility(self.hwnd, &self.controller, visible)?;
+            if visible {
+                let _ = SetForegroundWindow(self.hwnd);
+            }
         }
         Ok(())
     }
@@ -81,9 +89,7 @@ impl WebView {
     /// Sends a command to the bridge. Refused unless YouTube Music is loaded,
     /// so commands never reach the Google sign-in page.
     pub fn post(&self, message: &Value) -> Result<()> {
-        let mut source = PWSTR::null();
-        unsafe { self.webview.Source(&mut source)? };
-        if !is_music(&take_pwstr(source)) {
+        if !on_music(&self.webview)? {
             return Err(texts().page_not_loaded.into());
         }
         let json = CoTaskMemPWSTR::from(message.to_string().as_str());
@@ -217,6 +223,24 @@ fn describe(e: webview2_com::Error) -> Box<dyn std::error::Error> {
 
 fn is_music(url: &str) -> bool {
     url.starts_with(HOME)
+}
+
+fn on_music(webview: &ICoreWebView2) -> windows::core::Result<bool> {
+    let mut source = PWSTR::null();
+    unsafe { webview.Source(&mut source)? };
+    Ok(is_music(&take_pwstr(source)))
+}
+
+/// Nothing works while the hidden page is somewhere else, such as on Google's
+/// page after giving up on signing in.
+fn return_to_music(controller: &ICoreWebView2Controller) -> windows::core::Result<()> {
+    unsafe {
+        let webview = controller.CoreWebView2()?;
+        if !on_music(&webview)? {
+            webview.Navigate(*CoTaskMemPWSTR::from(HOME).as_ref().as_pcwstr())?;
+        }
+    }
+    Ok(())
 }
 
 /// Chromium does not load media in a page that has never been visible. While our
@@ -357,6 +381,7 @@ extern "system" fn window_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPA
                 let _ = ShowWindow(hwnd, SW_HIDE);
                 if !data.is_null() {
                     let _ = on_visibility(hwnd, &*data, false);
+                    let _ = return_to_music(&*data);
                 }
                 LRESULT(0)
             }

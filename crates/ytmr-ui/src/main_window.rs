@@ -246,7 +246,11 @@ fn bind(window: &MainWindow) {
         with(|c| c.remove_from_playlist(at(shelf), at(index)))
     });
     app.on_choose_language(|index| with(|c| c.choose_language(at(index))));
-    app.on_sign_in(|| with(|c| c.command(Command::SignIn)));
+    app.on_sign_in(|| {
+        // The page's window belongs to the host.
+        desktop::let_others_take_focus();
+        with(|c| c.command(Command::SignIn));
+    });
     app.on_toggle_widget(|| with(|c| c.command(Command::ToggleWidget)));
 
     let style = Style::get(window);
@@ -435,9 +439,12 @@ impl Controller {
     // ---- player ---------------------------------------------------------
 
     fn on_state(&mut self, state: PlayerState) {
-        let old = &self.player.state;
-        let signed_in = old.ready && !old.signed_in && state.ready && state.signed_in;
-        self.player.update(&App::get(&self.window), state);
+        let app = App::get(&self.window);
+        // The window remembers this from when the page was last ready. While
+        // someone signs in it is not: they are on Google's page then.
+        let signed_out = !app.get_signed_in();
+        self.player.update(&app, state);
+        let signed_in = signed_out && app.get_signed_in();
         self.show_theme();
         self.show_waves();
         // Signing in changes everything that was loaded before.

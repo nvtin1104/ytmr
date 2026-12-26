@@ -590,6 +590,8 @@ impl App {
             Some("gone") => {
                 self.page_ready = false;
                 self.state.ready = false;
+                // Its music went with it, and it can no longer say so.
+                self.state.playing = false;
                 self.publish_state();
             }
             Some("state") => {

@@ -22,8 +22,9 @@ use windows_sys::Win32::{
         },
         HiDpi::GetDpiForSystem,
         WindowsAndMessaging::{
-            GWL_EXSTYLE, GetWindowLongPtrW, LWA_ALPHA, SPI_GETWORKAREA, SetLayeredWindowAttributes,
-            SetWindowLongPtrW, SystemParametersInfoW, WS_EX_LAYERED,
+            ASFW_ANY, AllowSetForegroundWindow, GWL_EXSTYLE, GetWindowLongPtrW, LWA_ALPHA,
+            SPI_GETWORKAREA, SetLayeredWindowAttributes, SetWindowLongPtrW, SystemParametersInfoW,
+            WS_EX_LAYERED,
         },
     },
 };
@@ -42,6 +43,12 @@ pub fn select_backend(
         .renderer_name("software".into())
         .with_winit_window_attributes_hook(attributes)
         .select()
+}
+
+/// Lets the host put its window in front. Windows only allows that if the
+/// process that was last used agrees.
+pub fn let_others_take_focus() {
+    unsafe { AllowSetForegroundWindow(ASFW_ANY) };
 }
 
 /// Main screen without the taskbar, in physical pixels.
