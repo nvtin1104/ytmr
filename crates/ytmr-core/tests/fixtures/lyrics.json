@@ -1,0 +1,28 @@
+{
+ "contents": {
+  "sectionListRenderer": {
+   "contents": [
+    {
+     "musicDescriptionShelfRenderer": {
+      "description": {
+       "runs": [
+        {
+         "text": "First line\r\nSecond line\r\n\r\nThird line"
+        }
+       ]
+      },
+      "footer": {
+       "runs": [
+        {
+         "text": "Source: Musixmatch"
+        }
+       ]
+      },
+      "maxCollapsedLines": 0,
+      "maxExpandedLines": 0
+     }
+    }
+   ]
+  }
+ }
+}

@@ -46,6 +46,17 @@ pub fn page(response: &Value) -> Page {
         page.watch = find_watch(header);
     }
     collect(response, &mut page);
+    // Some headers have no play button of their own; the rows know the list.
+    if page.watch.is_none() && !page.title.is_empty() {
+        page.watch = page
+            .shelves
+            .first()
+            .and_then(|shelf| shelf.items.first()?.watch.as_ref()?.playlist_id.clone())
+            .map(|playlist_id| Watch {
+                playlist_id: Some(playlist_id),
+                ..Default::default()
+            });
+    }
     page
 }
 
@@ -182,21 +193,18 @@ fn list_item(row: &Value) -> Option<Item> {
         .map(|c| &c["musicResponsiveListItemFlexColumnRenderer"]["text"])
         .collect();
     let title = columns.first()?;
-    let subtitle = columns[1..]
+    let mut details: Vec<String> = columns[1..]
         .iter()
-        .map(|c| text(c))
+        .flat_map(|c| text(c).split(" • ").map(str::to_owned).collect::<Vec<_>>())
         .filter(|t| !t.is_empty())
-        .collect::<Vec<_>>()
-        .join(" • ");
-    let length = row["fixedColumns"][0]["musicResponsiveListItemFixedColumnRenderer"]
-        .get("text")
-        .map(text)
-        .or_else(|| {
-            // Search results put the length in the subtitle.
-            let last = subtitle.rsplit(" • ").next()?;
-            is_length(last).then(|| last.to_owned())
-        })
-        .unwrap_or_default();
+        .collect();
+    let mut length =
+        text(&row["fixedColumns"][0]["musicResponsiveListItemFixedColumnRenderer"]["text"]);
+    // Search results mention the length among the details.
+    if let Some(at) = details.iter().position(|t| is_length(t)) {
+        length = details.remove(at);
+    }
+    let subtitle = details.join(" • ");
 
     let endpoint = if row["navigationEndpoint"].is_object() {
         &row["navigationEndpoint"]

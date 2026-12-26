@@ -1,0 +1,1216 @@
+{
+ "contents": {
+  "twoColumnBrowseResultsRenderer": {
+   "secondaryContents": {
+    "sectionListRenderer": {
+     "contents": [
+      {
+       "musicShelfRenderer": {
+        "contents": [
+         {
+          "musicResponsiveListItemRenderer": {
+           "fixedColumns": [
+            {
+             "musicResponsiveListItemFixedColumnRenderer": {
+              "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+              "size": "MUSIC_RESPONSIVE_LIST_ITEM_FIXED_COLUMN_SIZE_SMALL",
+              "text": {
+               "runs": [
+                {
+                 "text": "0:26"
+                }
+               ]
+              }
+             }
+            }
+           ],
+           "flexColumns": [
+            {
+             "musicResponsiveListItemFlexColumnRenderer": {
+              "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+              "text": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "watchEndpoint": {
+                   "playlistId": "OLAK5uy_lWf7F4fh37-ucCYD_pqHeZxnupVtKSAVU",
+                   "videoId": "R0KsY9uMPlw",
+                   "watchEndpointMusicSupportedConfigs": {
+                    "watchEndpointMusicConfig": {
+                     "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+                    }
+                   }
+                  }
+                 },
+                 "text": "20th Century Fox Fanfare"
+                }
+               ]
+              }
+             }
+            },
+            {
+             "musicResponsiveListItemFlexColumnRenderer": {
+              "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+              "text": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                    }
+                   },
+                   "browseId": "UCEPMVbUzImPl4p8k4LkGevA"
+                  }
+                 },
+                 "text": "Queen"
+                }
+               ]
+              }
+             }
+            },
+            {
+             "musicResponsiveListItemFlexColumnRenderer": {
+              "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+              "text": {
+               "runs": [
+                {
+                 "text": "562K plays"
+                }
+               ]
+              }
+             }
+            }
+           ],
+           "index": {
+            "runs": [
+             {
+              "text": "1"
+             }
+            ]
+           },
+           "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_MEDIUM",
+           "overlay": {
+            "musicItemThumbnailOverlayRenderer": {
+             "content": {
+              "musicPlayButtonRenderer": {
+               "accessibilityPauseData": {},
+               "accessibilityPlayData": {},
+               "activeBackgroundColor": 0,
+               "activeScaleFactor": 1,
+               "backgroundColor": 0,
+               "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+               "iconColor": 4294967295,
+               "iconLoadingColor": 0,
+               "loadingIndicatorColor": 14745645,
+               "pauseIcon": {
+                "iconType": "PAUSE"
+               },
+               "playIcon": {
+                "iconType": "PLAY_ARROW"
+               },
+               "playNavigationEndpoint": {
+                "watchEndpoint": {
+                 "index": 0,
+                 "playerParams": "ygYQQkY3MkVGNDQxMTE1QkRGNw%3D%3D",
+                 "playlistId": "OLAK5uy_lWf7F4fh37-ucCYD_pqHeZxnupVtKSAVU",
+                 "playlistSetVideoId": "BF72EF441115BDF7",
+                 "videoId": "R0KsY9uMPlw",
+                 "watchEndpointMusicSupportedConfigs": {
+                  "watchEndpointMusicConfig": {
+                   "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+                  }
+                 }
+                }
+               },
+               "playingIcon": {
+                "iconType": "VOLUME_UP"
+               },
+               "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+              }
+             },
+             "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+             "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+            }
+           },
+           "playlistItemData": {
+            "playlistSetVideoId": "BF72EF441115BDF7",
+            "videoId": "R0KsY9uMPlw"
+           }
+          }
+         },
+         {
+          "musicResponsiveListItemRenderer": {
+           "fixedColumns": [
+            {
+             "musicResponsiveListItemFixedColumnRenderer": {
+              "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+              "size": "MUSIC_RESPONSIVE_LIST_ITEM_FIXED_COLUMN_SIZE_SMALL",
+              "text": {
+               "runs": [
+                {
+                 "text": "4:56"
+                }
+               ]
+              }
+             }
+            }
+           ],
+           "flexColumns": [
+            {
+             "musicResponsiveListItemFlexColumnRenderer": {
+              "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+              "text": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "watchEndpoint": {
+                   "playlistId": "OLAK5uy_lWf7F4fh37-ucCYD_pqHeZxnupVtKSAVU",
+                   "videoId": "kijpcUv-b8M",
+                   "watchEndpointMusicSupportedConfigs": {
+                    "watchEndpointMusicConfig": {
+                     "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+                    }
+                   }
+                  }
+                 },
+                 "text": "Somebody To Love"
+                }
+               ]
+              }
+             }
+            },
+            {
+             "musicResponsiveListItemFlexColumnRenderer": {
+              "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+              "text": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                    }
+                   },
+                   "browseId": "UCEPMVbUzImPl4p8k4LkGevA"
+                  }
+                 },
+                 "text": "Queen"
+                }
+               ]
+              }
+             }
+            },
+            {
+             "musicResponsiveListItemFlexColumnRenderer": {
+              "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+              "text": {
+               "runs": [
+                {
+                 "text": "680M plays"
+                }
+               ]
+              }
+             }
+            }
+           ],
+           "index": {
+            "runs": [
+             {
+              "text": "2"
+             }
+            ]
+           },
+           "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_MEDIUM",
+           "overlay": {
+            "musicItemThumbnailOverlayRenderer": {
+             "content": {
+              "musicPlayButtonRenderer": {
+               "accessibilityPauseData": {},
+               "accessibilityPlayData": {},
+               "activeBackgroundColor": 0,
+               "activeScaleFactor": 1,
+               "backgroundColor": 0,
+               "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+               "iconColor": 4294967295,
+               "iconLoadingColor": 0,
+               "loadingIndicatorColor": 14745645,
+               "pauseIcon": {
+                "iconType": "PAUSE"
+               },
+               "playIcon": {
+                "iconType": "PLAY_ARROW"
+               },
+               "playNavigationEndpoint": {
+                "watchEndpoint": {
+                 "index": 1,
+                 "playerParams": "ygYQODBBNDI2RDk1QjM3NTM5Qw%3D%3D",
+                 "playlistId": "OLAK5uy_lWf7F4fh37-ucCYD_pqHeZxnupVtKSAVU",
+                 "playlistSetVideoId": "80A426D95B37539C",
+                 "videoId": "kijpcUv-b8M",
+                 "watchEndpointMusicSupportedConfigs": {
+                  "watchEndpointMusicConfig": {
+                   "musicVideoType": "MUSIC_VIDEO_TYPE_OMV"
+                  }
+                 }
+                }
+               },
+               "playingIcon": {
+                "iconType": "VOLUME_UP"
+               },
+               "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+              }
+             },
+             "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+             "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+            }
+           },
+           "playlistItemData": {
+            "playlistSetVideoId": "80A426D95B37539C",
+            "videoId": "kijpcUv-b8M"
+           }
+          }
+         },
+         {
+          "musicResponsiveListItemRenderer": {
+           "fixedColumns": [
+            {
+             "musicResponsiveListItemFixedColumnRenderer": {
+              "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+              "size": "MUSIC_RESPONSIVE_LIST_ITEM_FIXED_COLUMN_SIZE_SMALL",
+              "text": {
+               "runs": [
+                {
+                 "text": "3:17"
+                }
+               ]
+              }
+             }
+            }
+           ],
+           "flexColumns": [
+            {
+             "musicResponsiveListItemFlexColumnRenderer": {
+              "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+              "text": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "watchEndpoint": {
+                   "playlistId": "OLAK5uy_lWf7F4fh37-ucCYD_pqHeZxnupVtKSAVU",
+                   "videoId": "dKs67Ank1Kw",
+                   "watchEndpointMusicSupportedConfigs": {
+                    "watchEndpointMusicConfig": {
+                     "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+                    }
+                   }
+                  }
+                 },
+                 "text": "Doing All Right (...Revisited)"
+                }
+               ]
+              }
+             }
+            },
+            {
+             "musicResponsiveListItemFlexColumnRenderer": {
+              "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+              "text": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                    }
+                   },
+                   "browseId": "UCaond1USzQzHwgkRBXvL16A"
+                  }
+                 },
+                 "text": "Smile"
+                }
+               ]
+              }
+             }
+            },
+            {
+             "musicResponsiveListItemFlexColumnRenderer": {
+              "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+              "text": {
+               "runs": [
+                {
+                 "text": "1M plays"
+                }
+               ]
+              }
+             }
+            }
+           ],
+           "index": {
+            "runs": [
+             {
+              "text": "3"
+             }
+            ]
+           },
+           "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_MEDIUM",
+           "overlay": {
+            "musicItemThumbnailOverlayRenderer": {
+             "content": {
+              "musicPlayButtonRenderer": {
+               "accessibilityPauseData": {},
+               "accessibilityPlayData": {},
+               "activeBackgroundColor": 0,
+               "activeScaleFactor": 1,
+               "backgroundColor": 0,
+               "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+               "iconColor": 4294967295,
+               "iconLoadingColor": 0,
+               "loadingIndicatorColor": 14745645,
+               "pauseIcon": {
+                "iconType": "PAUSE"
+               },
+               "playIcon": {
+                "iconType": "PLAY_ARROW"
+               },
+               "playNavigationEndpoint": {
+                "watchEndpoint": {
+                 "index": 2,
+                 "playerParams": "ygYQRDI4Mzg5M0VBMTU4N0QyQw%3D%3D",
+                 "playlistId": "OLAK5uy_lWf7F4fh37-ucCYD_pqHeZxnupVtKSAVU",
+                 "playlistSetVideoId": "D283893EA1587D2C",
+                 "videoId": "dKs67Ank1Kw",
+                 "watchEndpointMusicSupportedConfigs": {
+                  "watchEndpointMusicConfig": {
+                   "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+                  }
+                 }
+                }
+               },
+               "playingIcon": {
+                "iconType": "VOLUME_UP"
+               },
+               "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+              }
+             },
+             "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+             "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+            }
+           },
+           "playlistItemData": {
+            "playlistSetVideoId": "D283893EA1587D2C",
+            "videoId": "dKs67Ank1Kw"
+           }
+          }
+         },
+         {
+          "musicResponsiveListItemRenderer": {
+           "fixedColumns": [
+            {
+             "musicResponsiveListItemFixedColumnRenderer": {
+              "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+              "size": "MUSIC_RESPONSIVE_LIST_ITEM_FIXED_COLUMN_SIZE_SMALL",
+              "text": {
+               "runs": [
+                {
+                 "text": "3:57"
+                }
+               ]
+              }
+             }
+            }
+           ],
+           "flexColumns": [
+            {
+             "musicResponsiveListItemFlexColumnRenderer": {
+              "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+              "text": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "watchEndpoint": {
+                   "playlistId": "OLAK5uy_lWf7F4fh37-ucCYD_pqHeZxnupVtKSAVU",
+                   "videoId": "CbSpT4ROVu0",
+                   "watchEndpointMusicSupportedConfigs": {
+                    "watchEndpointMusicConfig": {
+                     "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+                    }
+                   }
+                  }
+                 },
+                 "text": "Keep Yourself Alive (Live At The Rainbow, London / March 1974)"
+                }
+               ]
+              }
+             }
+            },
+            {
+             "musicResponsiveListItemFlexColumnRenderer": {
+              "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+              "text": {
+               "runs": [
+                {
+                 "navigationEndpoint": {
+                  "browseEndpoint": {
+                   "browseEndpointContextSupportedConfigs": {
+                    "browseEndpointContextMusicConfig": {
+                     "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                    }
+                   },
+                   "browseId": "UCEPMVbUzImPl4p8k4LkGevA"
+                  }
+                 },
+                 "text": "Queen"
+                }
+               ]
+              }
+             }
+            },
+            {
+             "musicResponsiveListItemFlexColumnRenderer": {
+              "displayPriority": "MUSIC_RESPONSIVE_LIST_ITEM_COLUMN_DISPLAY_PRIORITY_HIGH",
+              "text": {
+               "runs": [
+                {
+                 "text": "264K plays"
+                }
+               ]
+              }
+             }
+            }
+           ],
+           "index": {
+            "runs": [
+             {
+              "text": "4"
+             }
+            ]
+           },
+           "itemHeight": "MUSIC_RESPONSIVE_LIST_ITEM_HEIGHT_MEDIUM",
+           "overlay": {
+            "musicItemThumbnailOverlayRenderer": {
+             "content": {
+              "musicPlayButtonRenderer": {
+               "accessibilityPauseData": {},
+               "accessibilityPlayData": {},
+               "activeBackgroundColor": 0,
+               "activeScaleFactor": 1,
+               "backgroundColor": 0,
+               "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_SMALL",
+               "iconColor": 4294967295,
+               "iconLoadingColor": 0,
+               "loadingIndicatorColor": 14745645,
+               "pauseIcon": {
+                "iconType": "PAUSE"
+               },
+               "playIcon": {
+                "iconType": "PLAY_ARROW"
+               },
+               "playNavigationEndpoint": {
+                "watchEndpoint": {
+                 "index": 3,
+                 "playerParams": "ygYQRkREOEI1MDIxRTA1Q0RGMA%3D%3D",
+                 "playlistId": "OLAK5uy_lWf7F4fh37-ucCYD_pqHeZxnupVtKSAVU",
+                 "playlistSetVideoId": "FDD8B5021E05CDF0",
+                 "videoId": "CbSpT4ROVu0",
+                 "watchEndpointMusicSupportedConfigs": {
+                  "watchEndpointMusicConfig": {
+                   "musicVideoType": "MUSIC_VIDEO_TYPE_ATV"
+                  }
+                 }
+                }
+               },
+               "playingIcon": {
+                "iconType": "VOLUME_UP"
+               },
+               "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+              }
+             },
+             "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_CENTERED",
+             "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_PERSISTENT"
+            }
+           },
+           "playlistItemData": {
+            "playlistSetVideoId": "FDD8B5021E05CDF0",
+            "videoId": "CbSpT4ROVu0"
+           }
+          }
+         }
+        ],
+        "contentsMultiSelectable": true,
+        "shelfDivider": {
+         "musicShelfDividerRenderer": {
+          "hidden": true
+         }
+        }
+       }
+      },
+      {
+       "musicCarouselShelfRenderer": {
+        "contents": [
+         {
+          "musicTwoRowItemRenderer": {
+           "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+           "navigationEndpoint": {
+            "browseEndpoint": {
+             "browseEndpointContextSupportedConfigs": {
+              "browseEndpointContextMusicConfig": {
+               "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+              }
+             },
+             "browseId": "MPREb_zfT8w7qIORs",
+             "params": "ggMrGilPTEFLNXV5X2xQakhqWEVXZUFqYW56bXZuc000ZHJxUGVCTTF6TjdLWQ%3D%3D"
+            }
+           },
+           "subtitle": {
+            "runs": [
+             {
+              "text": "Album"
+             },
+             {
+              "text": " • "
+             },
+             {
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                 }
+                },
+                "browseId": "UCwZ6D9uv5QFbFe87nx1KhnA"
+               }
+              },
+              "text": "Julian Lennon"
+             }
+            ]
+           },
+           "subtitleBadges": [
+            {
+             "musicInlineBadgeRenderer": {
+              "icon": {
+               "iconType": "MUSIC_EXPLICIT_BADGE"
+              }
+             }
+            }
+           ],
+           "thumbnailOverlay": {
+            "musicItemThumbnailOverlayRenderer": {
+             "content": {
+              "musicPlayButtonRenderer": {
+               "accessibilityPauseData": {},
+               "accessibilityPlayData": {},
+               "activeBackgroundColor": 4278190080,
+               "activeScaleFactor": 1.2,
+               "backgroundColor": 2566914048,
+               "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM",
+               "iconColor": 4294967295,
+               "iconLoadingColor": 1308622847,
+               "loadingIndicatorColor": 14745645,
+               "pauseIcon": {
+                "iconType": "PAUSE"
+               },
+               "playIcon": {
+                "iconType": "PLAY_ARROW"
+               },
+               "playNavigationEndpoint": {
+                "watchPlaylistEndpoint": {
+                 "playlistId": "OLAK5uy_lPjHjXEWeAjanzmvnsM4drqPeBM1zN7KY"
+                }
+               },
+               "playingIcon": {
+                "iconType": "VOLUME_UP"
+               },
+               "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+              }
+             },
+             "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT",
+             "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"
+            }
+           },
+           "thumbnailRenderer": {
+            "musicThumbnailRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "height": 226,
+                "url": "https://yt3.googleusercontent.com/1RO8dcoTGf2_CRaag3RYDDVLkEYJBkwxCnq6p-GY_uhmQPGhO08wwyY1sbl7_2C-lChq5CRA_ZAnlSPoYg=w226-h226-l90-rj",
+                "width": 226
+               },
+               {
+                "height": 544,
+                "url": "https://yt3.googleusercontent.com/1RO8dcoTGf2_CRaag3RYDDVLkEYJBkwxCnq6p-GY_uhmQPGhO08wwyY1sbl7_2C-lChq5CRA_ZAnlSPoYg=w544-h544-l90-rj",
+                "width": 544
+               }
+              ]
+             },
+             "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+             "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+            }
+           },
+           "title": {
+            "runs": [
+             {
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                 }
+                },
+                "browseId": "MPREb_zfT8w7qIORs",
+                "params": "ggMrGilPTEFLNXV5X2xQakhqWEVXZUFqYW56bXZuc000ZHJxUGVCTTF6TjdLWQ%3D%3D"
+               }
+              },
+              "text": "Jude"
+             }
+            ]
+           }
+          }
+         },
+         {
+          "musicTwoRowItemRenderer": {
+           "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+           "navigationEndpoint": {
+            "browseEndpoint": {
+             "browseEndpointContextSupportedConfigs": {
+              "browseEndpointContextMusicConfig": {
+               "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+              }
+             },
+             "browseId": "MPREb_crTwIzZFB2i",
+             "params": "ggMrGilPTEFLNXV5X21iUE1BRVQ5SXItS3B6WkNSU3N2cUljT3l0MGRvWW1WZw%3D%3D"
+            }
+           },
+           "subtitle": {
+            "runs": [
+             {
+              "text": "Album"
+             },
+             {
+              "text": " • "
+             },
+             {
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                 }
+                },
+                "browseId": "UC2XdaAVUannpujzv32jcouQ"
+               }
+              },
+              "text": "The Beatles"
+             }
+            ]
+           },
+           "thumbnailOverlay": {
+            "musicItemThumbnailOverlayRenderer": {
+             "content": {
+              "musicPlayButtonRenderer": {
+               "accessibilityPauseData": {},
+               "accessibilityPlayData": {},
+               "activeBackgroundColor": 4278190080,
+               "activeScaleFactor": 1.2,
+               "backgroundColor": 2566914048,
+               "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM",
+               "iconColor": 4294967295,
+               "iconLoadingColor": 1308622847,
+               "loadingIndicatorColor": 14745645,
+               "pauseIcon": {
+                "iconType": "PAUSE"
+               },
+               "playIcon": {
+                "iconType": "PLAY_ARROW"
+               },
+               "playNavigationEndpoint": {
+                "watchPlaylistEndpoint": {
+                 "playlistId": "OLAK5uy_mbPMAET9Ir-KpzZCRSsvqIcOyt0doYmVg"
+                }
+               },
+               "playingIcon": {
+                "iconType": "VOLUME_UP"
+               },
+               "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+              }
+             },
+             "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT",
+             "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"
+            }
+           },
+           "thumbnailRenderer": {
+            "musicThumbnailRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "height": 226,
+                "url": "https://yt3.googleusercontent.com/y57aiQOLAtb9ieFahHBfOSq8kcR3wDFlsXwVaB9Sj-dpyC49EwoLT7L0anmF3ES1RFrTeWKyy-OTueo=w226-h226-l90-rj",
+                "width": 226
+               },
+               {
+                "height": 544,
+                "url": "https://yt3.googleusercontent.com/y57aiQOLAtb9ieFahHBfOSq8kcR3wDFlsXwVaB9Sj-dpyC49EwoLT7L0anmF3ES1RFrTeWKyy-OTueo=w544-h544-l90-rj",
+                "width": 544
+               }
+              ]
+             },
+             "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+             "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+            }
+           },
+           "title": {
+            "runs": [
+             {
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                 }
+                },
+                "browseId": "MPREb_crTwIzZFB2i",
+                "params": "ggMrGilPTEFLNXV5X21iUE1BRVQ5SXItS3B6WkNSU3N2cUljT3l0MGRvWW1WZw%3D%3D"
+               }
+              },
+              "text": "Rubber Soul (2026 Mix)"
+             }
+            ]
+           }
+          }
+         },
+         {
+          "musicTwoRowItemRenderer": {
+           "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+           "navigationEndpoint": {
+            "browseEndpoint": {
+             "browseEndpointContextSupportedConfigs": {
+              "browseEndpointContextMusicConfig": {
+               "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+              }
+             },
+             "browseId": "MPREb_LQfbnamQT1b",
+             "params": "ggMrGilPTEFLNXV5X2tBTkRpZ2NBUU9jcTBQZTVudEIybTR0dUl0T21OTTNROA%3D%3D"
+            }
+           },
+           "subtitle": {
+            "runs": [
+             {
+              "text": "Album"
+             },
+             {
+              "text": " • "
+             },
+             {
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                 }
+                },
+                "browseId": "UCjymketYSQefUpvDHpPB1_w"
+               }
+              },
+              "text": "Freddie Mercury"
+             }
+            ]
+           },
+           "thumbnailOverlay": {
+            "musicItemThumbnailOverlayRenderer": {
+             "content": {
+              "musicPlayButtonRenderer": {
+               "accessibilityPauseData": {},
+               "accessibilityPlayData": {},
+               "activeBackgroundColor": 4278190080,
+               "activeScaleFactor": 1.2,
+               "backgroundColor": 2566914048,
+               "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM",
+               "iconColor": 4294967295,
+               "iconLoadingColor": 1308622847,
+               "loadingIndicatorColor": 14745645,
+               "pauseIcon": {
+                "iconType": "PAUSE"
+               },
+               "playIcon": {
+                "iconType": "PLAY_ARROW"
+               },
+               "playNavigationEndpoint": {
+                "watchPlaylistEndpoint": {
+                 "playlistId": "OLAK5uy_kANDigcAQOcq0Pe5ntB2m4tuItOmNM3Q8"
+                }
+               },
+               "playingIcon": {
+                "iconType": "VOLUME_UP"
+               },
+               "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+              }
+             },
+             "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT",
+             "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"
+            }
+           },
+           "thumbnailRenderer": {
+            "musicThumbnailRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "height": 226,
+                "url": "https://yt3.googleusercontent.com/RMcxlcAqNQ5oCK0gzhmXtjcNRDPerL1_eqZmcQkdKUURmGN1oljhlh0YUdr-0OqgK_pc7HYYNAp4OE4X=w226-h226-l90-rj",
+                "width": 226
+               },
+               {
+                "height": 544,
+                "url": "https://yt3.googleusercontent.com/RMcxlcAqNQ5oCK0gzhmXtjcNRDPerL1_eqZmcQkdKUURmGN1oljhlh0YUdr-0OqgK_pc7HYYNAp4OE4X=w544-h544-l90-rj",
+                "width": 544
+               }
+              ]
+             },
+             "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+             "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+            }
+           },
+           "title": {
+            "runs": [
+             {
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                 }
+                },
+                "browseId": "MPREb_LQfbnamQT1b",
+                "params": "ggMrGilPTEFLNXV5X2tBTkRpZ2NBUU9jcTBQZTVudEIybTR0dUl0T21OTTNROA%3D%3D"
+               }
+              },
+              "text": "Mr Bad Guy (Special Edition)"
+             }
+            ]
+           }
+          }
+         },
+         {
+          "musicTwoRowItemRenderer": {
+           "aspectRatio": "MUSIC_TWO_ROW_ITEM_THUMBNAIL_ASPECT_RATIO_SQUARE",
+           "navigationEndpoint": {
+            "browseEndpoint": {
+             "browseEndpointContextSupportedConfigs": {
+              "browseEndpointContextMusicConfig": {
+               "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+              }
+             },
+             "browseId": "MPREb_CUHbeoILHvg",
+             "params": "ggMrGilPTEFLNXV5X2xGU3ZlUkJMRUV6Y1RSRU4tVC1SRlk2clUxNERvbDJEUQ%3D%3D"
+            }
+           },
+           "subtitle": {
+            "runs": [
+             {
+              "text": "Album"
+             },
+             {
+              "text": " • "
+             },
+             {
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                 }
+                },
+                "browseId": "UCoIOOL7QKuBhQHVKL8y7BEQ"
+               }
+              },
+              "text": "Michael Jackson"
+             }
+            ]
+           },
+           "thumbnailOverlay": {
+            "musicItemThumbnailOverlayRenderer": {
+             "content": {
+              "musicPlayButtonRenderer": {
+               "accessibilityPauseData": {},
+               "accessibilityPlayData": {},
+               "activeBackgroundColor": 4278190080,
+               "activeScaleFactor": 1.2,
+               "backgroundColor": 2566914048,
+               "buttonSize": "MUSIC_PLAY_BUTTON_SIZE_MEDIUM",
+               "iconColor": 4294967295,
+               "iconLoadingColor": 1308622847,
+               "loadingIndicatorColor": 14745645,
+               "pauseIcon": {
+                "iconType": "PAUSE"
+               },
+               "playIcon": {
+                "iconType": "PLAY_ARROW"
+               },
+               "playNavigationEndpoint": {
+                "watchPlaylistEndpoint": {
+                 "playlistId": "OLAK5uy_lFSveRBLEEzcTREN-T-RFY6rU14Dol2DQ"
+                }
+               },
+               "playingIcon": {
+                "iconType": "VOLUME_UP"
+               },
+               "rippleTarget": "MUSIC_PLAY_BUTTON_RIPPLE_TARGET_SELF"
+              }
+             },
+             "contentPosition": "MUSIC_ITEM_THUMBNAIL_OVERLAY_CONTENT_POSITION_BOTTOM_RIGHT",
+             "displayStyle": "MUSIC_ITEM_THUMBNAIL_OVERLAY_DISPLAY_STYLE_HOVER"
+            }
+           },
+           "thumbnailRenderer": {
+            "musicThumbnailRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "height": 226,
+                "url": "https://yt3.googleusercontent.com/HMGA-g-VNrh2bSvgn-yQ_lW4ELDPihcgbfzIVyPnbk7PcjX_J9JAUgcOr2EoARYh0vumIubuJEn-2JdH=w226-h226-l90-rj",
+                "width": 226
+               },
+               {
+                "height": 544,
+                "url": "https://yt3.googleusercontent.com/HMGA-g-VNrh2bSvgn-yQ_lW4ELDPihcgbfzIVyPnbk7PcjX_J9JAUgcOr2EoARYh0vumIubuJEn-2JdH=w544-h544-l90-rj",
+                "width": 544
+               }
+              ]
+             },
+             "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+             "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_ASPECT_FILL"
+            }
+           },
+           "title": {
+            "runs": [
+             {
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_ALBUM"
+                 }
+                },
+                "browseId": "MPREb_CUHbeoILHvg",
+                "params": "ggMrGilPTEFLNXV5X2xGU3ZlUkJMRUV6Y1RSRU4tVC1SRlk2clUxNERvbDJEUQ%3D%3D"
+               }
+              },
+              "text": "Michael: Songs From The Motion Picture"
+             }
+            ]
+           }
+          }
+         }
+        ],
+        "header": {
+         "musicCarouselShelfBasicHeaderRenderer": {
+          "headerStyle": "MUSIC_CAROUSEL_SHELF_BASIC_HEADER_STYLE_DEFAULT",
+          "title": {
+           "runs": [
+            {
+             "text": "Releases for you"
+            }
+           ]
+          }
+         }
+        },
+        "itemSize": "COLLECTION_STYLE_ITEM_SIZE_SMALL"
+       }
+      }
+     ]
+    }
+   },
+   "tabs": [
+    {
+     "tabRenderer": {
+      "content": {
+       "sectionListRenderer": {
+        "contents": [
+         {
+          "musicResponsiveHeaderRenderer": {
+           "description": {
+            "musicDescriptionShelfRenderer": {
+             "description": {
+              "runs": [
+               {
+                "text": "Bohemian Rhapsody: The Original Soundtrack is the soundtrack album to the Queen biographical film of the same name. The soundtrack features many of the band's songs and unreleased recordings, including tracks from their legendary concert at Live Aid in 1985. The soundtrack was released by Hollywood Records and Virgin EMI Records on 19 October 2018, on CD, cassette and digital formats. The soundtrack was later released on 8 February 2019, as a vinyl double album specially cut at Abbey Road Studios. A limited and much sought-after double picture disc edition of the album, as well as a 7\" coloured single featuring the original \"Bohemian Rhapsody\"/\"I'm in Love with My Car\" pairing, was also released on Record Store Day, 13 April 2019. The disc artwork takes its inspiration from the photography of Denis O'Regan. In November 2019, the soundtrack received an American Music Award for Top Soundtrack.\n\nFrom Wikipedia ("
+               },
+               {
+                "navigationEndpoint": {
+                 "urlEndpoint": {
+                  "target": "TARGET_NEW_WINDOW",
+                  "url": "https://en.wikipedia.org/wiki/Bohemian_Rhapsody_(soundtrack)"
+                 }
+                },
+                "text": "https://en.wikipedia.org/wiki/Bohemia..."
+               },
+               {
+                "text": ") under Creative Commons Attribution CC-BY-SA 3.0 ("
+               },
+               {
+                "navigationEndpoint": {
+                 "urlEndpoint": {
+                  "target": "TARGET_NEW_WINDOW",
+                  "url": "https://creativecommons.org/licenses/by-sa/3.0/legalcode"
+                 }
+                },
+                "text": "https://creativecommons.org/licenses/..."
+               },
+               {
+                "text": ")"
+               }
+              ]
+             },
+             "moreButton": {
+              "toggleButtonRenderer": {
+               "defaultIcon": {
+                "iconType": "EXPAND"
+               },
+               "defaultText": {
+                "runs": [
+                 {
+                  "text": "More"
+                 }
+                ]
+               },
+               "isDisabled": false,
+               "isToggled": false,
+               "toggledIcon": {
+                "iconType": "COLLAPSE"
+               },
+               "toggledText": {
+                "runs": [
+                 {
+                  "text": "Less"
+                 }
+                ]
+               }
+              }
+             },
+             "shelfStyle": "MUSIC_SHELF_STYLE_OPEN_DIALOG_ON_CLICK"
+            }
+           },
+           "secondSubtitle": {
+            "runs": [
+             {
+              "text": "22 songs"
+             },
+             {
+              "text": " • "
+             },
+             {
+              "text": "1 hour, 20 minutes"
+             }
+            ]
+           },
+           "straplineTextOne": {
+            "runs": [
+             {
+              "navigationEndpoint": {
+               "browseEndpoint": {
+                "browseEndpointContextSupportedConfigs": {
+                 "browseEndpointContextMusicConfig": {
+                  "pageType": "MUSIC_PAGE_TYPE_ARTIST"
+                 }
+                },
+                "browseId": "UCEPMVbUzImPl4p8k4LkGevA"
+               }
+              },
+              "text": "Queen"
+             }
+            ]
+           },
+           "straplineThumbnail": {
+            "musicThumbnailRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "height": 60,
+                "url": "https://yt3.googleusercontent.com/_Qx50zW4-diO8SuAKhaccaNLyTvObgE-TQv1jYS4M9Kma6llb3s-IHpBBvuZAkPh88lHvXTQGaWS7aE=w60-h60-p-l90-rj",
+                "width": 60
+               },
+               {
+                "height": 120,
+                "url": "https://yt3.googleusercontent.com/_Qx50zW4-diO8SuAKhaccaNLyTvObgE-TQv1jYS4M9Kma6llb3s-IHpBBvuZAkPh88lHvXTQGaWS7aE=w120-h120-p-l90-rj",
+                "width": 120
+               },
+               {
+                "height": 226,
+                "url": "https://yt3.googleusercontent.com/_Qx50zW4-diO8SuAKhaccaNLyTvObgE-TQv1jYS4M9Kma6llb3s-IHpBBvuZAkPh88lHvXTQGaWS7aE=w226-h226-p-l90-rj",
+                "width": 226
+               },
+               {
+                "height": 544,
+                "url": "https://yt3.googleusercontent.com/_Qx50zW4-diO8SuAKhaccaNLyTvObgE-TQv1jYS4M9Kma6llb3s-IHpBBvuZAkPh88lHvXTQGaWS7aE=w544-h544-p-l90-rj",
+                "width": 544
+               }
+              ]
+             },
+             "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+             "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_UNSPECIFIED"
+            }
+           },
+           "subtitle": {
+            "runs": [
+             {
+              "text": "Album"
+             },
+             {
+              "text": " • "
+             },
+             {
+              "text": "2018"
+             }
+            ]
+           },
+           "thumbnail": {
+            "musicThumbnailRenderer": {
+             "thumbnail": {
+              "thumbnails": [
+               {
+                "height": 60,
+                "url": "https://yt3.googleusercontent.com/O5s5RRKQlzPOI3IFSW-BuFMx4VxXk-GrZEuIZGlzrzkd2DTQ5FwVUHZ7pSkvyupQLHy3QLeFKYztBfeUPg=w60-h60-l90-rj",
+                "width": 60
+               },
+               {
+                "height": 120,
+                "url": "https://yt3.googleusercontent.com/O5s5RRKQlzPOI3IFSW-BuFMx4VxXk-GrZEuIZGlzrzkd2DTQ5FwVUHZ7pSkvyupQLHy3QLeFKYztBfeUPg=w120-h120-l90-rj",
+                "width": 120
+               },
+               {
+                "height": 226,
+                "url": "https://yt3.googleusercontent.com/O5s5RRKQlzPOI3IFSW-BuFMx4VxXk-GrZEuIZGlzrzkd2DTQ5FwVUHZ7pSkvyupQLHy3QLeFKYztBfeUPg=w226-h226-l90-rj",
+                "width": 226
+               },
+               {
+                "height": 544,
+                "url": "https://yt3.googleusercontent.com/O5s5RRKQlzPOI3IFSW-BuFMx4VxXk-GrZEuIZGlzrzkd2DTQ5FwVUHZ7pSkvyupQLHy3QLeFKYztBfeUPg=w544-h544-l90-rj",
+                "width": 544
+               }
+              ]
+             },
+             "thumbnailCrop": "MUSIC_THUMBNAIL_CROP_UNSPECIFIED",
+             "thumbnailScale": "MUSIC_THUMBNAIL_SCALE_UNSPECIFIED"
+            }
+           },
+           "title": {
+            "runs": [
+             {
+              "text": "Bohemian Rhapsody (The Original Soundtrack)"
+             }
+            ]
+           }
+          }
+         }
+        ]
+       }
+      }
+     }
+    }
+   ]
+  }
+ }
+}
