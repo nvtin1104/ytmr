@@ -138,11 +138,27 @@
     c.fader.gain.setTargetAtTime(value, now, ms / 4000);
   }
 
+  // The page can join tracks without a gap in one long stream. The media element
+  // then counts from the first of them, but the player knows the track's own time.
+  function times() {
+    const v = video();
+    const p = player();
+    let position = v?.currentTime ?? 0;
+    let duration = v?.duration ?? 0;
+    if (!adShowing() && p?.getDuration?.() > 0) {
+      position = p.getCurrentTime();
+      duration = p.getDuration();
+    }
+    return { position, duration: Number.isFinite(duration) ? duration : 0 };
+  }
+
   let fadingOut = false;
 
   function fadeNearEnd(v) {
-    if (!style.fade || adShowing() || !Number.isFinite(v.duration)) return;
-    const left = ((v.duration - v.currentTime) / v.playbackRate) * 1000;
+    if (!style.fade || adShowing()) return;
+    const { position, duration } = times();
+    if (!duration) return;
+    const left = ((duration - position) / v.playbackRate) * 1000;
     if (!fadingOut && left < style.fade) {
       fadingOut = true;
       fadeTo(0, left);
@@ -223,8 +239,7 @@
       ready: true,
       track: current,
       playlistId: new URLSearchParams(location.search).get('list'),
-      position: v?.currentTime ?? 0,
-      duration: Number.isFinite(v?.duration) ? v.duration : 0,
+      ...times(),
       // readyState < 3 means it is still buffering, whatever `paused` says.
       playing: !!v && !v.paused && !v.ended && v.readyState >= 3,
       ad: adShowing(),
@@ -249,6 +264,7 @@
     if (signature !== lastQueue) {
       lastQueue = signature;
       send('queue', { queue: queue() });
+      tidySoon();
     }
     const s = pageState();
     const id = track()?.videoId;
@@ -408,7 +424,7 @@
   let lastTick = 0;
   let tidyTimer = 0;
 
-  // The page rebuilds its queue for every track and drops the old one when it
+  // The page rebuilds its list of the queue for every track and drops the old one when it
   // next draws. A hidden page never draws and would grow by megabytes per track,
   // so have the host make it count as visible for a moment.
   function tidySoon() {
@@ -421,7 +437,7 @@
       const v = video();
       // Media that is still loading needs a visible page; `playing` hides it then.
       if (!v || v.paused || v.readyState >= 3) send('tidied');
-    }, 5000);
+    }, 8000); // After the page's own timers, which hold on to the old list for 5 s.
   }
 
   const onMedia = {
@@ -430,7 +446,6 @@
       player()?.setPlaybackQualityRange?.('tiny', 'tiny');
       applySound();
       applyRadio();
-      tidySoon();
     },
     ratechange: applySpeed,
     play: () => { clearTimeout(suspendTimer); chain?.context.resume(); },
