@@ -160,3 +160,31 @@ pub struct Lyrics {
     pub text: String,
     pub source: String,
 }
+
+/// Google's image server scales on request: `...=w60-h60-l90-rj`.
+pub fn sized_picture(url: &str, size: u32) -> String {
+    match url.rsplit_once('=') {
+        Some((base, options))
+            if url.contains("googleusercontent.com")
+                && (options.starts_with('w') || options.starts_with('s')) =>
+        {
+            format!("{base}=w{size}-h{size}-l90-rj")
+        }
+        _ => url.to_owned(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn asks_google_for_the_right_size() {
+        assert_eq!(
+            sized_picture("https://lh3.googleusercontent.com/abc=w60-h60-l90-rj", 226),
+            "https://lh3.googleusercontent.com/abc=w226-h226-l90-rj"
+        );
+        let video = "https://i.ytimg.com/vi/x/hqdefault.jpg?a=w1";
+        assert_eq!(sized_picture(video, 226), video);
+    }
+}

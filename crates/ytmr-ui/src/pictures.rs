@@ -10,6 +10,7 @@ use std::{
 
 use image::{RgbImage, imageops::FilterType};
 use slint::{Image, Rgb8Pixel, SharedPixelBuffer};
+use ytmr_core::model;
 
 type Key = (String, u32);
 type Pixels = SharedPixelBuffer<Rgb8Pixel>;
@@ -136,7 +137,7 @@ impl Pictures {
 }
 
 fn load(agent: &ureq::Agent, url: &str, size: u32) -> Option<Pixels> {
-    let mut response = agent.get(sized_url(url, size)).call().ok()?;
+    let mut response = agent.get(model::sized_picture(url, size)).call().ok()?;
     let bytes = response
         .body_mut()
         .with_config()
@@ -150,19 +151,6 @@ fn load(agent: &ureq::Agent, url: &str, size: u32) -> Option<Pixels> {
         picture.width(),
         picture.height(),
     ))
-}
-
-/// Google's image server scales on request: `...=w60-h60-l90-rj`.
-fn sized_url(url: &str, size: u32) -> String {
-    match url.rsplit_once('=') {
-        Some((base, options))
-            if url.contains("googleusercontent.com")
-                && (options.starts_with('w') || options.starts_with('s')) =>
-        {
-            format!("{base}=w{size}-h{size}-l90-rj")
-        }
-        _ => url.to_owned(),
-    }
 }
 
 /// Center crop, scaled to `size` on each side.
@@ -179,16 +167,6 @@ fn square(picture: &RgbImage, size: u32) -> RgbImage {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn asks_google_for_the_right_size() {
-        assert_eq!(
-            sized_url("https://lh3.googleusercontent.com/abc=w60-h60-l90-rj", 226),
-            "https://lh3.googleusercontent.com/abc=w226-h226-l90-rj"
-        );
-        let video = "https://i.ytimg.com/vi/x/hqdefault.jpg?a=w1";
-        assert_eq!(sized_url(video, 226), video);
-    }
 
     #[test]
     fn crops_to_a_square() {

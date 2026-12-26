@@ -1,0 +1,80 @@
+{
+  "type": "AdaptiveCard",
+  "$schema": "http://adaptivecards.io/schemas/adaptive-card.json",
+  "version": "1.5",
+  "body": [
+    {
+      "type": "Image",
+      "$when": "${hasTrack && $host.widgetSize == \"large\"}",
+      "url": "${cover}",
+      "altText": "Bìa của ${title}",
+      "horizontalAlignment": "Center",
+      "width": "180px",
+      "selectAction": { "type": "Action.Execute", "verb": "open", "title": "Mở ytmr" }
+    },
+    {
+      "type": "ColumnSet",
+      "columns": [
+        {
+          "type": "Column",
+          "$when": "${hasTrack && $host.widgetSize == \"small\"}",
+          "width": "auto",
+          "items": [
+            {
+              "type": "Image",
+              "url": "${cover}",
+              "altText": "Bìa của ${title}",
+              "width": "44px",
+              "selectAction": { "type": "Action.Execute", "verb": "open", "title": "Mở ytmr" }
+            }
+          ]
+        },
+        {
+          "type": "Column",
+          "$when": "${hasTrack && $host.widgetSize == \"medium\"}",
+          "width": "auto",
+          "items": [
+            {
+              "type": "Image",
+              "url": "${cover}",
+              "altText": "Bìa của ${title}",
+              "width": "110px",
+              "selectAction": { "type": "Action.Execute", "verb": "open", "title": "Mở ytmr" }
+            }
+          ]
+        },
+        {
+          "type": "Column",
+          "width": "stretch",
+          "verticalContentAlignment": "Center",
+          "items": [
+            {
+              "type": "TextBlock",
+              "text": "${title}",
+              "weight": "Bolder",
+              "wrap": true,
+              "maxLines": "${if($host.widgetSize == \"small\", 1, 2)}"
+            },
+            {
+              "type": "TextBlock",
+              "$when": "${artist != \"\"}",
+              "text": "${artist}",
+              "isSubtle": true,
+              "size": "Small",
+              "spacing": "None",
+              "wrap": true,
+              "maxLines": 1
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "actions": [
+    { "type": "Action.Execute", "$when": "${hasTrack}", "verb": "previous", "title": "⏮\uFE0E", "tooltip": "Bài trước" },
+    { "type": "Action.Execute", "$when": "${hasTrack && playing}", "verb": "toggle", "title": "⏸\uFE0E", "tooltip": "Tạm dừng" },
+    { "type": "Action.Execute", "$when": "${hasTrack && !playing}", "verb": "toggle", "title": "▶\uFE0E", "tooltip": "Phát" },
+    { "type": "Action.Execute", "$when": "${hasTrack}", "verb": "next", "title": "⏭\uFE0E", "tooltip": "Bài tiếp" },
+    { "type": "Action.Execute", "$when": "${!hasTrack}", "verb": "open", "title": "Mở ytmr" }
+  ]
+}

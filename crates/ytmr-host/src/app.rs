@@ -24,11 +24,19 @@ use ytmr_core::{
 };
 
 use crate::{
-    Inbox, Input, Result, media::MediaPanel, server::ClientId, tray::Tray, webview::WebView,
+    Inbox, Input, Result,
+    board::{self, Board},
+    media::MediaPanel,
+    server::ClientId,
+    tray::Tray,
+    webview::WebView,
 };
 
 /// How long playback may be paused before the page is closed to free memory.
 const IDLE: Duration = Duration::from_secs(10 * 60);
+/// How long a host that was only started to fill the Widgets board stays after
+/// the board closed.
+const BOARD_LINGER: Duration = Duration::from_secs(60);
 const REPLY_TIMEOUT: Duration = Duration::from_secs(30);
 /// Give up restarting a page that crashes this often within a minute.
 const MAX_CRASHES: usize = 3;
@@ -69,6 +77,9 @@ pub struct App {
     inbox: Inbox,
     tray: Tray,
     media: Option<MediaPanel>,
+    board: Option<Board>,
+    /// Set while nothing but the board has asked for this host.
+    only_for_board: Option<Instant>,
 
     view: Option<WebView>,
     view_number: u64,
@@ -94,7 +105,9 @@ pub struct App {
 }
 
 impl App {
-    pub fn new(window: HWND, inbox: Inbox) -> Result<Self> {
+    /// `for_board`: Windows only needs something to show on the Widgets board, so
+    /// the page stays closed until a button is pressed.
+    pub fn new(window: HWND, inbox: Inbox, for_board: bool) -> Result<Self> {
         let settings: Settings = settings_file()
             .and_then(|path| fs::read_to_string(path).ok())
             .and_then(|text| toml::from_str(&text).ok())
@@ -115,6 +128,8 @@ impl App {
             tray: Tray::new(inbox.clone())?,
             // Playback works without the panel, so do not fail over it.
             media: MediaPanel::new(window, inbox.clone()).ok(),
+            board: board::packaged().then(|| Board::start(inbox.clone())),
+            only_for_board: for_board.then(Instant::now),
             inbox,
             view: None,
             view_number: 0,
@@ -137,8 +152,17 @@ impl App {
         };
         // A browser left over from a killed host can block this for a moment;
         // the tick tries again.
-        app.retry_wake = app.wake().is_err();
+        if !for_board {
+            app.retry_wake = app.wake().is_err();
+        }
         Ok(app)
+    }
+
+    pub fn close(mut self) {
+        let state = self.snapshot();
+        if let Some(board) = self.board.take() {
+            board.stop(&state);
+        }
     }
 
     pub fn handle(&mut self, input: Input) {
@@ -147,6 +171,7 @@ impl App {
             Input::PageCrashed(number) if number == self.view_number => self.on_crash(),
             Input::Page(..) | Input::PageCrashed(_) => {}
             Input::Connected(id, tx) => {
+                self.only_for_board = None;
                 self.clients.insert(
                     id,
                     Client {
@@ -161,6 +186,7 @@ impl App {
             }
             Input::Request(client, request) => self.on_request(client, request),
             Input::Local(command) => {
+                self.only_for_board = None;
                 // Nobody is waiting for this answer.
                 let _ = self.run(0, 0, command);
             }
@@ -612,10 +638,20 @@ impl App {
         if let Some(media) = &mut self.media {
             let _ = media.update(&state);
         }
+        if let Some(board) = &mut self.board {
+            board.update(&state);
+        }
         self.broadcast(Message::State(state));
     }
 
     fn on_tick(&mut self) {
+        if let Some(since) = &mut self.only_for_board {
+            if self.board.as_ref().is_some_and(Board::watched) {
+                *since = Instant::now();
+            } else if since.elapsed() >= BOARD_LINGER {
+                unsafe { PostQuitMessage(0) };
+            }
+        }
         if self.retry_wake {
             self.retry_wake = self.wake().is_err();
         }

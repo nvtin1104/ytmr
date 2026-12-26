@@ -4,6 +4,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
+mod board;
 mod media;
 mod server;
 mod tray;
@@ -101,7 +102,10 @@ fn pump() {
 fn main() -> Result<()> {
     unsafe {
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)?;
-        SetCurrentProcessExplicitAppUserModelID(w!("ytmr"))?;
+        // An installed package brings its own.
+        if !board::packaged() {
+            SetCurrentProcessExplicitAppUserModelID(w!("ytmr"))?;
+        }
         CoInitializeEx(None, COINIT_APARTMENTTHREADED).ok()?;
     }
 
@@ -124,7 +128,11 @@ fn main() -> Result<()> {
         }
     });
 
-    let app = App::new(window, inbox)?;
+    let app = App::new(
+        window,
+        inbox,
+        std::env::args().any(|a| a == board::ARGUMENT),
+    )?;
     PUMP.set(Some(Pump { app, rx }));
     pump();
 
@@ -135,7 +143,9 @@ fn main() -> Result<()> {
             DispatchMessageW(&msg);
         }
     }
-    drop(PUMP.take());
+    if let Some(pump) = PUMP.take() {
+        pump.app.close();
+    }
     // Let the pipe thread deliver the goodbye.
     std::thread::sleep(Duration::from_millis(100));
     Ok(())
