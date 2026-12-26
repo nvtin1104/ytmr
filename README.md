@@ -182,6 +182,7 @@ ytmr là phần mềm tự do, phát hành theo [GNU GPL phiên bản 3](LICENSE
 sửa, phải giữ giấy phép này và cung cấp mã nguồn tương ứng.
 
 Giao diện dùng [Slint](https://slint.dev) theo GPLv3. Các thư viện khác giữ giấy
-phép riêng của chúng.
+phép riêng của chúng; `packaging\notices.ps1` gom các thông báo đó vào gói MSIX
+(`THIRD-PARTY.txt` và `RUST-LIBRARY.html`).
 
 ytmr không liên kết với Google hay YouTube.
