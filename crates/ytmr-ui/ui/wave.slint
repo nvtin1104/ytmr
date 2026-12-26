@@ -3,14 +3,20 @@
 import { Theme } from "theme.slint";
 import { App, Look, Waves } from "model.slint";
 
-export component Wave inherits Image {
+export component Wave inherits Rectangle {
     // Only covers have room for a ring.
     in property <bool> ring;
-    width: 100%;
-    height: 100%;
-    source: Waves.draw(
-        root.ring ? 4 : Look.wave-style == 4 ? 0 : Look.wave-style,
-        round(root.width / 1phx), round(root.height / 1phx), Waves.frame);
+    private property <int> kind: root.ring ? 4 : Look.wave-style == 4 ? 0 : Look.wave-style;
+    Image {
+        // No larger than needed, as all of it is drawn again for every frame.
+        // Mirrored bars and the line swing around the middle, others stand on
+        // the ground.
+        height: root.ring ? parent.height : round(parent.height * Look.wave-height / 100 / 1phx) * 1phx;
+        width: parent.width;
+        y: root.kind == 0 || root.kind == 1 ? parent.height - self.height
+            : round((parent.height - self.height) / 2 / 1phx) * 1phx;
+        source: Waves.draw(root.kind, round(self.width / 1phx), round(self.height / 1phx), Waves.frame);
+    }
 }
 
 export component Backdrop inherits Rectangle {

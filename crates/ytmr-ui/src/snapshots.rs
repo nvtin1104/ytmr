@@ -280,3 +280,63 @@ fn take_all() {
         }
     }
 }
+
+/// How long a frame of each kind takes. Only means something with `--release`.
+#[test]
+#[ignore = "only prints numbers"]
+fn time_waves() {
+    slint::platform::set_platform(Box::new(Paper)).unwrap();
+    pictures::start(64 * 1024 * 1024, 0, || {});
+    wave::start(Duration::from_millis(33), || {});
+    let window = MainWindow::new().unwrap();
+    let adapter = LAST.take().unwrap();
+    let app = App::get(&window);
+    app.on_picture(|url, size, _| pictures::get(&url, size.max(1) as u32));
+    looks::bind_drawings(&Look::get(&window), &Waves::get(&window));
+    window.show().unwrap();
+    let mut player = Player::default();
+    player.update(&app, state());
+    app.set_section(Section::Player);
+    let (width, height) = (1680, 1035);
+    adapter.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: 1.5 });
+    adapter.set_size(PhysicalSize::new(width, height));
+    let mut pixels = SharedPixelBuffer::<Rgb8Pixel>::new(width, height);
+    for theme in Theme::bundled().iter().filter(|t| t.wave.player) {
+        looks::show_on(&Look::get(&window), theme);
+        dress(theme, &Colors::get(&window), &player);
+        for reused in [
+            RepaintBufferType::NewBuffer,
+            RepaintBufferType::ReusedBuffer,
+        ] {
+            let (mut total, mut area) = (0, 0);
+            for i in 0..60 {
+                wave::set_sound(sound().map(|b| b * (0.9 + (i % 7) as f32 * 0.01)), i as f32);
+                let waves = Waves::get(&window);
+                waves.set_frame(waves.get_frame() + 1);
+                let start = std::time::Instant::now();
+                adapter.draw_if_needed(|renderer| {
+                    renderer.set_repaint_buffer_type(reused);
+                    let part = renderer.render(pixels.make_mut_slice(), width as usize);
+                    let size = part.bounding_box_size();
+                    area = size.width * size.height;
+                });
+                for wanted in pictures::wanted() {
+                    pictures::pretend(COVER, wanted, &cover());
+                }
+                if i >= 10 {
+                    total += start.elapsed().as_micros();
+                }
+            }
+            println!(
+                "{} {reused:?}: {} us, {area} pixels",
+                theme.name,
+                total / 50
+            );
+        }
+        let start = std::time::Instant::now();
+        for _ in 0..50 {
+            wave::draw(0, 1380, 372);
+        }
+        println!("  flow alone {} us", start.elapsed().as_micros() / 50);
+    }
+}

@@ -156,7 +156,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     });
 
     let weak = window.as_weak();
-    wave::start(Duration::from_millis(33), move || {
+    wave::start(Duration::from_millis(40), move || {
         if let Some(window) = weak.upgrade() {
             let waves = Waves::get(&window);
             waves.set_frame(waves.get_frame().wrapping_add(1));

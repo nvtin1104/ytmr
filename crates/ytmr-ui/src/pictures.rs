@@ -125,9 +125,7 @@ fn arrived(key: Key, pixels: Option<Pixels>) {
     let announce = PICTURES.with_borrow_mut(|pictures| {
         let Some(p) = pictures else { return false };
         if key.blur.is_some() && pixels.is_some() {
-            // These are large, and only one is ever on screen.
-            p.entries
-                .retain(|k, e| k.blur.is_none() || *k == key || e.bytes == 0);
+            p.drop_backgrounds(&key);
         }
         if let (Some(entry), Some(pixels)) = (p.entries.get_mut(&key), pixels) {
             entry.bytes = pixels.as_bytes().len();
@@ -153,6 +151,16 @@ fn arrived(key: Key, pixels: Option<Pixels>) {
 }
 
 impl Pictures {
+    /// Backgrounds are large. Two can be on screen, behind the window and in the
+    /// preview of a theme, so makes room for `new` next to the latest other one.
+    fn drop_backgrounds(&mut self, new: &Key) {
+        let is_other = |k: &Key, e: &Entry| k.blur.is_some() && k != new && e.bytes > 0;
+        let others = self.entries.iter().filter(|(k, e)| is_other(k, e));
+        let latest = others.map(|(_, e)| e.used).max();
+        self.entries
+            .retain(|k, e| !is_other(k, e) || Some(e.used) == latest);
+    }
+
     /// Has it fetched when it was not asked for before.
     fn find(&mut self, key: Key) -> Option<Image> {
         self.clock += 1;
@@ -172,13 +180,16 @@ impl Pictures {
         None
     }
 
+    /// Leaves out backgrounds: on a huge screen one alone could be too much, and
+    /// would be made again and again.
     fn trim(&mut self) {
-        let mut total: usize = self.entries.values().map(|e| e.bytes).sum();
+        let covers = self.entries.iter().filter(|(k, _)| k.blur.is_none());
+        let mut total: usize = covers.map(|(_, e)| e.bytes).sum();
         while total > self.budget {
             let oldest = self
                 .entries
                 .iter()
-                .filter(|(_, e)| e.bytes > 0)
+                .filter(|(k, e)| k.blur.is_none() && e.bytes > 0)
                 .min_by_key(|(_, e)| e.used)
                 .map(|(key, _)| key.clone());
             let Some(entry) = oldest.and_then(|key| self.entries.remove(&key)) else {
@@ -337,5 +348,36 @@ mod tests {
                 assert_eq!(back.dimensions(), (200, 90));
             }
         }
+    }
+
+    #[test]
+    fn keeps_the_backgrounds_of_the_window_and_the_preview() {
+        // No room at all, which must not matter for backgrounds.
+        start(0, 0, || {});
+        let show = |size: u32| {
+            background("a", size, size, 50);
+            let key = Key {
+                source: "a".into(),
+                width: size,
+                height: size,
+                blur: Some(50),
+            };
+            arrived(key, Some(Pixels::new(size, size)));
+            background("a", size, size, 50);
+        };
+        let sizes = || {
+            PICTURES.with_borrow(|p| {
+                let entries = &p.as_ref().unwrap().entries;
+                let mut sizes: Vec<u32> = entries.keys().map(|k| k.width).collect();
+                sizes.sort();
+                sizes
+            })
+        };
+        show(10);
+        show(20);
+        assert_eq!(sizes(), [10, 20]);
+        // The window got another size.
+        show(30);
+        assert_eq!(sizes(), [20, 30]);
     }
 }

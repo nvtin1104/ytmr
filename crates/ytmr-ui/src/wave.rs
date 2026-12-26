@@ -40,6 +40,7 @@ struct State {
     interval: Duration,
     last: Instant,
     ring: Ring,
+    spares: Spares,
     /// Asks for all waves to be drawn again.
     redraw: Box<dyn Fn()>,
 }
@@ -70,6 +71,7 @@ pub fn start(interval: Duration, redraw: impl Fn() + 'static) {
         interval,
         last: Instant::now(),
         ring: Ring::default(),
+        spares: Spares::default(),
         redraw: Box::new(redraw),
     }));
 }
@@ -104,7 +106,8 @@ pub fn update(playing: bool, shown: bool) {
     });
 }
 
-/// One frame of the given kind in the size it is shown.
+/// One frame of the given kind in the size it is shown. All but the ring fill
+/// their picture, which is made as high as the theme wants them.
 pub fn draw(style: i32, width: i32, height: i32) -> Image {
     let (width, height) = (width.clamp(0, 5000) as u32, height.clamp(0, 3000) as u32);
     if width == 0 || height == 0 {
@@ -120,6 +123,7 @@ impl State {
     /// Starts or stops what the current situation needs.
     fn run(&mut self) {
         if !self.shown {
+            self.spares.0.clear();
             self.listener = None;
             self.timer.stop();
             return;
@@ -161,19 +165,56 @@ impl State {
         let gain = self.look.sensitivity as f32 / 100.0;
         let bands = self.spectrum.bands.map(|b| (b * gain).min(1.0));
         let opacity = self.look.opacity as f32 / 100.0;
-        let tall = self.look.height as f32 / 100.0;
         if style == RING {
-            return self.ring.draw(width, &bands, self.colors, opacity, tall);
+            let kind = (style, width, width);
+            let mut pixels = self.spares.take(kind);
+            let tall = self.look.height as f32 / 100.0;
+            self.ring
+                .draw(&mut pixels, &bands, self.colors, opacity, tall);
+            return self.spares.show(kind, pixels);
         }
-        let mut canvas = Canvas::new(width, height, self.colors);
+        let kind = (style, width, height);
+        let mut canvas = Canvas {
+            pixels: self.spares.take(kind),
+            colors: self.colors,
+        };
         match style {
-            BARS => bars(&mut canvas, &bands, opacity, tall, false),
-            MIRROR => bars(&mut canvas, &bands, opacity, tall, true),
-            LINE => line(&mut canvas, &bands, self.phase, opacity, tall),
-            FLOW => flow(&mut canvas, &bands, self.phase, opacity, tall),
+            BARS => bars(&mut canvas, &bands, opacity, false),
+            MIRROR => bars(&mut canvas, &bands, opacity, true),
+            LINE => line(&mut canvas, &bands, self.phase, opacity),
+            FLOW => flow(&mut canvas, &bands, self.phase, opacity),
             _ => {}
         }
-        canvas.image()
+        self.spares.show(kind, canvas.pixels)
+    }
+}
+
+/// Style, width and height.
+type Kind = (i32, u32, u32);
+type Pixels = SharedPixelBuffer<Rgba8Pixel>;
+
+/// The last pictures. The window shows the latest of a kind, so the one before
+/// can be painted over, which saves getting and clearing memory for every frame.
+#[derive(Default)]
+struct Spares(Vec<(Kind, Pixels)>);
+
+impl Spares {
+    /// Empty, or an older picture of the same kind.
+    fn take(&mut self, kind: Kind) -> Pixels {
+        let mut same = (0..self.0.len()).filter(|i| self.0[*i].0 == kind);
+        match (same.next(), same.next()) {
+            (Some(oldest), Some(_)) => self.0.remove(oldest).1,
+            _ => Pixels::new(kind.1, kind.2),
+        }
+    }
+
+    fn show(&mut self, kind: Kind, pixels: Pixels) -> Image {
+        // Two kinds are visible at most: one on the page and one in the bar.
+        if self.0.len() >= 4 {
+            self.0.remove(0);
+        }
+        self.0.push((kind, pixels.clone()));
+        Image::from_rgba8_premultiplied(pixels)
     }
 }
 
@@ -225,14 +266,14 @@ fn pixel(color: [f32; 3], alpha: f32) -> Rgba8Pixel {
         r: part(color[0]),
         g: part(color[1]),
         b: part(color[2]),
-        a: (alpha * 255.0 + 0.5) as u8,
+        a: part(255.0),
     }
 }
 
 /// Everything here is made of upright strips, one pixel wide, whose ends are
 /// smooth. Colors run from left to right.
 struct Canvas {
-    pixels: SharedPixelBuffer<Rgba8Pixel>,
+    pixels: Pixels,
     colors: [Color; 2],
 }
 
@@ -244,52 +285,61 @@ struct Strip {
 }
 
 impl Canvas {
-    fn new(width: u32, height: u32, colors: [Color; 2]) -> Self {
-        Self {
-            pixels: SharedPixelBuffer::new(width, height),
-            colors,
-        }
-    }
-
     fn size(&self) -> (f32, f32) {
         (self.pixels.width() as f32, self.pixels.height() as f32)
     }
 
     /// `strips` get the middle of a column in pixels and lie over each other.
+    /// This runs many times a second for much of the window. Most pixels look
+    /// like the one above them, so lines are copied, and only pixels where a
+    /// strip begins or ends are worked out.
     fn fill<const N: usize>(&mut self, strips: impl Fn(f32) -> [Strip; N]) {
         let (width, height) = (self.pixels.width() as usize, self.pixels.height() as usize);
-        let colors = self.colors;
-        let mut column = vec![0.0f32; height];
-        let pixels = self.pixels.make_mut_slice();
-        for x in 0..width {
-            column.fill(0.0);
-            let (mut first, mut last) = (height, 0);
-            for strip in strips(x as f32 + 0.5) {
-                let from = strip.from.clamp(0.0, height as f32);
-                let to = strip.to.clamp(from, height as f32);
-                let (start, end) = (from as usize, (to.ceil() as usize).min(height));
-                for (y, covered) in column.iter_mut().enumerate().take(end).skip(start) {
-                    let y = y as f32;
-                    let part = (to.min(y + 1.0) - from.max(y)).max(0.0) * strip.alpha;
-                    *covered += part * (1.0 - *covered);
+        let bottom = height as f32;
+        let columns: Vec<([Strip; N], [f32; 3])> = (0..width)
+            .map(|x| {
+                let strips = strips(x as f32 + 0.5).map(|s| {
+                    let from = s.from.clamp(0.0, bottom);
+                    let to = s.to.clamp(from, bottom);
+                    Strip { from, to, ..s }
+                });
+                let share = x as f32 / width.max(2) as f32;
+                (strips, mix(self.colors[0], self.colors[1], share))
+            })
+            .collect();
+        // Which columns change in which line.
+        let mut changes = vec![Vec::new(); height];
+        for (x, (strips, _)) in columns.iter().enumerate() {
+            for edge in strips.iter().flat_map(|s| [s.from, s.to]) {
+                let line = edge as usize;
+                for changed in changes.iter_mut().skip(line).take(2) {
+                    changed.push(x as u32);
                 }
-                (first, last) = (first.min(start), last.max(end));
-            }
-            let share = x as f32 / width.max(2) as f32;
-            let color = mix(colors[0], colors[1], share);
-            for y in first..last {
-                pixels[y * width + x] = pixel(color, column[y]);
             }
         }
-    }
-
-    fn image(self) -> Image {
-        Image::from_rgba8_premultiplied(self.pixels)
+        let pixels = self.pixels.make_mut_slice();
+        for (y, changed) in changes.iter().enumerate() {
+            let start = y * width;
+            if y == 0 {
+                pixels[..width].fill(Rgba8Pixel::default());
+            } else {
+                pixels.copy_within(start - width..start, start);
+            }
+            let (top, bottom) = (y as f32, y as f32 + 1.0);
+            for x in changed.iter().map(|x| *x as usize) {
+                let (strips, color) = &columns[x];
+                let covered = strips.iter().fold(0.0, |covered, s| {
+                    let part = (s.to.min(bottom) - s.from.max(top)).max(0.0) * s.alpha;
+                    covered + part * (1.0 - covered)
+                });
+                pixels[start + x] = pixel(*color, covered);
+            }
+        }
     }
 }
 
 /// Three hills that drift past each other: low, middle and high tones.
-fn flow(canvas: &mut Canvas, bands: &Bands, phase: f32, opacity: f32, tall: f32) {
+fn flow(canvas: &mut Canvas, bands: &Bands, phase: f32, opacity: f32) {
     let (width, height) = canvas.size();
     // Part of the bands, humps over the width, speed, strength.
     let layers = [
@@ -308,7 +358,7 @@ fn flow(canvas: &mut Canvas, bands: &Bands, phase: f32, opacity: f32, tall: f32)
             let place = 0.5 + 0.5 * (TAU * (x * 0.5 + phase * speed * 0.03) + i as f32).sin();
             let level = 0.3 * beat + 0.7 * around(bands, place);
             let low = 1.0 - 0.18 * i as f32;
-            let top = height * tall * (0.05 + level * (0.35 + 0.65 * hump)) * low;
+            let top = height * (0.05 + 0.95 * level * (0.35 + 0.65 * hump)) * low;
             Strip {
                 from: height - top,
                 to: height,
@@ -320,7 +370,7 @@ fn flow(canvas: &mut Canvas, bands: &Bands, phase: f32, opacity: f32, tall: f32)
 
 /// Bars with round ends, on the ground or around the middle. Fainter than the
 /// thinner kinds, as there is text in front of them.
-fn bars(canvas: &mut Canvas, bands: &Bands, opacity: f32, tall: f32, mirror: bool) {
+fn bars(canvas: &mut Canvas, bands: &Bands, opacity: f32, mirror: bool) {
     let (width, height) = canvas.size();
     let count = (width / 13.0).round().clamp(8.0, 96.0);
     let step = width / count;
@@ -335,7 +385,7 @@ fn bars(canvas: &mut Canvas, bands: &Bands, opacity: f32, tall: f32, mirror: boo
         } else {
             between(bands, place)
         };
-        let long = (level * tall * height).max(half * 2.0);
+        let long = (level * height).max(half * 2.0);
         let round = half - (half * half - aside * aside).max(0.0).sqrt();
         let (from, to) = if mirror {
             let middle = height / 2.0;
@@ -352,7 +402,7 @@ fn bars(canvas: &mut Canvas, bands: &Bands, opacity: f32, tall: f32, mirror: boo
 }
 
 /// A string that swings, with a fainter one behind it.
-fn line(canvas: &mut Canvas, bands: &Bands, phase: f32, opacity: f32, tall: f32) {
+fn line(canvas: &mut Canvas, bands: &Bands, phase: f32, opacity: f32) {
     let (width, height) = canvas.size();
     let part = |range: std::ops::Range<usize>| {
         let n = range.len() as f32;
@@ -365,9 +415,9 @@ fn line(canvas: &mut Canvas, bands: &Bands, phase: f32, opacity: f32, tall: f32)
         let swing = 0.55 * low * (TAU * (x * 1.6 + phase * 0.8) + i).sin()
             + 0.40 * middle * (TAU * (x * 4.3 - phase * 1.3) + i * 2.0).sin()
             + 0.30 * high * (TAU * (x * 11.0 + phase * 2.1) + i * 3.0).sin();
-        height * (0.5 + 0.5 * tall * ends * swing.clamp(-1.0, 1.0))
+        height * (0.5 + 0.46 * ends * swing.clamp(-1.0, 1.0))
     };
-    let thick = (height / 90.0).clamp(1.6, 4.0);
+    let thick = (height / 54.0).clamp(1.6, 4.0);
     canvas.fill(|x| {
         std::array::from_fn::<_, 2, _>(|i| {
             let y = curve(x, i);
@@ -388,7 +438,10 @@ pub fn squiggle(width: i32, height: i32, thick: f32, color: Color) -> Image {
     if width == 0 || height == 0 {
         return Image::default();
     }
-    let mut canvas = Canvas::new(width, height, [color; 2]);
+    let mut canvas = Canvas {
+        pixels: Pixels::new(width, height),
+        colors: [color; 2],
+    };
     let (_, high) = canvas.size();
     let (swing, turn) = (high * 0.16, TAU / (high * 1.1));
     canvas.fill(|x| {
@@ -401,7 +454,7 @@ pub fn squiggle(width: i32, height: i32, thick: f32, color: Color) -> Image {
             alpha: 1.0,
         }]
     });
-    canvas.image()
+    Image::from_rgba8_premultiplied(canvas.pixels)
 }
 
 /// Bars that stand around a circle. Where each pixel lies is worked out once
@@ -453,14 +506,16 @@ impl Ring {
         }
     }
 
+    /// `pixels` are empty or an older ring of the same size.
     fn draw(
         &mut self,
-        size: u32,
+        pixels: &mut Pixels,
         bands: &Bands,
         colors: [Color; 2],
         opacity: f32,
         tall: f32,
-    ) -> Image {
+    ) {
+        let size = pixels.width();
         if self.size != size {
             self.measure(size);
         }
@@ -475,17 +530,13 @@ impl Ring {
             let long = (0.06 + 0.94 * level) * (tall * 1.4).min(1.0);
             (start + long * (half - start), mix(colors[0], colors[1], up))
         });
-        let mut pixels = SharedPixelBuffer::<Rgba8Pixel>::new(size, size);
         let out = pixels.make_mut_slice();
         for place in &self.places {
             let (end, color) = bars[place.bar as usize];
             let ends = (end - place.radius + 0.5).clamp(0.0, 1.0)
                 * (place.radius - start + 0.5).clamp(0.0, 1.0);
-            if ends > 0.0 {
-                out[place.index as usize] = pixel(color, place.alpha * ends * opacity);
-            }
+            out[place.index as usize] = pixel(color, place.alpha * ends * opacity);
         }
-        Image::from_rgba8_premultiplied(pixels)
     }
 }
 
@@ -539,6 +590,20 @@ mod tests {
             };
             assert!(sum(0.0) > 0, "{style} vanishes at rest");
             assert!(sum(1.0) > sum(0.4) && sum(0.4) > sum(0.0), "{style}");
+        }
+    }
+
+    #[test]
+    fn older_pictures_leave_no_trace() {
+        for style in FLOW..=RING {
+            let fresh = painted(style, (120, 120), 0.3);
+            for level in [1.0, 0.6, 0.0, 0.3] {
+                set_sound([level; BANDS], 0.0);
+                draw(style, 120, 120);
+            }
+            let image = draw(style, 120, 120);
+            let pixels = image.to_rgba8_premultiplied().unwrap();
+            assert!(pixels.as_slice().iter().map(|p| p.a).eq(fresh), "{style}");
         }
     }
 

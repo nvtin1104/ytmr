@@ -19,6 +19,19 @@ codegen-units = 1
 panic = "abort"
 strip = true
 
+# These draw waves many times a second, where speed counts more than size.
+[profile.release.package.ytmr-ui]
+opt-level = 3
+
+[profile.release.package.i-slint-renderer-software]
+opt-level = 3
+
+[profile.release.package.i-slint-backend-winit]
+opt-level = 3
+
+[profile.release.package.i-slint-core]
+opt-level = 3
+
 # Decoding pictures is painfully slow without optimization.
 [profile.dev.package."*"]
 opt-level = 1
