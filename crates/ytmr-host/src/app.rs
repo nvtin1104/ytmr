@@ -21,8 +21,9 @@ use ytmr_core::{
     preset::Preset,
     protocol::{Command, Library, Message, Request, Response, Role, SearchFilter, Source},
     settings::Settings,
-    store::{self, Stored},
+    store::{self, Stored, pick},
     theme::{self, Theme},
+    widget::{self, WidgetStyle},
 };
 
 use crate::{
@@ -96,6 +97,7 @@ pub struct App {
 
     preset: Preset,
     theme: Theme,
+    widget: WidgetStyle,
     settings: Settings,
     idle: Duration,
     paused_since: Option<Instant>,
@@ -111,13 +113,16 @@ impl App {
             .language()
             .unwrap_or_else(Language::system)
             .activate();
-        if settings.theme.is_empty() {
+        if settings.theme.is_empty() || settings.widget.is_empty() {
+            let used = settings.were_used();
             theme::split_old(&mut settings, &presets_dir(), &themes_dir());
+            widget::keep_old(&mut settings, used, &config_dir());
             // Not worth failing over: it would be done again the next time.
             let _ = settings.save();
         }
         let preset = pick(store::load_all(&presets_dir()), &settings.preset);
         let theme = pick(store::load_all(&themes_dir()), &settings.theme);
+        let widget = pick(store::load_all(&widgets_dir()), &settings.widget);
         let idle = std::env::var("YTMR_IDLE_SECS")
             .ok()
             .and_then(|s| s.parse().ok())
@@ -145,6 +150,7 @@ impl App {
             clients: HashMap::new(),
             preset,
             theme,
+            widget,
             settings,
             idle,
             paused_since: Some(Instant::now()),
@@ -238,6 +244,7 @@ impl App {
         self.send(client, Message::Language(self.settings.language()));
         self.send(client, Message::Preset(self.preset.clone()));
         self.send(client, Message::Theme(self.theme.clone().into()));
+        self.send(client, Message::Widget(self.widget.clone().into()));
         self.send(client, Message::Sound(self.sound()));
         self.send(client, Message::Queue(self.queue.clone()));
         self.send(client, Message::State(self.snapshot()));
@@ -432,6 +439,42 @@ impl App {
                     self.remember_theme()?;
                 }
                 return Ok(Some(Response::Themes(all)));
+            }
+
+            Command::Widgets => {
+                return Ok(Some(Response::Widgets(store::load_all(&widgets_dir()))));
+            }
+            Command::UseWidget { name } => {
+                let chosen = store::load_all::<WidgetStyle>(&widgets_dir())
+                    .into_iter()
+                    .find(|w| w.name == name)
+                    .ok_or(texts().no_such_widget)?;
+                self.use_widget(chosen);
+                self.remember_widget()?;
+                return done;
+            }
+            Command::PreviewWidget { style } => {
+                self.use_widget(style.clamped());
+                return done;
+            }
+            Command::SaveWidget { style } => {
+                let style = style.clamped();
+                if style.name.is_empty() {
+                    return Err(texts().widget_needs_name.into());
+                }
+                store::save(&widgets_dir(), &style)?;
+                self.use_widget(style);
+                self.remember_widget()?;
+                return Ok(Some(Response::Widgets(store::load_all(&widgets_dir()))));
+            }
+            Command::DeleteWidget { name } => {
+                store::delete(&widgets_dir(), &name)?;
+                let all: Vec<WidgetStyle> = store::load_all(&widgets_dir());
+                if self.widget.name == name {
+                    self.use_widget(pick(all.clone(), &name));
+                    self.remember_widget()?;
+                }
+                return Ok(Some(Response::Widgets(all)));
             }
 
             Command::SetLanguage { language } => {
@@ -862,13 +905,19 @@ impl App {
         self.settings.save()?;
         Ok(())
     }
-}
 
-/// The one with this name, or the first.
-fn pick<T: Stored>(mut all: Vec<T>, name: &str) -> T {
-    let index = all.iter().position(|t| t.name() == name).unwrap_or(0);
-    // The bundled ones are always there.
-    all.swap_remove(index)
+    // ---- styles of the widget -------------------------------------------
+
+    fn use_widget(&mut self, style: WidgetStyle) {
+        self.widget = style;
+        self.broadcast(Message::Widget(self.widget.clone().into()));
+    }
+
+    fn remember_widget(&mut self) -> Result<()> {
+        self.settings.widget = self.widget.name.clone();
+        self.settings.save()?;
+        Ok(())
+    }
 }
 
 fn api(mut message: Value) -> Value {
@@ -896,12 +945,20 @@ fn search_params(filter: SearchFilter) -> Option<&'static str> {
     })
 }
 
+fn config_dir() -> PathBuf {
+    paths::config_dir().unwrap_or_default()
+}
+
 fn presets_dir() -> PathBuf {
-    paths::config_dir().unwrap_or_default().join("presets")
+    config_dir().join("presets")
 }
 
 fn themes_dir() -> PathBuf {
-    paths::config_dir().unwrap_or_default().join("themes")
+    config_dir().join("themes")
+}
+
+fn widgets_dir() -> PathBuf {
+    config_dir().join(widget::FOLDER)
 }
 
 /// The UI ships next to the host and must outlive or predecease it freely.

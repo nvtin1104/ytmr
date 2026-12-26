@@ -1,0 +1,8 @@
+name = "Thẻ"
+
+[player]
+progress = "thick"
+
+[window]
+width = 320
+height = 136

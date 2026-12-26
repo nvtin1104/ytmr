@@ -1,0 +1,17 @@
+name = "Nền bìa"
+layout = "backdrop"
+
+[background]
+kind = "cover"
+blur = 0
+dim = 80
+
+[wave]
+show = true
+height = 45
+opacity = 40
+
+[window]
+width = 240
+height = 240
+radius = 16

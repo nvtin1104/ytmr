@@ -1,0 +1,11 @@
+name = "Bìa lớn"
+
+[background]
+kind = "cover"
+blur = 70
+dim = 60
+
+[window]
+width = 220
+height = 280
+radius = 16

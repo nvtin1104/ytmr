@@ -14,6 +14,8 @@ pub struct Settings {
     pub preset: String,
     /// Name of the theme; empty until version 0.3 has split the two.
     pub theme: String,
+    /// Name of the style of the widget; empty until version 0.5 has chosen one.
+    pub widget: String,
     /// Code of the language; empty until one was chosen. Kept as text so that
     /// an unknown one does not make the rest unreadable.
     pub(crate) language: String,
@@ -37,6 +39,11 @@ impl Settings {
             fs::create_dir_all(dir)?;
         }
         fs::write(path, toml::to_string(self).map_err(io::Error::other)?)
+    }
+
+    /// Whether these come from an earlier run.
+    pub fn were_used(&self) -> bool {
+        !self.preset.is_empty() || !self.theme.is_empty()
     }
 
     /// `None` until the user has chosen one.

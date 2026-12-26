@@ -20,7 +20,6 @@ pub struct Theme {
     pub player: Player,
     pub wave: Wave,
     pub window: Window,
-    pub widget: Widget,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
@@ -152,13 +151,12 @@ pub enum WaveColor {
     Cover,
 }
 
-/// Waves that move with the music. The first three say where.
+/// Waves that move with the music. The first two say where.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 pub struct Wave {
     pub player: bool,
     pub bar: bool,
-    pub widget: bool,
     pub style: WaveStyle,
     pub color: WaveColor,
     /// The rest is in percent.
@@ -179,14 +177,6 @@ pub struct Window {
     pub compact_bar: bool,
 }
 
-/// In percent.
-#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
-#[serde(default)]
-pub struct Widget {
-    pub opacity: u32,
-    pub size: u32,
-}
-
 impl Default for Theme {
     fn default() -> Self {
         Self {
@@ -197,7 +187,6 @@ impl Default for Theme {
             player: Player::default(),
             wave: Wave::default(),
             window: Window::default(),
-            widget: Widget::default(),
         }
     }
 }
@@ -249,7 +238,6 @@ impl Default for Wave {
         Self {
             player: false,
             bar: false,
-            widget: false,
             style: WaveStyle::Flow,
             color: WaveColor::Accent,
             sensitivity: 100,
@@ -270,15 +258,6 @@ impl Default for Window {
     }
 }
 
-impl Default for Widget {
-    fn default() -> Self {
-        Self {
-            opacity: 100,
-            size: 100,
-        }
-    }
-}
-
 const FIRST: &str = "Cover lớn";
 
 const BUNDLED: [&str; 10] = [
@@ -294,6 +273,38 @@ const BUNDLED: [&str; 10] = [
     include_str!("../../../themes/night.toml"),
 ];
 
+// These three are also in styles of the widget.
+
+impl Background {
+    pub(crate) fn clamped(mut self) -> Self {
+        self.angle %= 360;
+        self.blur = self.blur.min(100);
+        self.dim = self.dim.min(95);
+        // Only ever a file in our own folder.
+        if self.picture.contains(['/', '\\', ':']) || self.picture.contains("..") {
+            self.picture.clear();
+        }
+        self
+    }
+}
+
+impl Text {
+    pub(crate) fn clamped(mut self) -> Self {
+        self.size = self.size.clamp(85, 120);
+        self
+    }
+}
+
+impl Wave {
+    pub(crate) fn clamped(mut self) -> Self {
+        self.sensitivity = self.sensitivity.clamp(30, 200);
+        self.height = self.height.clamp(20, 100);
+        self.smooth = self.smooth.min(100);
+        self.opacity = self.opacity.clamp(10, 100);
+        self
+    }
+}
+
 impl Stored for Theme {
     fn name(&self) -> &str {
         &self.name
@@ -301,25 +312,12 @@ impl Stored for Theme {
 
     fn clamped(mut self) -> Self {
         self.name = tidy_name(&self.name);
-        let b = &mut self.background;
-        b.angle %= 360;
-        b.blur = b.blur.min(100);
-        b.dim = b.dim.min(95);
-        // Only ever a file in our own folder.
-        if b.picture.contains(['/', '\\', ':']) || b.picture.contains("..") {
-            b.picture.clear();
-        }
-        self.text.size = self.text.size.clamp(85, 120);
+        self.background = self.background.clamped();
+        self.text = self.text.clamped();
+        self.wave = self.wave.clamped();
         self.player.cover_size = self.player.cover_size.clamp(40, 100);
         self.player.button_size = self.player.button_size.clamp(80, 130);
-        let w = &mut self.wave;
-        w.sensitivity = w.sensitivity.clamp(30, 200);
-        w.height = w.height.clamp(20, 100);
-        w.smooth = w.smooth.min(100);
-        w.opacity = w.opacity.clamp(10, 100);
         self.window.radius = self.window.radius.min(40);
-        self.widget.opacity = self.widget.opacity.clamp(40, 100);
-        self.widget.size = self.widget.size.clamp(90, 150);
         self
     }
 
@@ -471,18 +469,7 @@ mod tests {
         assert_eq!(theme.wave.style, WaveStyle::Mirror);
         assert_eq!(theme.clone().clamped(), theme);
         // It shows every option there is.
-        let options = |text: &str| -> Vec<String> {
-            let table: toml::Table = toml::from_str(text).unwrap();
-            let mut all: Vec<_> = table
-                .iter()
-                .flat_map(|(group, v)| {
-                    let inner = v.as_table().into_iter().flat_map(|t| t.keys());
-                    inner.map(move |k| format!("{group}.{k}"))
-                })
-                .collect();
-            all.sort();
-            all
-        };
+        let options = store::tests::options;
         let all = toml::to_string(&Theme::default()).unwrap();
         assert_eq!(options(&store::tests::example(1)), options(&all));
     }

@@ -122,6 +122,8 @@ pub struct Texts {
     pub style_needs_name: &'static str,
     pub no_such_theme: &'static str,
     pub theme_needs_name: &'static str,
+    pub no_such_widget: &'static str,
+    pub widget_needs_name: &'static str,
     pub page_restarted: &'static str,
     pub page_silent: &'static str,
     pub page_not_loaded: &'static str,
@@ -137,6 +139,7 @@ pub struct Texts {
     pub connection_lost: &'static str,
     pub style_saved: &'static str,
     pub theme_saved: &'static str,
+    pub widget_saved: &'static str,
     pub bad_picture: &'static str,
     pub loading_lyrics: &'static str,
     pub no_lyrics: &'static str,
@@ -153,7 +156,8 @@ pub struct Texts {
     pub restore_style: &'static str,
     pub delete_style: &'static str,
 
-    // Looks of the player, and names of the bundled themes and playstyles
+    // Looks of the player, and names of the bundled themes, playstyles and styles
+    // of the widget
     pub cover: &'static str,
     pub vinyl: &'static str,
     pub cassette: &'static str,
@@ -170,6 +174,13 @@ pub struct Texts {
     pub heavy_bass: &'static str,
     pub vocals: &'static str,
     pub late_night: &'static str,
+    pub compact: &'static str,
+    pub card: &'static str,
+    /// Not the same as `cover`, which is a theme.
+    pub large_cover: &'static str,
+    pub cover_backdrop: &'static str,
+    /// The widget as it looked before it had styles.
+    pub mine: &'static str,
 }
 
 impl Texts {
@@ -211,6 +222,8 @@ const EN: Texts = Texts {
     style_needs_name: "Give the playstyle a name",
     no_such_theme: "Theme not found",
     theme_needs_name: "Give the theme a name",
+    no_such_widget: "Widget style not found",
+    widget_needs_name: "Give the widget style a name",
     page_restarted: "YouTube Music just restarted, please try again",
     page_silent: "YouTube Music is not responding",
     page_not_loaded: "YouTube Music is not loaded yet",
@@ -224,6 +237,7 @@ const EN: Texts = Texts {
     connection_lost: "Lost the connection to the background player",
     style_saved: "Playstyle saved",
     theme_saved: "Theme saved",
+    widget_saved: "Widget style saved",
     bad_picture: "This picture cannot be opened",
     loading_lyrics: "Loading lyrics…",
     no_lyrics: "No lyrics for this song yet.",
@@ -256,6 +270,11 @@ const EN: Texts = Texts {
     heavy_bass: "Heavy bass",
     vocals: "Vocals",
     late_night: "Late night",
+    compact: "Compact bar",
+    card: "Card",
+    large_cover: "Large cover",
+    cover_backdrop: "Cover backdrop",
+    mine: "My widget",
 };
 
 const VI: Texts = Texts {
@@ -276,6 +295,8 @@ const VI: Texts = Texts {
     style_needs_name: "Hãy đặt tên cho playstyle",
     no_such_theme: "Không tìm thấy giao diện",
     theme_needs_name: "Hãy đặt tên cho giao diện",
+    no_such_widget: "Không tìm thấy kiểu widget",
+    widget_needs_name: "Hãy đặt tên cho kiểu widget",
     page_restarted: "YouTube Music vừa khởi động lại, hãy thử lại",
     page_silent: "YouTube Music không trả lời",
     page_not_loaded: "Chưa tải YouTube Music",
@@ -289,6 +310,7 @@ const VI: Texts = Texts {
     connection_lost: "Mất kết nối với trình phát nền",
     style_saved: "Đã lưu playstyle",
     theme_saved: "Đã lưu giao diện",
+    widget_saved: "Đã lưu kiểu widget",
     bad_picture: "Không mở được ảnh này",
     loading_lyrics: "Đang tải lời…",
     no_lyrics: "Bài này chưa có lời.",
@@ -321,6 +343,11 @@ const VI: Texts = Texts {
     heavy_bass: "Bass mạnh",
     vocals: "Giọng hát",
     late_night: "Đêm khuya",
+    compact: "Thanh gọn",
+    card: "Thẻ",
+    large_cover: "Bìa lớn",
+    cover_backdrop: "Nền bìa",
+    mine: "Của tôi",
 };
 
 const JA: Texts = Texts {
@@ -341,6 +368,8 @@ const JA: Texts = Texts {
     style_needs_name: "プレイスタイルに名前を付けてください",
     no_such_theme: "テーマが見つかりません",
     theme_needs_name: "テーマに名前を付けてください",
+    no_such_widget: "ウィジェットのスタイルが見つかりません",
+    widget_needs_name: "ウィジェットのスタイルに名前を付けてください",
     page_restarted: "YouTube Music が再起動しました。もう一度お試しください",
     page_silent: "YouTube Music が応答しません",
     page_not_loaded: "YouTube Music がまだ読み込まれていません",
@@ -354,6 +383,7 @@ const JA: Texts = Texts {
     connection_lost: "バックグラウンドプレーヤーとの接続が切れました",
     style_saved: "プレイスタイルを保存しました",
     theme_saved: "テーマを保存しました",
+    widget_saved: "ウィジェットのスタイルを保存しました",
     bad_picture: "この画像を開けません",
     loading_lyrics: "歌詞を読み込み中…",
     no_lyrics: "この曲の歌詞はまだありません。",
@@ -386,6 +416,11 @@ const JA: Texts = Texts {
     heavy_bass: "重低音",
     vocals: "ボーカル",
     late_night: "深夜",
+    compact: "コンパクト",
+    card: "カード",
+    large_cover: "ジャケット大",
+    cover_backdrop: "ジャケット背景",
+    mine: "マイウィジェット",
 };
 
 const KO: Texts = Texts {
@@ -406,6 +441,8 @@ const KO: Texts = Texts {
     style_needs_name: "플레이스타일 이름을 입력하세요",
     no_such_theme: "테마를 찾을 수 없습니다",
     theme_needs_name: "테마 이름을 입력하세요",
+    no_such_widget: "위젯 스타일을 찾을 수 없습니다",
+    widget_needs_name: "위젯 스타일 이름을 입력하세요",
     page_restarted: "YouTube Music이 다시 시작되었습니다. 다시 시도하세요",
     page_silent: "YouTube Music이 응답하지 않습니다",
     page_not_loaded: "YouTube Music이 아직 로드되지 않았습니다",
@@ -419,6 +456,7 @@ const KO: Texts = Texts {
     connection_lost: "백그라운드 플레이어와의 연결이 끊어졌습니다",
     style_saved: "플레이스타일을 저장했습니다",
     theme_saved: "테마를 저장했습니다",
+    widget_saved: "위젯 스타일을 저장했습니다",
     bad_picture: "이 이미지를 열 수 없습니다",
     loading_lyrics: "가사 불러오는 중…",
     no_lyrics: "이 곡은 아직 가사가 없습니다.",
@@ -451,6 +489,11 @@ const KO: Texts = Texts {
     heavy_bass: "강한 저음",
     vocals: "보컬",
     late_night: "늦은 밤",
+    compact: "간단한 바",
+    card: "카드",
+    large_cover: "대형 커버",
+    cover_backdrop: "커버 배경",
+    mine: "내 위젯",
 };
 
 const ES: Texts = Texts {
@@ -471,6 +514,8 @@ const ES: Texts = Texts {
     style_needs_name: "Ponle un nombre al estilo",
     no_such_theme: "No se encontró el tema",
     theme_needs_name: "Ponle un nombre al tema",
+    no_such_widget: "No se encontró el estilo del widget",
+    widget_needs_name: "Ponle un nombre al estilo del widget",
     page_restarted: "YouTube Music se ha reiniciado, inténtalo de nuevo",
     page_silent: "YouTube Music no responde",
     page_not_loaded: "YouTube Music aún no se ha cargado",
@@ -484,6 +529,7 @@ const ES: Texts = Texts {
     connection_lost: "Se perdió la conexión con el reproductor en segundo plano",
     style_saved: "Estilo guardado",
     theme_saved: "Tema guardado",
+    widget_saved: "Estilo del widget guardado",
     bad_picture: "No se puede abrir esta imagen",
     loading_lyrics: "Cargando la letra…",
     no_lyrics: "Esta canción aún no tiene letra.",
@@ -516,6 +562,11 @@ const ES: Texts = Texts {
     heavy_bass: "Graves potentes",
     vocals: "Voces",
     late_night: "Madrugada",
+    compact: "Barra compacta",
+    card: "Tarjeta",
+    large_cover: "Portada enorme",
+    cover_backdrop: "Portada de fondo",
+    mine: "Mi widget",
 };
 
 #[cfg(test)]

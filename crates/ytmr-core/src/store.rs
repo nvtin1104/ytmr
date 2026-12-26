@@ -1,5 +1,5 @@
 //! Named things the user can choose, change and save, each as one TOML file:
-//! playstyles and themes.
+//! playstyles, themes and styles of the widget.
 
 use std::{fs, io, path::Path};
 
@@ -81,6 +81,13 @@ pub fn load_all<T: Stored>(dir: &Path) -> Vec<T> {
     all
 }
 
+/// The one with this name, or the first.
+pub fn pick<T: Stored>(mut all: Vec<T>, name: &str) -> T {
+    let index = all.iter().position(|t| t.name() == name).unwrap_or(0);
+    // The bundled ones are always there.
+    all.swap_remove(index)
+}
+
 pub fn save<T: Stored>(dir: &Path, value: &T) -> io::Result<()> {
     let text = toml::to_string_pretty(value).map_err(io::Error::other)?;
     fs::create_dir_all(dir)?;
@@ -101,7 +108,7 @@ pub fn delete(dir: &Path, name: &str) -> io::Result<()> {
 
 /// Bundled ones are stored and looked up under their Vietnamese names. These are
 /// the ones that read differently elsewhere.
-fn translated(language: Language) -> [(&'static str, &'static str); 16] {
+fn translated(language: Language) -> [(&'static str, &'static str); 20] {
     let t = language.texts();
     [
         ("Cover lớn", t.cover),
@@ -120,6 +127,10 @@ fn translated(language: Language) -> [(&'static str, &'static str); 16] {
         ("Bass mạnh", t.heavy_bass),
         ("Giọng hát", t.vocals),
         ("Đêm khuya", t.late_night),
+        ("Thanh gọn", t.compact),
+        ("Thẻ", t.card),
+        ("Bìa lớn", t.large_cover),
+        ("Nền bìa", t.cover_backdrop),
     ]
 }
 
@@ -152,7 +163,7 @@ fn name_in(language: Language, title: &str) -> &str {
 #[cfg(test)]
 pub(crate) mod tests {
     use super::*;
-    use crate::{preset::Preset, theme::Theme};
+    use crate::{preset::Preset, theme::Theme, widget::WidgetStyle};
 
     pub fn temp(name: &str) -> std::path::PathBuf {
         let dir = std::env::temp_dir().join(format!("ytmr-test-{}-{name}", std::process::id()));
@@ -167,28 +178,45 @@ pub(crate) mod tests {
         start.split_once("```").unwrap().0.to_owned()
     }
 
+    /// Every option in a file, with its group.
+    pub fn options(text: &str) -> Vec<String> {
+        let table: toml::Table = toml::from_str(text).unwrap();
+        let mut all: Vec<_> = table
+            .iter()
+            .flat_map(|(group, v)| match v.as_table() {
+                Some(inner) => inner.keys().map(|k| format!("{group}.{k}")).collect(),
+                None => vec![group.clone()],
+            })
+            .collect();
+        all.sort();
+        all
+    }
+
+    fn names<T: Stored>() -> Vec<String> {
+        T::bundled().iter().map(|t| t.name().to_owned()).collect()
+    }
+
     #[test]
     fn titles_lead_back_to_their_name() {
-        let names: Vec<String> = Preset::bundled()
-            .iter()
-            .map(|p| p.name.clone())
-            .chain(Theme::bundled().iter().map(|t| t.name.clone()))
-            .collect();
+        // A theme and a style of the widget may share a name.
+        let kinds = [names::<Preset>(), names::<Theme>(), names::<WidgetStyle>()];
         for language in Language::ALL {
-            let mut titles: Vec<_> = names
-                .iter()
-                .map(|name| {
-                    let title = title_in(language, name).to_owned();
-                    assert_eq!(name_in(language, &title), name);
-                    title
-                })
-                .collect();
-            titles.sort();
-            titles.dedup();
-            assert_eq!(titles.len(), names.len(), "{language:?}");
+            for names in &kinds {
+                let mut titles: Vec<_> = names
+                    .iter()
+                    .map(|name| {
+                        let title = title_in(language, name).to_owned();
+                        assert_eq!(name_in(language, &title), name);
+                        title
+                    })
+                    .collect();
+                titles.sort();
+                titles.dedup();
+                assert_eq!(titles.len(), names.len(), "{language:?}");
+            }
         }
         for (name, _) in translated(Language::En) {
-            assert!(names.iter().any(|n| n == name), "{name}");
+            assert!(kinds.iter().flatten().any(|n| n == name), "{name}");
         }
         assert_eq!(title_in(Language::En, "Của tôi"), "Của tôi");
     }

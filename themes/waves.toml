@@ -13,7 +13,6 @@ progress = "wavy"
 [wave]
 player = true
 bar = true
-widget = true
 style = "flow"
 
 [window]

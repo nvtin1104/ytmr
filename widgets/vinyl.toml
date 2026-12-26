@@ -1,0 +1,14 @@
+name = "Đĩa than"
+layout = "vinyl"
+
+[colors]
+accent = "#e0a458"
+background = "#1c1512"
+
+[text]
+font = "Cambria"
+
+[window]
+width = 340
+height = 144
+radius = 6

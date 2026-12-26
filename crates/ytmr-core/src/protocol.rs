@@ -7,6 +7,7 @@ use crate::{
     model::{Account, Like, Lyrics, Page, PlayerState, Queue, Repeat, Target, Watch},
     preset::Preset,
     theme::Theme,
+    widget::WidgetStyle,
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
@@ -157,6 +158,21 @@ pub enum Command {
         name: String,
     },
 
+    // Styles of the floating widget, in the same way
+    Widgets,
+    UseWidget {
+        name: String,
+    },
+    PreviewWidget {
+        style: Box<WidgetStyle>,
+    },
+    SaveWidget {
+        style: Box<WidgetStyle>,
+    },
+    DeleteWidget {
+        name: String,
+    },
+
     // App
     SetLanguage {
         language: Language,
@@ -189,6 +205,7 @@ pub enum Response {
     Account(Option<Account>),
     Presets(Vec<Preset>),
     Themes(Vec<Theme>),
+    Widgets(Vec<WidgetStyle>),
 }
 
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -205,6 +222,7 @@ pub enum Message {
     Queue(Queue),
     Preset(Preset),
     Theme(Box<Theme>),
+    Widget(Box<WidgetStyle>),
     /// The process that plays the sound, for listening to it. `None` while the
     /// page is closed.
     Sound(Option<u32>),
@@ -268,6 +286,9 @@ mod tests {
             Command::PreviewTheme {
                 theme: Default::default(),
             },
+            Command::SaveWidget {
+                style: Default::default(),
+            },
         ] {
             let line = Request { id: 7, command }.to_line();
             assert_eq!(line.matches('\n').count(), 1);
@@ -297,6 +318,8 @@ mod tests {
             Message::Language(None),
             Message::Sound(Some(7)),
             Message::Theme(Default::default()),
+            Message::Widget(Default::default()),
+            Message::reply(2, Ok(Response::Widgets(vec![Default::default()]))),
             Message::Language(Some(Language::Ko)),
             Message::State(PlayerState::default()),
             Message::reply(3, Err("no".into())),

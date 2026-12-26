@@ -17,7 +17,6 @@ cover_size = 80
 [wave]
 player = true
 bar = true
-widget = true
 style = "mirror"
 color = "two"
 

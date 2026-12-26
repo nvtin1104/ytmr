@@ -9,7 +9,6 @@ cover_shape = "round"
 [wave]
 player = true
 bar = true
-widget = true
 style = "ring"
 color = "two"
 opacity = 90
