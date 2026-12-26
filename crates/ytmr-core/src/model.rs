@@ -1,0 +1,162 @@
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Track {
+    pub video_id: String,
+    pub title: String,
+    pub artist: String,
+    pub thumbnail: Option<String>,
+    /// As shown by YouTube Music, e.g. `3:34`.
+    pub length: String,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "UPPERCASE")]
+pub enum Repeat {
+    #[default]
+    None,
+    All,
+    One,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "UPPERCASE")]
+pub enum Like {
+    #[default]
+    Indifferent,
+    Like,
+    Dislike,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct PlayerState {
+    pub signed_in: bool,
+    /// The page is up and accepts commands. False while starting or asleep.
+    pub ready: bool,
+    pub track: Option<Track>,
+    pub playlist_id: Option<String>,
+    pub position: f64,
+    pub duration: f64,
+    pub playing: bool,
+    pub ad: bool,
+    pub volume: f64,
+    pub rate: f64,
+    pub shuffle: bool,
+    pub repeat: Repeat,
+    pub like: Like,
+    /// Seconds until the sleep timer pauses playback.
+    pub sleep_in: Option<u64>,
+}
+
+impl Default for PlayerState {
+    fn default() -> Self {
+        Self {
+            signed_in: false,
+            ready: false,
+            track: None,
+            playlist_id: None,
+            position: 0.0,
+            duration: 0.0,
+            playing: false,
+            ad: false,
+            volume: 100.0,
+            rate: 1.0,
+            shuffle: false,
+            repeat: Repeat::None,
+            like: Like::Indifferent,
+            sleep_in: None,
+        }
+    }
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Queue {
+    pub tracks: Vec<Track>,
+    pub current: Option<usize>,
+}
+
+/// What to play: a track, a playlist, or a track inside a playlist.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Watch {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub video_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub playlist_id: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub params: Option<String>,
+}
+
+/// A page that can be opened with a browse request.
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Target {
+    pub browse_id: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub params: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ItemKind {
+    Track,
+    Playlist,
+    Album,
+    Artist,
+    #[default]
+    Other,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Item {
+    pub kind: ItemKind,
+    pub title: String,
+    pub subtitle: String,
+    pub thumbnail: Option<String>,
+    pub length: String,
+    pub watch: Option<Watch>,
+    pub target: Option<Target>,
+    /// Identifies the row inside a playlist the user can edit.
+    pub set_video_id: Option<String>,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum ShelfStyle {
+    /// Cover art next to each other.
+    #[default]
+    Cards,
+    /// One row per entry.
+    Rows,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Shelf {
+    pub title: String,
+    pub style: ShelfStyle,
+    pub items: Vec<Item>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Page {
+    pub title: String,
+    pub subtitle: String,
+    pub thumbnail: Option<String>,
+    pub watch: Option<Watch>,
+    pub shelves: Vec<Shelf>,
+    /// Token for the next part of the page.
+    pub continuation: Option<String>,
+}
+
+#[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct Lyrics {
+    pub text: String,
+    pub source: String,
+}

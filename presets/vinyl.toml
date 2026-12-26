@@ -1,0 +1,14 @@
+name = "Đĩa than"
+
+[look]
+layout = "vinyl"
+accent = "#e0a458"
+background = "#1c1512"
+font = "Georgia"
+radius = 6
+
+[mode]
+fade_ms = 1200
+
+[sound]
+eq = [1.0, 2.0, 2.0, 1.0, 0.0, 0.0, -0.5, -1.0, -2.0, -3.0]

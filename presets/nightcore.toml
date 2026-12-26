@@ -1,0 +1,14 @@
+name = "Nightcore"
+
+[look]
+layout = "cover"
+accent = "#ff5fd2"
+background = "#17102b"
+radius = 20
+
+[mode]
+speed = 1.25
+
+[sound]
+bass = 3.0
+keep_pitch = false

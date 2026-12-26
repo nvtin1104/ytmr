@@ -1,0 +1,749 @@
+//! The host's state and every decision it makes.
+
+use std::{
+    collections::HashMap,
+    fs,
+    os::windows::process::CommandExt,
+    path::PathBuf,
+    time::{Duration, Instant},
+};
+
+use serde::{Deserialize, Serialize};
+use serde_json::{Value, json};
+use tokio::sync::mpsc::UnboundedSender;
+use windows::Win32::{
+    Foundation::HWND,
+    UI::WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow, PostQuitMessage},
+};
+use ytmr_core::{
+    innertube,
+    model::{PlayerState, Queue, Watch},
+    paths,
+    preset::{self, Preset},
+    protocol::{Command, Library, Message, Request, Response, Role, SearchFilter, Source},
+};
+
+use crate::{
+    Inbox, Input, Result, media::MediaPanel, server::ClientId, tray::Tray, webview::WebView,
+};
+
+/// How long playback may be paused before the page is closed to free memory.
+const IDLE: Duration = Duration::from_secs(10 * 60);
+const REPLY_TIMEOUT: Duration = Duration::from_secs(30);
+/// Give up restarting a page that crashes this often within a minute.
+const MAX_CRASHES: usize = 3;
+
+#[derive(Default, Serialize, Deserialize)]
+#[serde(default)]
+struct Settings {
+    preset: String,
+}
+
+struct Client {
+    tx: UnboundedSender<Message>,
+    role: Role,
+}
+
+/// How to turn the page's answer into a response.
+#[derive(Clone, Copy)]
+enum Answer {
+    Done,
+    Page,
+    Lyrics,
+}
+
+struct Waiting {
+    client: ClientId,
+    request: u64,
+    answer: Answer,
+    since: Instant,
+}
+
+/// What to go back to when the page is opened again.
+struct Restore {
+    watch: Watch,
+    position: f64,
+}
+
+pub struct App {
+    inbox: Inbox,
+    tray: Tray,
+    media: Option<MediaPanel>,
+
+    view: Option<WebView>,
+    view_number: u64,
+    page_ready: bool,
+    /// Messages for the page that arrived before it was ready.
+    pending: Vec<Value>,
+    waiting: HashMap<u64, Waiting>,
+    next_id: u64,
+    restore: Option<Restore>,
+    crashes: Vec<Instant>,
+    retry_wake: bool,
+
+    state: PlayerState,
+    state_at: Instant,
+    queue: Queue,
+    clients: HashMap<ClientId, Client>,
+
+    preset: Preset,
+    settings: Settings,
+    idle: Duration,
+    paused_since: Option<Instant>,
+    sleep_at: Option<Instant>,
+}
+
+impl App {
+    pub fn new(window: HWND, inbox: Inbox) -> Result<Self> {
+        let settings: Settings = settings_file()
+            .and_then(|path| fs::read_to_string(path).ok())
+            .and_then(|text| toml::from_str(&text).ok())
+            .unwrap_or_default();
+        let presets = preset::load_all(&presets_dir());
+        let preset = presets
+            .iter()
+            .find(|p| p.name == settings.preset)
+            .or(presets.first())
+            .cloned()
+            .unwrap_or_default();
+        let idle = std::env::var("YTMR_IDLE_SECS")
+            .ok()
+            .and_then(|s| s.parse().ok())
+            .map_or(IDLE, Duration::from_secs);
+
+        let mut app = Self {
+            tray: Tray::new(inbox.clone())?,
+            // Playback works without the panel, so do not fail over it.
+            media: MediaPanel::new(window, inbox.clone()).ok(),
+            inbox,
+            view: None,
+            view_number: 0,
+            page_ready: false,
+            pending: Vec::new(),
+            waiting: HashMap::new(),
+            next_id: 1,
+            restore: None,
+            crashes: Vec::new(),
+            retry_wake: false,
+            state: PlayerState::default(),
+            state_at: Instant::now(),
+            queue: Queue::default(),
+            clients: HashMap::new(),
+            preset,
+            settings,
+            idle,
+            paused_since: Some(Instant::now()),
+            sleep_at: None,
+        };
+        // A browser left over from a killed host can block this for a moment;
+        // the tick tries again.
+        app.retry_wake = app.wake().is_err();
+        Ok(app)
+    }
+
+    pub fn handle(&mut self, input: Input) {
+        match input {
+            Input::Page(number, message) if number == self.view_number => self.on_page(message),
+            Input::PageCrashed(number) if number == self.view_number => self.on_crash(),
+            Input::Page(..) | Input::PageCrashed(_) => {}
+            Input::Connected(id, tx) => {
+                self.clients.insert(
+                    id,
+                    Client {
+                        tx,
+                        role: Role::Tool,
+                    },
+                );
+            }
+            Input::Disconnected(id) => {
+                self.clients.remove(&id);
+                self.waiting.retain(|_, w| w.client != id);
+            }
+            Input::Request(client, request) => self.on_request(client, request),
+            Input::Local(command) => {
+                // Nobody is waiting for this answer.
+                let _ = self.run(0, 0, command);
+            }
+            Input::Tick => self.on_tick(),
+        }
+    }
+
+    // ---- clients --------------------------------------------------------
+
+    fn on_request(&mut self, client: ClientId, Request { id, command }: Request) {
+        let result = match self.run(client, id, command) {
+            Ok(Some(response)) => Ok(response),
+            // The page will answer.
+            Ok(None) => return,
+            Err(e) => Err(e.to_string()),
+        };
+        self.send(client, Message::reply(id, result));
+    }
+
+    fn send(&self, client: ClientId, message: Message) {
+        if let Some(client) = self.clients.get(&client) {
+            let _ = client.tx.send(message);
+        }
+    }
+
+    fn broadcast(&self, message: Message) {
+        for client in self.clients.values().filter(|c| c.role != Role::Tool) {
+            let _ = client.tx.send(message.clone());
+        }
+    }
+
+    fn client_with(&self, role: Role) -> Option<ClientId> {
+        self.clients
+            .iter()
+            .find(|(_, c)| c.role == role)
+            .map(|(id, _)| *id)
+    }
+
+    fn hello(&mut self, client: ClientId, role: Role) -> Result<()> {
+        if role != Role::Tool
+            && let Some(existing) = self.client_with(role)
+        {
+            self.focus(existing);
+            return Err("already open".into());
+        }
+        if let Some(entry) = self.clients.get_mut(&client) {
+            entry.role = role;
+        }
+        self.send(client, Message::Preset(self.preset.clone()));
+        self.send(client, Message::Queue(self.queue.clone()));
+        self.send(client, Message::State(self.snapshot()));
+        Ok(())
+    }
+
+    fn focus(&self, client: ClientId) {
+        // Windows only lets a process take focus if the last active one agrees.
+        unsafe {
+            let _ = AllowSetForegroundWindow(ASFW_ANY);
+        }
+        self.send(client, Message::Focus);
+    }
+
+    // ---- commands -------------------------------------------------------
+
+    /// `Ok(None)` means the page answers later.
+    fn run(&mut self, client: ClientId, id: u64, command: Command) -> Result<Option<Response>> {
+        let done = Ok(Some(Response::Done));
+        let browse = |id: &str| json!({ "endpoint": "browse", "body": { "browseId": id } });
+        let (message, answer) = match command {
+            Command::Hello { role } => {
+                self.hello(client, role)?;
+                return done;
+            }
+
+            Command::Resume | Command::Toggle if self.restore.is_some() => {
+                let Some(Restore { watch, position }) = self.restore.take() else {
+                    return done;
+                };
+                (
+                    json!({ "cmd": "play", "watch": watch, "position": position }),
+                    Answer::Done,
+                )
+            }
+            Command::Pause if self.restore.is_some() => return done,
+            Command::Play { .. } => {
+                self.restore = None;
+                (serde_json::to_value(&command)?, Answer::Done)
+            }
+            Command::Resume
+            | Command::Pause
+            | Command::Toggle
+            | Command::Next
+            | Command::Previous
+            | Command::Seek { .. }
+            | Command::Volume { .. }
+            | Command::Shuffle
+            | Command::Repeat { .. }
+            | Command::Jump { .. }
+            | Command::Enqueue { .. }
+            | Command::Remove { .. }
+            | Command::Like { .. } => (serde_json::to_value(&command)?, Answer::Done),
+            Command::SleepTimer { minutes } => {
+                self.set_sleep_timer(minutes);
+                return done;
+            }
+
+            Command::Home => (api(browse("FEmusic_home")), Answer::Page),
+            Command::Library { section } => (
+                api(browse(match section {
+                    Library::Playlists => "FEmusic_liked_playlists",
+                    Library::Songs => "FEmusic_liked_videos",
+                    Library::Albums => "FEmusic_liked_albums",
+                    Library::Artists => "FEmusic_library_corpus_track_artists",
+                    Library::History => "FEmusic_history",
+                })),
+                Answer::Page,
+            ),
+            Command::Browse { target } => (
+                api(json!({ "endpoint": "browse", "body": target })),
+                Answer::Page,
+            ),
+            Command::Search { query, filter } => {
+                let mut body = json!({ "query": query });
+                if let Some(params) = search_params(filter) {
+                    body["params"] = params.into();
+                }
+                (
+                    api(json!({ "endpoint": "search", "body": body })),
+                    Answer::Page,
+                )
+            }
+            Command::More { source, token } => {
+                let endpoint = match source {
+                    Source::Browse => "browse",
+                    Source::Search => "search",
+                };
+                (
+                    api(json!({ "endpoint": endpoint, "body": { "continuation": token } })),
+                    Answer::Page,
+                )
+            }
+            Command::Lyrics { .. } => (serde_json::to_value(&command)?, Answer::Lyrics),
+            Command::AddToPlaylist {
+                playlist_id,
+                video_id,
+            } => (
+                edit_playlist(
+                    &playlist_id,
+                    json!({ "action": "ACTION_ADD_VIDEO", "addedVideoId": video_id }),
+                ),
+                Answer::Done,
+            ),
+            Command::RemoveFromPlaylist {
+                playlist_id,
+                video_id,
+                set_video_id,
+            } => (
+                edit_playlist(
+                    &playlist_id,
+                    json!({
+                        "action": "ACTION_REMOVE_VIDEO",
+                        "removedVideoId": video_id,
+                        "setVideoId": set_video_id,
+                    }),
+                ),
+                Answer::Done,
+            ),
+
+            Command::Presets => {
+                return Ok(Some(Response::Presets(preset::load_all(&presets_dir()))));
+            }
+            Command::UsePreset { name } => {
+                let chosen = preset::load_all(&presets_dir())
+                    .into_iter()
+                    .find(|p| p.name == name)
+                    .ok_or("playstyle not found")?;
+                self.use_preset(chosen, true);
+                self.remember_preset()?;
+                return done;
+            }
+            Command::PreviewPreset { preset } => {
+                self.use_preset(preset.clamped(), false);
+                return done;
+            }
+            Command::SavePreset { preset } => {
+                let preset = preset.clamped();
+                if preset.name.is_empty() {
+                    return Err("playstyle needs a name".into());
+                }
+                preset::save(&presets_dir(), &preset)?;
+                self.use_preset(preset, false);
+                self.remember_preset()?;
+                return Ok(Some(Response::Presets(preset::load_all(&presets_dir()))));
+            }
+            Command::DeletePreset { name } => {
+                preset::delete(&presets_dir(), &name)?;
+                let all = preset::load_all(&presets_dir());
+                if self.preset.name == name {
+                    let replacement = all.iter().find(|p| p.name == name).or(all.first());
+                    self.use_preset(replacement.cloned().unwrap_or_default(), false);
+                    self.remember_preset()?;
+                }
+                return Ok(Some(Response::Presets(all)));
+            }
+
+            Command::SignIn => {
+                self.wake()?;
+                if let Some(view) = &self.view {
+                    view.set_visible(true)?;
+                }
+                return done;
+            }
+            Command::OpenWindow => {
+                match self.client_with(Role::Window) {
+                    Some(existing) => self.focus(existing),
+                    None => open_ui(&[])?,
+                }
+                return done;
+            }
+            Command::ToggleWidget => {
+                match self.client_with(Role::Widget) {
+                    Some(existing) => self.send(existing, Message::Close),
+                    None => open_ui(&["--widget"])?,
+                }
+                return done;
+            }
+            Command::Quit => {
+                self.broadcast(Message::Close);
+                unsafe { PostQuitMessage(0) };
+                return done;
+            }
+        };
+        self.ask(client, id, message, answer)?;
+        Ok(None)
+    }
+
+    // ---- page -----------------------------------------------------------
+
+    /// Opens the page if it is closed.
+    fn wake(&mut self) -> Result<()> {
+        if self.view.is_none() {
+            let folder = paths::local_dir()
+                .ok_or("LOCALAPPDATA is not set")?
+                .join("webview");
+            self.page_ready = false;
+            self.paused_since = Some(Instant::now());
+            self.view_number += 1;
+            self.view = Some(WebView::create(
+                &folder,
+                self.view_number,
+                self.inbox.clone(),
+            )?);
+        }
+        Ok(())
+    }
+
+    /// Closes the page to free its memory. The last state stays on display.
+    fn sleep(&mut self) {
+        self.remember_position();
+        self.view = None;
+        self.view_number += 1;
+        self.page_ready = false;
+        self.state.ready = false;
+        self.state.playing = false;
+        self.publish_state();
+    }
+
+    fn remember_position(&mut self) {
+        if self.restore.is_some() {
+            return;
+        }
+        let snapshot = self.snapshot();
+        if let Some(track) = snapshot.track {
+            self.restore = Some(Restore {
+                watch: Watch {
+                    video_id: Some(track.video_id),
+                    playlist_id: snapshot.playlist_id,
+                    params: None,
+                },
+                position: if snapshot.ad { 0.0 } else { snapshot.position },
+            });
+        }
+    }
+
+    fn on_crash(&mut self) {
+        let was_playing = self.state.playing;
+        self.sleep();
+        let failed: Vec<_> = self.waiting.drain().map(|(_, w)| w).collect();
+        for w in failed {
+            self.send(
+                w.client,
+                Message::reply(w.request, Err("YouTube Music restarted".into())),
+            );
+        }
+        self.crashes
+            .retain(|t| t.elapsed() < Duration::from_secs(60));
+        self.crashes.push(Instant::now());
+        // Beyond the limit, wait until the user asks for something again.
+        if self.crashes.len() <= MAX_CRASHES {
+            self.retry_wake = self.wake().is_err();
+            if was_playing {
+                let _ = self.run(0, 0, Command::Resume);
+            }
+        }
+    }
+
+    fn ask(
+        &mut self,
+        client: ClientId,
+        request: u64,
+        mut message: Value,
+        answer: Answer,
+    ) -> Result<()> {
+        let id = self.next_id;
+        self.next_id += 1;
+        message["id"] = id.into();
+        message["user"] = true.into();
+        self.retry_wake = self.wake().is_err();
+        self.waiting.insert(
+            id,
+            Waiting {
+                client,
+                request,
+                answer,
+                since: Instant::now(),
+            },
+        );
+        if self.page_ready {
+            self.post(&message)
+        } else {
+            self.pending.push(message);
+            Ok(())
+        }
+    }
+
+    fn post(&self, message: &Value) -> Result<()> {
+        match &self.view {
+            Some(view) if self.page_ready => view.post(message),
+            _ => Ok(()),
+        }
+    }
+
+    fn on_page(&mut self, mut message: Value) {
+        match message["event"].as_str() {
+            Some("ready") => {
+                self.page_ready = true;
+                let _ = self.post_style();
+                for message in std::mem::take(&mut self.pending) {
+                    let _ = self.post(&message);
+                }
+            }
+            Some("gone") => {
+                self.page_ready = false;
+                self.state.ready = false;
+                self.publish_state();
+            }
+            Some("state") => {
+                if let Ok(state) = serde_json::from_value(message["state"].take()) {
+                    self.on_state(state);
+                }
+            }
+            Some("queue") if self.restore.is_none() => {
+                if let Ok(queue) = serde_json::from_value(message["queue"].take()) {
+                    self.queue = queue;
+                    self.broadcast(Message::Queue(self.queue.clone()));
+                }
+            }
+            Some("reply") => self.on_reply(message),
+            _ => {}
+        }
+    }
+
+    fn on_reply(&mut self, message: Value) {
+        let Some(waiting) = message["id"]
+            .as_u64()
+            .and_then(|id| self.waiting.remove(&id))
+        else {
+            return;
+        };
+        let result = match message["error"].as_str() {
+            Some(error) => Err(error.to_owned()),
+            None => Ok(match waiting.answer {
+                Answer::Done => Response::Done,
+                Answer::Page => Response::Page(innertube::page(&message["result"])),
+                Answer::Lyrics => Response::Lyrics(innertube::lyrics(&message["result"])),
+            }),
+        };
+        self.send(waiting.client, Message::reply(waiting.request, result));
+    }
+
+    fn on_state(&mut self, mut state: PlayerState) {
+        // Signing in happens in the page's own window; put it away afterwards.
+        if state.signed_in
+            && !self.state.signed_in
+            && let Some(view) = &self.view
+            && view.is_visible()
+        {
+            let _ = view.set_visible(false);
+        }
+        if self.restore.is_some() {
+            if state.playing {
+                // Started from the page itself.
+                self.restore = None;
+            } else {
+                // Keep showing the track we will return to, not the page's.
+                self.state.signed_in = state.signed_in;
+                self.state.ready = true;
+                self.publish_state();
+                return;
+            }
+        }
+        // Between tracks the page briefly has none.
+        if state.track.is_none() {
+            state.track = self.state.track.take();
+        }
+        self.state = state;
+        self.state_at = Instant::now();
+        self.publish_state();
+    }
+
+    // ---- state ----------------------------------------------------------
+
+    /// The state as of now, with the position moved along.
+    fn snapshot(&self) -> PlayerState {
+        let mut state = self.state.clone();
+        if state.playing {
+            state.position += self.state_at.elapsed().as_secs_f64() * state.rate;
+            if state.duration > 0.0 {
+                state.position = state.position.min(state.duration);
+            }
+        }
+        state.sleep_in = self
+            .sleep_at
+            .map(|at| at.saturating_duration_since(Instant::now()).as_secs());
+        state
+    }
+
+    fn publish_state(&mut self) {
+        if self.state.playing {
+            self.paused_since = None;
+        } else {
+            self.paused_since.get_or_insert_with(Instant::now);
+        }
+        let state = self.snapshot();
+        self.tray.update(&state);
+        if let Some(media) = &mut self.media {
+            let _ = media.update(&state);
+        }
+        self.broadcast(Message::State(state));
+    }
+
+    fn on_tick(&mut self) {
+        if self.retry_wake {
+            self.retry_wake = self.wake().is_err();
+        }
+        if self.sleep_at.is_some_and(|at| at <= Instant::now()) {
+            self.sleep_at = None;
+            let _ = self.run(0, 0, Command::Pause);
+            self.publish_state();
+        }
+        let expired: Vec<u64> = self
+            .waiting
+            .iter()
+            .filter(|(_, w)| w.since.elapsed() > REPLY_TIMEOUT)
+            .map(|(id, _)| *id)
+            .collect();
+        for id in expired {
+            self.pending.retain(|m| m["id"] != id);
+            if let Some(w) = self.waiting.remove(&id) {
+                let error = "YouTube Music did not answer".to_owned();
+                self.send(w.client, Message::reply(w.request, Err(error)));
+            }
+        }
+        let idle = self
+            .paused_since
+            .is_some_and(|since| since.elapsed() >= self.idle);
+        let in_use =
+            !self.waiting.is_empty() || self.view.as_ref().is_some_and(WebView::is_visible);
+        if idle && !in_use && self.view.is_some() {
+            self.sleep();
+        }
+    }
+
+    fn set_sleep_timer(&mut self, minutes: u32) {
+        self.sleep_at =
+            (minutes > 0).then(|| Instant::now() + Duration::from_secs(minutes as u64 * 60));
+        self.publish_state();
+    }
+
+    // ---- playstyles -----------------------------------------------------
+
+    fn post_style(&self) -> Result<()> {
+        let (mode, sound) = (&self.preset.mode, &self.preset.sound);
+        self.post(&json!({
+            "cmd": "style",
+            "style": {
+                "speed": mode.speed,
+                "fade": mode.fade_ms,
+                "radio": mode.radio,
+                "eq": sound.eq,
+                "bass": sound.bass,
+                "normalize": sound.normalize,
+                "keepPitch": sound.keep_pitch,
+            },
+        }))
+    }
+
+    /// `chosen` is false for edits, which should not restart timers or touch
+    /// shuffle and repeat on every change.
+    fn use_preset(&mut self, preset: Preset, chosen: bool) {
+        self.preset = preset;
+        let _ = self.post_style();
+        if chosen {
+            let mode = self.preset.mode.clone();
+            if self.page_ready {
+                if mode.shuffle.is_some_and(|on| on != self.state.shuffle) {
+                    let _ = self.post(&json!({ "cmd": "shuffle" }));
+                }
+                if let Some(mode) = mode.repeat {
+                    let _ = self.post(&json!({ "cmd": "repeat", "mode": mode }));
+                }
+            }
+            if mode.sleep_minutes > 0 {
+                self.set_sleep_timer(mode.sleep_minutes);
+            }
+        }
+        self.broadcast(Message::Preset(self.preset.clone()));
+    }
+
+    fn remember_preset(&mut self) -> Result<()> {
+        self.settings.preset = self.preset.name.clone();
+        let path = settings_file().ok_or("APPDATA is not set")?;
+        if let Some(dir) = path.parent() {
+            fs::create_dir_all(dir)?;
+        }
+        fs::write(path, toml::to_string(&self.settings)?)?;
+        Ok(())
+    }
+}
+
+fn api(mut message: Value) -> Value {
+    message["cmd"] = "api".into();
+    message
+}
+
+fn edit_playlist(playlist_id: &str, action: Value) -> Value {
+    api(json!({
+        "endpoint": "browse/edit_playlist",
+        "body": {
+            "playlistId": playlist_id.strip_prefix("VL").unwrap_or(playlist_id),
+            "actions": [action],
+        },
+    }))
+}
+
+fn search_params(filter: SearchFilter) -> Option<&'static str> {
+    Some(match filter {
+        SearchFilter::All => return None,
+        SearchFilter::Songs => "EgWKAQIIAWoKEAkQBRAKEAMQBA==",
+        SearchFilter::Albums => "EgWKAQIYAWoKEAkQChAFEAMQBA==",
+        SearchFilter::Artists => "EgWKAQIgAWoKEAkQChAFEAMQBA==",
+        SearchFilter::Playlists => "EgeKAQQoAEABagoQAxAEEAoQCRAF",
+    })
+}
+
+fn settings_file() -> Option<PathBuf> {
+    Some(paths::config_dir()?.join("settings.toml"))
+}
+
+fn presets_dir() -> PathBuf {
+    paths::config_dir().unwrap_or_default().join("presets")
+}
+
+/// The UI ships next to the host and must outlive or predecease it freely.
+fn open_ui(args: &[&str]) -> Result<()> {
+    const DETACHED_PROCESS: u32 = 0x8;
+    let exe = std::env::current_exe()?.with_file_name("ytmr.exe");
+    unsafe {
+        let _ = AllowSetForegroundWindow(ASFW_ANY);
+    }
+    std::process::Command::new(exe)
+        .args(args)
+        .creation_flags(DETACHED_PROCESS)
+        .spawn()?;
+    Ok(())
+}

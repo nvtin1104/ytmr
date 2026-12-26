@@ -13,7 +13,7 @@ use windows::{
     core::{Interface, PWSTR, w},
 };
 
-use crate::Result;
+use crate::{Inbox, Input, Result};
 
 const HOME: &str = "https://music.youtube.com/";
 const BRIDGE: &str = include_str!("../js/bridge.js");
@@ -30,11 +30,8 @@ pub struct WebView {
 }
 
 impl WebView {
-    pub fn create(
-        user_data: &Path,
-        visible: bool,
-        on_message: impl Fn(Value) + 'static,
-    ) -> Result<Self> {
+    /// Starts hidden.
+    pub fn create(user_data: &Path, number: u64, inbox: Inbox) -> Result<Self> {
         std::fs::create_dir_all(user_data)?;
         let hwnd = create_window()?;
         let environment = create_environment(user_data)?;
@@ -55,12 +52,11 @@ impl WebView {
             controller,
             webview,
         };
-        view.listen(on_message)?;
-        if std::env::var_os("YTMR_KEEP_IMAGES").is_none() {
-            view.skip_page_artwork(&environment)?;
-        }
+        view.listen(number, inbox.clone())?;
+        view.watch_for_crashes(number, inbox)?;
+        view.skip_page_artwork(&environment)?;
         view.inject(BRIDGE)?;
-        view.set_visible(visible)?;
+        view.set_visible(false)?;
         unsafe {
             view.webview
                 .Navigate(*CoTaskMemPWSTR::from(HOME).as_ref().as_pcwstr())?;
@@ -94,7 +90,31 @@ impl WebView {
         Ok(())
     }
 
-    fn listen(&self, on_message: impl Fn(Value) + 'static) -> Result<()> {
+    pub fn is_visible(&self) -> bool {
+        unsafe { IsWindowVisible(self.hwnd).as_bool() }
+    }
+
+    fn watch_for_crashes(&self, number: u64, inbox: Inbox) -> Result<()> {
+        let handler = ProcessFailedEventHandler::create(Box::new(move |_, args| {
+            let Some(args) = args else { return Ok(()) };
+            let mut kind = Default::default();
+            unsafe { args.ProcessFailedKind(&mut kind)? };
+            // Helper processes are restarted by the browser itself.
+            if matches!(
+                kind,
+                COREWEBVIEW2_PROCESS_FAILED_KIND_BROWSER_PROCESS_EXITED
+                    | COREWEBVIEW2_PROCESS_FAILED_KIND_RENDER_PROCESS_EXITED
+            ) {
+                inbox.send(Input::PageCrashed(number));
+            }
+            Ok(())
+        }));
+        let mut token = 0;
+        unsafe { self.webview.add_ProcessFailed(&handler, &mut token)? };
+        Ok(())
+    }
+
+    fn listen(&self, number: u64, inbox: Inbox) -> Result<()> {
         let (hwnd, controller) = (self.hwnd, self.controller.clone());
         let handler = WebMessageReceivedEventHandler::create(Box::new(move |_, args| {
             let Some(args) = args else { return Ok(()) };
@@ -108,7 +128,7 @@ impl WebView {
                 && let Ok(message) = serde_json::from_str(&json)
             {
                 unblock_media(hwnd, &controller, &message)?;
-                on_message(message);
+                inbox.send(Input::Page(number, message));
             }
             Ok(())
         }));
@@ -196,7 +216,7 @@ fn unblock_media(
     message: &Value,
 ) -> windows::core::Result<()> {
     let page_visible = match (message["event"].as_str(), message["cause"].as_str()) {
-        (Some("ready"), _) => true,
+        (Some("loading"), _) => true,
         (Some("state"), Some("playing")) => false,
         _ => return Ok(()),
     };
@@ -289,16 +309,15 @@ fn create_window() -> Result<HWND> {
             lpfnWndProc: Some(window_proc),
             hInstance: instance,
             hCursor: LoadCursorW(None, IDC_ARROW)?,
-            lpszClassName: w!("ytmr-host"),
+            lpszClassName: w!("ytmr-page"),
             ..Default::default()
         };
-        if RegisterClassW(&class) == 0 {
-            return Err(windows::core::Error::from_thread().into());
-        }
+        // Fails harmlessly when the page is opened again after sleeping.
+        RegisterClassW(&class);
         Ok(CreateWindowExW(
             Default::default(),
             class.lpszClassName,
-            w!("ytmr"),
+            w!("ytmr - YouTube Music"),
             WS_OVERLAPPEDWINDOW,
             CW_USEDEFAULT,
             CW_USEDEFAULT,

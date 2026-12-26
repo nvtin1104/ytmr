@@ -1,0 +1,268 @@
+//! One JSON object per line, in both directions.
+
+use serde::{Deserialize, Serialize};
+
+use crate::{
+    model::{Like, Lyrics, Page, PlayerState, Queue, Repeat, Target, Watch},
+    preset::Preset,
+};
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Role {
+    Window,
+    Widget,
+    /// Tools that only send commands.
+    Tool,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Library {
+    Playlists,
+    Songs,
+    Albums,
+    Artists,
+    History,
+}
+
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum SearchFilter {
+    #[default]
+    All,
+    Songs,
+    Albums,
+    Artists,
+    Playlists,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum Source {
+    Browse,
+    Search,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "cmd", rename_all = "camelCase", rename_all_fields = "camelCase")]
+pub enum Command {
+    /// Must come first. Refused when that role is already connected; the
+    /// existing window is then brought to the front.
+    Hello {
+        role: Role,
+    },
+
+    // Player
+    Play {
+        watch: Watch,
+    },
+    Resume,
+    Pause,
+    Toggle,
+    Next,
+    Previous,
+    Seek {
+        position: f64,
+    },
+    Volume {
+        value: f64,
+    },
+    Shuffle,
+    Repeat {
+        mode: Repeat,
+    },
+    Jump {
+        index: usize,
+    },
+    Enqueue {
+        video_id: String,
+        /// Right after the current track instead of at the end.
+        next: bool,
+    },
+    Remove {
+        index: usize,
+    },
+    Like {
+        video_id: String,
+        status: Like,
+    },
+    /// Pauses after this many minutes; zero cancels.
+    SleepTimer {
+        minutes: u32,
+    },
+
+    // Data
+    Home,
+    Search {
+        query: String,
+        #[serde(default)]
+        filter: SearchFilter,
+    },
+    Library {
+        section: Library,
+    },
+    Browse {
+        target: Target,
+    },
+    More {
+        source: Source,
+        token: String,
+    },
+    Lyrics {
+        video_id: String,
+    },
+    AddToPlaylist {
+        playlist_id: String,
+        video_id: String,
+    },
+    RemoveFromPlaylist {
+        playlist_id: String,
+        video_id: String,
+        set_video_id: String,
+    },
+
+    // Playstyles
+    Presets,
+    UsePreset {
+        name: String,
+    },
+    /// Applies without saving, for live editing.
+    PreviewPreset {
+        preset: Preset,
+    },
+    SavePreset {
+        preset: Preset,
+    },
+    DeletePreset {
+        name: String,
+    },
+
+    // App
+    SignIn,
+    OpenWindow,
+    ToggleWidget,
+    Quit,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Request {
+    #[serde(default)]
+    pub id: u64,
+    #[serde(flatten)]
+    pub command: Command,
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "kind", content = "data", rename_all = "camelCase")]
+pub enum Response {
+    Done,
+    Page(Page),
+    Lyrics(Option<Lyrics>),
+    Presets(Vec<Preset>),
+}
+
+#[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
+#[serde(tag = "type", content = "data", rename_all = "camelCase")]
+pub enum Message {
+    Reply {
+        id: u64,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        ok: Option<Response>,
+        #[serde(skip_serializing_if = "Option::is_none")]
+        error: Option<String>,
+    },
+    State(PlayerState),
+    Queue(Queue),
+    Preset(Preset),
+    /// Another launch asked for this window.
+    Focus,
+    /// The host is going away, or this window should close.
+    Close,
+}
+
+impl Message {
+    pub fn reply(id: u64, result: Result<Response, String>) -> Self {
+        let (ok, error) = match result {
+            Ok(response) => (Some(response), None),
+            Err(error) => (None, Some(error)),
+        };
+        Self::Reply { id, ok, error }
+    }
+
+    pub fn to_line(&self) -> String {
+        to_line(self)
+    }
+}
+
+impl Request {
+    pub fn to_line(&self) -> String {
+        to_line(self)
+    }
+}
+
+fn to_line(value: &impl Serialize) -> String {
+    // These types have string keys and no fallible serializers.
+    let mut line = serde_json::to_string(value).expect("protocol types serialize");
+    line.push('\n');
+    line
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn requests_round_trip_as_single_lines() {
+        for command in [
+            Command::Toggle,
+            Command::Hello { role: Role::Widget },
+            Command::Search {
+                query: "a\nb \"c\"".into(),
+                filter: SearchFilter::Songs,
+            },
+            Command::Play {
+                watch: Watch {
+                    video_id: Some("abc".into()),
+                    ..Default::default()
+                },
+            },
+            Command::PreviewPreset {
+                preset: Preset::default(),
+            },
+        ] {
+            let line = Request { id: 7, command }.to_line();
+            assert_eq!(line.matches('\n').count(), 1);
+            let back: Request = serde_json::from_str(&line).unwrap();
+            assert_eq!(back.id, 7);
+            assert_eq!(back.to_line(), line);
+        }
+    }
+
+    #[test]
+    fn commands_have_readable_names() {
+        let request: Request =
+            serde_json::from_str(r#"{"cmd":"enqueue","videoId":"x","next":true}"#).unwrap();
+        assert_eq!(
+            request.command,
+            Command::Enqueue {
+                video_id: "x".into(),
+                next: true
+            }
+        );
+    }
+
+    #[test]
+    fn messages_round_trip() {
+        for message in [
+            Message::Focus,
+            Message::State(PlayerState::default()),
+            Message::reply(3, Err("no".into())),
+            Message::reply(4, Ok(Response::Done)),
+            Message::reply(5, Ok(Response::Lyrics(None))),
+        ] {
+            let back: Message = serde_json::from_str(&message.to_line()).unwrap();
+            assert_eq!(back, message);
+        }
+    }
+}

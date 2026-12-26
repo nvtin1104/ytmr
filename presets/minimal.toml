@@ -1,0 +1,7 @@
+name = "Tối giản"
+
+[look]
+layout = "minimal"
+accent = "#f2f2f2"
+background = "#0e0e10"
+radius = 0
