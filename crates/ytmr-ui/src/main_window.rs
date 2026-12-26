@@ -15,7 +15,8 @@ use ytmr_core::{
 };
 
 use crate::{
-    App, Item, Look, MainWindow, Row, RowKind, Section, Style, Theme, Waves, desktop, language,
+    App, Item, Look, MainWindow, Row, RowKind, Section, Style, Theme, Waves, WidgetLook, desktop,
+    language,
     link::{self, Event, Host},
     looks::{self, Looks},
     palette::Palette,
@@ -24,6 +25,7 @@ use crate::{
     quit, raise,
     style::Styles,
     wave,
+    widgets::Widgets,
 };
 
 type Reply = Result<Response, String>;
@@ -106,9 +108,11 @@ struct Controller {
 
     styles: Styles,
     looks: Looks,
-    /// Previews of the playstyle and of the theme.
+    widgets: Widgets,
+    /// Previews of the playstyle, of the theme and of the widget.
     style_preview: Preview,
     look_preview: Preview,
+    widget_preview: Preview,
     /// Track the lyrics on screen belong to.
     lyrics_of: String,
 }
@@ -174,6 +178,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     window.show()?;
     let styles = Styles::new(&window);
     let looks = Looks::new(&window);
+    let widgets = Widgets::new(&window);
     CONTROLLER.set(Some(Controller {
         window,
         host,
@@ -189,8 +194,10 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         notice: Timer::default(),
         styles,
         looks,
+        widgets,
         style_preview: Preview::default(),
         look_preview: Preview::default(),
+        widget_preview: Preview::default(),
         lyrics_of: String::new(),
     }));
 
@@ -301,23 +308,43 @@ fn bind(window: &MainWindow) {
     look.on_save(|| with(|c| c.save_look()));
     look.on_delete(|| with(|c| c.delete_look()));
     look.on_search_fonts(|| with(|c| c.looks.search_fonts()));
-    look.on_choose_picture(choose_picture);
+    look.on_choose_picture(|| {
+        choose_picture(|c, name| {
+            Look::get(&c.window).set_picture(name);
+            c.looks.read();
+            c.preview_look();
+        })
+    });
+
+    let look = WidgetLook::get(window);
+    look.on_edited(|| {
+        with(|c| {
+            c.widgets.read();
+            c.preview_widget();
+        })
+    });
+    look.on_choose(|index| with(|c| c.choose_widget(at(index))));
+    look.on_save(|| with(|c| c.save_widget()));
+    look.on_delete(|| with(|c| c.delete_widget()));
+    look.on_choose_picture(|| {
+        choose_picture(|c, name| {
+            WidgetLook::get(&c.window).set_picture(name);
+            c.widgets.read();
+            c.preview_widget();
+        })
+    });
 }
 
 /// Asks for a picture and takes it over, both of which take their time.
-fn choose_picture() {
-    std::thread::spawn(|| {
+fn choose_picture(chosen: fn(&mut Controller, SharedString)) {
+    std::thread::spawn(move || {
         let Some(path) = desktop::pick_picture() else {
             return;
         };
         let name = pictures::import(&path);
         let _ = slint::invoke_from_event_loop(move || {
             with(|c| match name {
-                Some(name) => {
-                    Look::get(&c.window).set_picture(name.into());
-                    c.looks.read();
-                    c.preview_look();
-                }
+                Some(name) => chosen(c, name.into()),
                 None => c.notify(texts().bad_picture),
             });
         });
@@ -362,6 +389,7 @@ impl Controller {
                 self.load_playlists();
                 self.load_styles();
                 self.load_looks();
+                self.load_widgets();
             }
             Event::Refused => quit(),
             Event::Lost => {
@@ -371,6 +399,7 @@ impl Controller {
                 self.show_waves();
                 self.style_preview = Preview::default();
                 self.look_preview = Preview::default();
+                self.widget_preview = Preview::default();
                 for (_, reply) in std::mem::take(&mut self.waiting) {
                     reply(self, Err(texts().connection_lost.into()));
                 }
@@ -398,6 +427,11 @@ impl Controller {
                 if !self.look_preview.busy {
                     self.looks.set_current(*theme);
                     self.show_theme();
+                }
+            }
+            Message::Widget(style) => {
+                if !self.widget_preview.busy {
+                    self.widgets.set_current(*style);
                 }
             }
             Message::Sound(process) => wave::set_process(process),
@@ -436,6 +470,7 @@ impl Controller {
         }
         self.styles.show();
         self.looks.show();
+        self.widgets.show();
         self.player.show_position(&self.app());
         self.show_status();
         // The page translates its titles too, so ask for everything again.
@@ -622,6 +657,7 @@ impl Controller {
 
     fn show_theme(&mut self) {
         self.looks.set_cover(self.player.color);
+        self.widgets.set_cover(self.player.color);
         let look = &self.looks.draft;
         let palette = Palette::new(look, self.player.color);
         palette.apply(&Theme::get(&self.window), look);
@@ -639,7 +675,7 @@ impl Controller {
         wave::update(self.player.state.playing, shown);
     }
 
-    /// Shows the edited theme here at once, and has the widget follow.
+    /// Shows the edited theme here at once, and has the host remember it.
     fn preview_look(&mut self) {
         self.show_theme();
         if self.look_preview.busy {
@@ -682,6 +718,64 @@ impl Controller {
         self.ask(Command::DeleteTheme { name }, Self::show_looks);
     }
 
+    // ---- widget ---------------------------------------------------------
+
+    fn load_widgets(&mut self) {
+        self.ask(Command::Widgets, Self::show_widgets);
+    }
+
+    fn show_widgets(&mut self, reply: Reply) {
+        match reply {
+            Ok(Response::Widgets(all)) => self.widgets.set_all(all),
+            Ok(_) => {}
+            Err(e) => self.notify(&e),
+        }
+    }
+
+    /// Has an open widget follow what the page shows.
+    fn preview_widget(&mut self) {
+        if self.widget_preview.busy {
+            self.widget_preview.again = true;
+            return;
+        }
+        self.widget_preview.busy = true;
+        let style = Box::new(self.widgets.draft.clone());
+        self.ask(Command::PreviewWidget { style }, |c, reply| {
+            let again = std::mem::take(&mut c.widget_preview).again;
+            if let Err(e) = reply {
+                c.notify(&e);
+            } else if again {
+                c.preview_widget();
+            }
+        });
+    }
+
+    fn choose_widget(&mut self, index: usize) {
+        if let Some(name) = self.widgets.name_at(index) {
+            self.command(Command::UseWidget { name });
+        }
+    }
+
+    fn save_widget(&mut self) {
+        let title = WidgetLook::get(&self.window).get_new_name();
+        let mut style = Box::new(self.widgets.draft.clone());
+        style.name = store::name(title.trim()).into();
+        self.ask(Command::SaveWidget { style }, |c, reply| {
+            let saved = reply.is_ok();
+            c.show_widgets(reply);
+            if saved {
+                c.notify(texts().widget_saved);
+            }
+        });
+    }
+
+    fn delete_widget(&mut self) {
+        let name = self.widgets.draft.name.clone();
+        self.ask(Command::DeleteWidget { name }, Self::show_widgets);
+    }
+
+    // ---- lyrics ---------------------------------------------------------
+
     /// Fetches the lyrics if they are on screen and not there yet.
     fn load_lyrics(&mut self) {
         let video_id = match &self.player.state.track {
@@ -719,9 +813,9 @@ impl Controller {
     fn go(&mut self, section: Section) {
         if matches!(
             section,
-            Section::Player | Section::Style | Section::Look | Section::Account
+            Section::Player | Section::Style | Section::Look | Section::Widget | Section::Account
         ) {
-            if section == Section::Look {
+            if matches!(section, Section::Look | Section::Widget) {
                 self.looks.search_fonts();
             }
             if section == Section::Account && self.app().get_account_name().is_empty() {

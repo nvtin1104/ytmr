@@ -1,7 +1,10 @@
-//! Colors of a theme, fixed or taken from the cover.
+//! Colors of a theme or of the widget, fixed or taken from the cover.
 
 use slint::{Color, Rgb8Pixel};
-use ytmr_core::theme::{self, WaveColor};
+use ytmr_core::{
+    theme::{self, Background, Colors, WaveColor},
+    widget::WidgetStyle,
+};
 
 use crate::Theme;
 
@@ -24,13 +27,21 @@ pub struct Palette {
 impl Palette {
     /// `cover` is the main hue of the cover, when there is one.
     pub fn new(look: &theme::Theme, cover: Option<Color>) -> Self {
+        Self::from(&look.colors, &look.background, look.wave.color, cover)
+    }
+
+    pub fn of_widget(style: &WidgetStyle, cover: Option<Color>) -> Self {
+        Self::from(&style.colors, &style.background, style.wave.color, cover)
+    }
+
+    fn from(colors: &Colors, back: &Background, wave: WaveColor, cover: Option<Color>) -> Self {
         let bright = cover.map_or(ACCENT, |color| {
             let hsv = color.to_hsva();
             Color::from_hsva(hsv.hue, hsv.saturation.clamp(0.35, 0.72), 0.95, 1.0)
         });
-        let accent = parse(&look.colors.accent).unwrap_or(bright);
-        let second = parse(&look.colors.second).unwrap_or_else(|| neighbor(accent));
-        let background = parse(&look.colors.background).unwrap_or_else(|| match cover {
+        let accent = parse(&colors.accent).unwrap_or(bright);
+        let second = parse(&colors.second).unwrap_or_else(|| neighbor(accent));
+        let background = parse(&colors.background).unwrap_or_else(|| match cover {
             Some(color) => {
                 let hsv = color.to_hsva();
                 Color::from_hsva(hsv.hue, hsv.saturation.min(0.45), 0.10, 1.0)
@@ -41,10 +52,10 @@ impl Palette {
             accent,
             second,
             background,
-            text: parse(&look.colors.text).unwrap_or_else(|| readable_on(background)),
+            text: parse(&colors.text).unwrap_or_else(|| readable_on(background)),
             on_accent: readable_on(accent),
-            fade: parse(&look.background.second).unwrap_or(accent),
-            wave: match look.wave.color {
+            fade: parse(&back.second).unwrap_or(accent),
+            wave: match wave {
                 WaveColor::Accent => [accent; 2],
                 WaveColor::Two => [accent, second],
                 WaveColor::Cover => [bright, neighbor(bright)],

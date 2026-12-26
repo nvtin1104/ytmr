@@ -18,6 +18,7 @@ mod snapshots;
 mod style;
 mod wave;
 mod widget;
+mod widgets;
 
 slint::include_modules!();
 

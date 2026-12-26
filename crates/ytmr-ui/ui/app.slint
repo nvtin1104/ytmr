@@ -1,5 +1,5 @@
 import { Theme, Icons } from "theme.slint";
-import { App, Item, Look, PresetCard, Row, RowKind, Section, Style, ThemeCard, Waves } from "model.slint";
+import { App, Item, Look, PresetCard, Row, RowKind, Section, Style, ThemeCard, Waves, WidgetCard, WidgetLook } from "model.slint";
 import { Cover, Icon, IconButton } from "controls.slint";
 import { AccountPage } from "account.slint";
 import { LanguagePage } from "language.slint";
@@ -10,9 +10,10 @@ import { StylePage } from "style.slint";
 import { PlayerBar } from "transport.slint";
 import { Backdrop } from "wave.slint";
 import { WidgetWindow } from "widget.slint";
+import { WidgetPage } from "widget-page.slint";
 
 export { WidgetWindow }
-export { App, Theme, Item, Look, PresetCard, Row, RowKind, Section, Style, ThemeCard, Waves }
+export { App, Theme, Item, Look, PresetCard, Row, RowKind, Section, Style, ThemeCard, Waves, WidgetCard, WidgetLook }
 
 component NavButton inherits Rectangle {
     in property <string> icon;
@@ -32,18 +33,25 @@ component NavButton inherits Rectangle {
     }
     HorizontalLayout {
         padding-left: Look.icons-only ? 10px : 12px;
+        padding-right: 2px;
         spacing: 12px;
-        alignment: start;
         Icon {
             text: root.icon;
             color: root.active ? Theme.accent : Theme.text;
             width: 20px;
         }
-        if !Look.icons-only: Text {
-            text: root.text;
-            font-size: 14px * Theme.scale;
-            color: Theme.text;
-            vertical-alignment: center;
+        // No space before the children: they are buttons with air around their icon.
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            if !Look.icons-only: Text {
+                text: root.text;
+                font-size: 14px * Theme.scale;
+                color: Theme.text;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+                overflow: elide;
+            }
+            @children
         }
     }
 }
@@ -215,7 +223,18 @@ export component MainWindow inherits Window {
                         NavButton {
                             icon: Icons.widget;
                             text: @tr("Floating widget");
-                            clicked => { App.toggle-widget(); }
+                            active: App.section == Section.widget;
+                            clicked => { App.go(Section.widget); }
+                            // The page has the same button.
+                            if !Look.icons-only: VerticalLayout {
+                                alignment: center;
+                                IconButton {
+                                    icon: Icons.show;
+                                    label: @tr("Show or hide the widget");
+                                    size: 28px;
+                                    clicked => { App.toggle-widget(); }
+                                }
+                            }
                         }
                         NavButton {
                             icon: Icons.globe;
@@ -231,7 +250,7 @@ export component MainWindow inherits Window {
                 Rectangle {
                     horizontal-stretch: 1;
                     clip: true;
-                    if App.section != Section.player && App.section != Section.style && App.section != Section.look && App.section != Section.account: BrowsePage {
+                    if App.section != Section.player && App.section != Section.style && App.section != Section.look && App.section != Section.widget && App.section != Section.account: BrowsePage {
                         width: 100%;
                         height: 100%;
                     }
@@ -244,6 +263,10 @@ export component MainWindow inherits Window {
                         height: 100%;
                     }
                     if App.section == Section.look: LookPage {
+                        width: 100%;
+                        height: 100%;
+                    }
+                    if App.section == Section.widget: WidgetPage {
                         width: 100%;
                         height: 100%;
                     }

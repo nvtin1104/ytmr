@@ -1,47 +1,60 @@
 //! Controller of the floating widget. Lives on the UI thread.
 
-use std::{cell::RefCell, fs, path::PathBuf, time::Duration};
+use std::{cell::RefCell, collections::BTreeMap, fs, path::PathBuf, time::Duration};
 
 use serde::{Deserialize, Serialize};
 use slint::{
-    ComponentHandle, Global, Timer, TimerMode,
+    ComponentHandle, Global, LogicalSize, Timer, TimerMode,
     winit_030::{
         EventResult, WinitWindowAccessor,
         winit::{
             dpi::{PhysicalPosition, PhysicalSize},
             event::WindowEvent,
-            platform::windows::{CornerPreference, WindowAttributesExtWindows},
+            platform::windows::{WindowAttributesExtWindows, WindowExtWindows},
         },
     },
 };
+use windows_sys::Win32::Foundation::RECT;
 use ytmr_core::{
     paths,
     protocol::{Command, Message, Role},
-    theme,
+    store,
+    widget::{self, WidgetStyle, clamp_size},
 };
 
 use crate::{
-    App, Look, Theme, Waves, WidgetWindow, desktop, language,
+    App, Look, Waves, WidgetLook, WidgetWindow, desktop, language,
     link::{self, Event, Host},
-    looks,
-    palette::Palette,
-    pictures,
+    looks, pictures,
     player::Player,
-    quit, raise, wave,
+    quit, raise, wave, widgets,
 };
 
+/// Logical, as the user sees it.
+type Size = (u32, u32);
+
+/// What the user did to the window. Kept here and not by the host, which only
+/// knows how the styles look.
 #[derive(Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
 struct Settings {
     /// Top left corner in physical pixels.
     position: Option<(i32, i32)>,
-    medium: bool,
-    /// Percent, from the theme; kept to be right before the host answers.
-    zoom: Option<u32>,
+    /// Where the user dragged the edges to, by name of the style.
+    sizes: BTreeMap<String, Size>,
 }
 
 fn settings_file() -> Option<PathBuf> {
     Some(paths::config_dir()?.join("widget.toml"))
+}
+
+fn original(style: &WidgetStyle) -> Size {
+    (style.window.width, style.window.height)
+}
+
+fn physical((width, height): Size, scale: f64) -> PhysicalSize<i32> {
+    let pixels = |v: u32| (f64::from(v) * scale).round() as i32;
+    PhysicalSize::new(pixels(width), pixels(height))
 }
 
 impl Settings {
@@ -62,21 +75,33 @@ impl Settings {
         }
     }
 
-    fn size(&self) -> PhysicalSize<i32> {
-        let scale = desktop::scale() * f64::from(self.zoom.unwrap_or(100)) / 100.0;
-        let height = if self.medium { 136.0 } else { 64.0 };
-        PhysicalSize::new((320.0 * scale) as i32, (height * scale) as i32)
+    fn size(&self, style: &WidgetStyle) -> Size {
+        let (width, height) = self
+            .sizes
+            .get(&style.name)
+            .copied()
+            .unwrap_or(original(style));
+        clamp_size(width, height)
+    }
+
+    fn set_size(&mut self, style: &WidgetStyle, size: Size) {
+        if size == original(style) {
+            self.sizes.remove(&style.name);
+        } else {
+            self.sizes.insert(style.name.clone(), size);
+        }
     }
 
     /// Where it was, or the bottom right corner if that is off screen now.
-    fn start(&self) -> PhysicalPosition<i32> {
-        let size = self.size();
-        if let Some((x, y)) = self.position
-            && let Some(area) = desktop::screen_at(x + size.width / 2, y + size.height / 2)
-        {
-            return desktop::inside(&area, PhysicalPosition::new(x, y), size);
+    fn start(&self, size: Size) -> PhysicalPosition<i32> {
+        if let Some((x, y)) = self.position {
+            let size = physical(size, desktop::scale_at(x, y));
+            if let Some(area) = desktop::screen_at(x + size.width / 2, y + size.height / 2) {
+                return desktop::inside(&area, PhysicalPosition::new(x, y), size);
+            }
         }
         let area = desktop::work_area();
+        let size = physical(size, desktop::scale());
         let margin = (16.0 * desktop::scale()) as i32;
         PhysicalPosition::new(
             area.right - size.width - margin,
@@ -85,13 +110,40 @@ impl Settings {
     }
 }
 
+/// Where a window goes when its size changes, away from the edges of the screen
+/// it is nearest to.
+fn grown(
+    area: &RECT,
+    position: PhysicalPosition<i32>,
+    old: PhysicalSize<i32>,
+    new: PhysicalSize<i32>,
+) -> PhysicalPosition<i32> {
+    let mut target = position;
+    if position.x + old.width / 2 > (area.left + area.right) / 2 {
+        target.x += old.width - new.width;
+    }
+    if position.y + old.height / 2 > (area.top + area.bottom) / 2 {
+        target.y += old.height - new.height;
+    }
+    desktop::inside(area, target, new)
+}
+
+/// The style in use, before the host is there to ask.
+fn style_from_disk() -> WidgetStyle {
+    let folder = paths::config_dir().unwrap_or_default().join(widget::FOLDER);
+    let name = ytmr_core::settings::Settings::load().widget;
+    store::pick(store::load_all(&folder), &name)
+}
+
 struct Controller {
     window: WidgetWindow,
     host: Host,
     player: Player,
-    look: Box<theme::Theme>,
+    style: Box<WidgetStyle>,
     settings: Settings,
     save: Timer,
+    /// Runs while the size keeps changing.
+    settle: Timer,
 }
 
 thread_local! {
@@ -111,17 +163,22 @@ fn with(f: impl FnOnce(&mut Controller)) {
 
 pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let settings = Settings::load();
-    let start = settings.clone();
+    let style = style_from_disk();
+    let size = settings.size(&style);
+    let position = settings.start(size);
+    let corners = desktop::corners(style.window.radius);
     desktop::select_backend(move |attributes| {
         attributes
-            .with_position(start.start())
+            .with_position(position)
             .with_skip_taskbar(true)
-            .with_corner_preference(CornerPreference::Round)
+            .with_corner_preference(corners)
     })?;
     let window = WidgetWindow::new()?;
     language::start(&App::get(&window));
-    window.set_medium(settings.medium);
-    Look::get(&window).set_widget_size(settings.zoom.unwrap_or(100) as f32);
+    WidgetLook::get(&window).set_shown(widgets::card(&style, None));
+    window
+        .window()
+        .set_size(LogicalSize::new(size.0 as f32, size.1 as f32));
     let host = link::connect(Role::Widget, |event| {
         let _ = slint::invoke_from_event_loop(move || with(|c| c.on_event(event)));
     });
@@ -134,7 +191,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         }
         with(|c| {
             c.player.read_color();
-            c.show_theme();
+            c.show_style();
         });
     });
 
@@ -149,19 +206,22 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     bind(&window);
     window.show()?;
     window.window().on_winit_window_event(|_, event| {
-        if let WindowEvent::Moved(position) = event {
-            let position = *position;
-            with(|c| c.moved(position));
+        match *event {
+            WindowEvent::Moved(position) => with(|c| c.moved(position)),
+            WindowEvent::Resized(size) => with(|c| c.resized(size)),
+            _ => {}
         }
         EventResult::Propagate
     });
+    desktop::set_opacity(window.window(), style.window.opacity);
     CONTROLLER.set(Some(Controller {
         window,
         host,
         player: Player::default(),
-        look: Box::default(),
+        style: style.into(),
         settings,
         save: Timer::default(),
+        settle: Timer::default(),
     }));
 
     let clock = Timer::default();
@@ -212,7 +272,7 @@ fn bind(window: &WidgetWindow) {
             });
         }
     });
-    window.on_toggle_size(|| with(|c| c.toggle_size()));
+    window.on_original_size(|| with(|c| c.original_size()));
     window.on_dismiss(quit);
 }
 
@@ -235,24 +295,15 @@ impl Controller {
                 self.player.update(&App::get(&self.window), state);
                 self.app().set_connected(false);
                 wave::set_process(None);
-                self.show_theme();
+                self.show_style();
             }
             Event::Refused => quit(),
             Event::Message(message) => match *message {
                 Message::State(state) => {
                     self.player.update(&App::get(&self.window), state);
-                    self.show_theme();
+                    self.show_style();
                 }
-                Message::Theme(theme) => {
-                    self.look = theme;
-                    looks::show_on(&Look::get(&self.window), &self.look);
-                    desktop::set_opacity(self.window.window(), self.look.widget.opacity);
-                    let zoom = Some(self.look.widget.size);
-                    if self.settings.zoom.unwrap_or(100) != self.look.widget.size {
-                        self.resize(|s| s.zoom = zoom);
-                    }
-                    self.show_theme();
-                }
+                Message::Widget(style) => self.use_style(style),
                 Message::Sound(process) => wave::set_process(process),
                 Message::Language(chosen) => {
                     language::show(&self.app(), chosen);
@@ -260,59 +311,143 @@ impl Controller {
                 }
                 Message::Focus => raise(self.window.window()),
                 Message::Close => quit(),
-                Message::Queue(_) | Message::Preset(_) | Message::Reply { .. } => {}
+                Message::Queue(_)
+                | Message::Preset(_)
+                | Message::Theme(_)
+                | Message::Reply { .. } => {}
             },
         }
     }
 
-    fn show_theme(&self) {
-        let palette = Palette::new(&self.look, self.player.color);
-        palette.apply(&Theme::get(&self.window), &self.look);
-        wave::set_look(&self.look.wave, palette.wave);
-        wave::update(self.player.state.playing, self.look.wave.widget);
+    fn show_style(&self) {
+        let card = widgets::card(&self.style, self.player.color);
+        wave::set_look(&(&self.style.wave).into(), [card.wave_from, card.wave_to]);
+        wave::update(self.player.state.playing, self.style.wave.show);
+        WidgetLook::get(&self.window).set_shown(card);
     }
 
-    fn toggle_size(&mut self) {
-        self.resize(|s| s.medium = !s.medium);
-        self.window.set_medium(self.settings.medium);
+    fn use_style(&mut self, style: Box<WidgetStyle>) {
+        let old = std::mem::replace(&mut self.style, style);
+        let window = &self.style.window;
+        desktop::set_opacity(self.window.window(), window.opacity);
+        self.window.window().with_winit_window(|w| {
+            w.set_corner_preference(desktop::corners(window.radius));
+        });
+        // Whoever changes the original size wants to see it.
+        if old.name == self.style.name && original(&old) != original(&self.style) {
+            self.settings.sizes.remove(&self.style.name);
+        }
+        self.resize();
+        self.show_style();
     }
 
-    /// Moves the window so that it grows in the right direction. The size itself
-    /// follows from what it shows.
-    fn resize(&mut self, change: impl FnOnce(&mut Settings)) {
-        let old = self.settings.size();
-        change(&mut self.settings);
-        let new = self.settings.size();
-        let Some(position) = self
-            .window
-            .window()
-            .with_winit_window(|w| w.outer_position().ok())
-            .flatten()
-        else {
+    fn original_size(&mut self) {
+        self.settings.sizes.remove(&self.style.name);
+        self.resize();
+    }
+
+    /// Gives the window the size its style should have.
+    fn resize(&mut self) {
+        let window = self.window.window();
+        let new = physical(
+            self.settings.size(&self.style),
+            window.scale_factor().into(),
+        );
+        let old = window.size();
+        let old = PhysicalSize::new(old.width as i32, old.height as i32);
+        if new == old {
             return;
-        };
-        // Grow away from the edge of the screen it sits at.
-        let center = position.y + old.height / 2;
-        if let Some(area) = desktop::screen_at(position.x + old.width / 2, center) {
-            let mut target = position;
-            if center > (area.top + area.bottom) / 2 {
-                target.y += old.height - new.height;
-            }
-            let target = desktop::inside(&area, target, new);
-            self.window
-                .window()
-                .with_winit_window(|w| w.set_outer_position(target));
+        }
+        let position = window.with_winit_window(|w| w.outer_position().ok());
+        if let Some(position) = position.flatten()
+            && let Some(area) =
+                desktop::screen_at(position.x + old.width / 2, position.y + old.height / 2)
+        {
+            let target = grown(&area, position, old, new);
+            window.with_winit_window(|w| w.set_outer_position(target));
             self.settings.position = Some((target.x, target.y));
         }
-        self.settings.save();
+        window.set_size(slint::PhysicalSize::new(
+            new.width as u32,
+            new.height as u32,
+        ));
+        self.save_later();
+    }
+
+    /// The user drags an edge, or `resize` had its way.
+    fn resized(&mut self, size: PhysicalSize<u32>) {
+        // Minimized windows have none.
+        if size.width == 0 || size.height == 0 {
+            return;
+        }
+        let size = size.to_logical::<f64>(self.window.window().scale_factor().into());
+        let size = clamp_size(size.width.round() as u32, size.height.round() as u32);
+        self.settings.set_size(&self.style, size);
+        self.save_later();
+        // Every size needs pictures of its own, so wait for the last one.
+        pictures::pause(true);
+        self.settle
+            .start(TimerMode::SingleShot, Duration::from_millis(250), || {
+                pictures::pause(false);
+            });
     }
 
     fn moved(&mut self, position: PhysicalPosition<i32>) {
         self.settings.position = Some((position.x, position.y));
-        // Many of these arrive during a move.
+        self.save_later();
+    }
+
+    /// Many changes arrive during a move.
+    fn save_later(&mut self) {
         self.save
             .start(TimerMode::SingleShot, Duration::from_secs(1), || {
                 with(|c| c.settings.save());
             });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn every_style_has_its_own_size() {
+        let text = "position = [3, 4]\nmedium = true\nzoom = 150\n";
+        let mut settings: Settings = toml::from_str(text).unwrap();
+        assert_eq!(settings.position, Some((3, 4)));
+        let mut style = WidgetStyle::default();
+        assert_eq!(settings.size(&style), (320, 64));
+        settings.set_size(&style, (400, 100));
+        let text = toml::to_string(&settings).unwrap();
+        assert!(toml::from_str::<Settings>(&text).unwrap() == settings);
+        assert_eq!(settings.size(&style), (400, 100));
+
+        style.name = "Của tôi".into();
+        assert_eq!(settings.size(&style), (320, 64));
+        settings.sizes.insert(style.name.clone(), (9999, 1));
+        assert_eq!(settings.size(&style), (640, 56));
+        // Back at the original there is nothing to remember.
+        settings.set_size(&style, (320, 64));
+        assert_eq!(settings.sizes.len(), 1);
+    }
+
+    #[test]
+    fn grows_away_from_the_edge() {
+        let area = RECT {
+            left: 0,
+            top: 0,
+            right: 1000,
+            bottom: 700,
+        };
+        let (small, large) = (PhysicalSize::new(300, 100), PhysicalSize::new(400, 300));
+        let put = |x, y| {
+            let target = grown(&area, PhysicalPosition::new(x, y), small, large);
+            (target.x, target.y)
+        };
+        assert_eq!(put(10, 10), (10, 10));
+        assert_eq!(put(690, 590), (590, 390));
+        // Never off the screen, even from the middle of it.
+        assert_eq!(put(349, 290), (349, 290));
+        assert_eq!(put(-50, 650), (0, 400));
     }
 }

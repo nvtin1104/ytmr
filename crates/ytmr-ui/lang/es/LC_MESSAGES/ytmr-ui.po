@@ -251,9 +251,6 @@ msgstr "Volumen"
 msgid "Queue"
 msgstr "Cola"
 
-msgid "Window and floating widget"
-msgstr "Ventana y widget flotante"
-
 msgid "Rounded corners"
 msgstr "Esquinas redondeadas"
 
@@ -262,12 +259,6 @@ msgstr "Barra lateral solo con iconos"
 
 msgid "Low bar at the bottom"
 msgstr "Barra inferior compacta"
-
-msgid "Opacity of the widget"
-msgstr "Opacidad del widget"
-
-msgid "Size of the widget"
-msgstr "Tamaño del widget"
 
 msgid "Theme name"
 msgstr "Nombre del tema"
@@ -461,12 +452,6 @@ msgstr "Abrir Youtube MWrap"
 msgid "Hide widget"
 msgstr "Ocultar widget"
 
-msgid "Make smaller"
-msgstr "Reducir"
-
-msgid "Make larger"
-msgstr "Ampliar"
-
 msgid "Account"
 msgstr "Cuenta"
 
@@ -502,3 +487,42 @@ msgstr "Quita tu cuenta de Google de esta aplicación. Los estilos y los temas s
 
 msgid "Cancel"
 msgstr "Cancelar"
+
+msgid "Window"
+msgstr "Ventana"
+
+msgid "Show or hide the widget"
+msgstr "Mostrar u ocultar el widget"
+
+msgid "Layout"
+msgstr "Diseño"
+
+msgid "Cover"
+msgstr "Portada"
+
+msgid "Cover behind everything"
+msgstr "Portada de fondo"
+
+msgid "Show when there is room"
+msgstr "Mostrar si hay espacio"
+
+msgid "Previous and next"
+msgstr "Anterior y siguiente"
+
+msgid "Time"
+msgstr "Tiempo"
+
+msgid "Size and window"
+msgstr "Tamaño y ventana"
+
+msgid "Original width"
+msgstr "Ancho original"
+
+msgid "Original height"
+msgstr "Alto original"
+
+msgid "Style name"
+msgstr "Nombre del estilo"
+
+msgid "Drag an edge or a corner of the widget to resize it. Every style remembers its size; double-click to go back to the original one."
+msgstr "Arrastra un borde o una esquina del widget para cambiar su tamaño. Cada estilo recuerda el suyo; haz doble clic para volver al original."

@@ -16,16 +16,18 @@ use ytmr_core::{
     model::{PlayerState, Track},
     store::Stored,
     theme::{Backdrop, Layout, Progress, Shape, Theme, WaveColor, WaveStyle},
+    widget::{self, WidgetStyle},
 };
 
 use crate::{
-    App, Item, Look, MainWindow, Section, Theme as Colors, Waves, WidgetWindow,
+    App, Item, Look, MainWindow, Section, Theme as Colors, Waves, WidgetLook, WidgetWindow,
     looks::{self, Looks},
     palette::Palette,
     pictures,
     player::Player,
     style::Styles,
     wave,
+    widgets::{self, Widgets},
 };
 
 struct Paper;
@@ -149,6 +151,7 @@ fn take_all() {
     let styles = Styles::new(&window);
     let mut looks = Looks::new(&window);
     looks.search_fonts();
+    let mut widgets = Widgets::new(&window);
     let speak = |language| crate::language::show(&App::get(&window), Some(language));
     app.set_languages(ModelRc::new(VecModel::from(vec!["x".into()])));
     speak(Language::Vi);
@@ -209,6 +212,10 @@ fn take_all() {
     show(&busy);
     app.set_section(Section::Look);
     studio.take("look");
+    widgets.set_cover(player.color);
+    widgets.show();
+    app.set_section(Section::Widget);
+    studio.take("widget page");
     app.set_section(Section::Style);
     studio.take("style");
     app.set_section(Section::Account);
@@ -228,6 +235,9 @@ fn take_all() {
         studio.resize(900, 560, 1.0);
         app.set_section(Section::Look);
         studio.take(&format!("small look {name}"));
+        widgets.show();
+        app.set_section(Section::Widget);
+        studio.take(&format!("small widget page {name}"));
         app.set_section(Section::Style);
         studio.take(&format!("small style {name}"));
         app.set_section(Section::Account);
@@ -236,10 +246,23 @@ fn take_all() {
         studio.resize(900, 3000, 1.0);
         app.set_section(Section::Look);
         studio.take(&format!("long look {name}"));
+        app.set_section(Section::Widget);
+        studio.take(&format!("long widget page {name}"));
     }
     speak(Language::Vi);
     styles.show();
+    widgets.show();
     studio.resize(1120, 690, 1.0);
+    // Other choices show other settings.
+    let mut style = WidgetStyle::bundled().pop().unwrap();
+    style.window = widget::Window {
+        width: 640,
+        height: 480,
+        ..style.window
+    };
+    widgets.set_current(style);
+    app.set_section(Section::Widget);
+    studio.take("widget page backdrop");
     busy.window.icons_only = true;
     busy.window.compact_bar = true;
     busy.text.size = 120;
@@ -247,6 +270,15 @@ fn take_all() {
     show(&busy);
     app.set_section(Section::Look);
     studio.take("compact");
+    app.set_section(Section::Widget);
+    studio.take("compact widget page");
+    busy.window.icons_only = false;
+    show(&busy);
+    studio.resize(900, 560, 1.0);
+    studio.take("small widget page large text");
+    busy.window.icons_only = true;
+    show(&busy);
+    studio.resize(1120, 690, 1.0);
     app.set_section(Section::Player);
     studio.take("compact player");
     window.hide().unwrap();
@@ -266,22 +298,48 @@ fn take_all() {
     looks::bind_drawings(&Look::get(&widget), &Waves::get(&widget));
     player.update(&app, state());
     widget.show().unwrap();
-    for (name, size, kind) in [
-        ("small", 100, Backdrop::Glow),
-        ("large", 150, Backdrop::Cover),
-    ] {
-        for medium in [false, true] {
-            busy.widget.size = size;
-            busy.background.kind = kind;
-            busy.wave.widget = true;
-            busy.wave.style = WaveStyle::Flow;
-            busy.text.size = 100;
-            widget.set_medium(medium);
-            looks::show_on(&Look::get(&widget), &busy);
-            dress(&busy, &Colors::get(&widget), &player);
-            let height = if medium { 136 } else { 64 };
-            studio.resize(320 * size / 100, height * size / 100, 1.0);
-            studio.take(&format!("widget {name} {medium}"));
+    let wear = |studio: &mut Studio, style: &WidgetStyle, size: (u32, u32), scale: f32| {
+        let card = widgets::card(style, player.color);
+        wave::set_look(&(&style.wave).into(), [card.wave_from, card.wave_to]);
+        WidgetLook::get(&widget).set_shown(card);
+        let pixels = |v: u32| (v as f32 * scale).round() as u32;
+        studio.resize(pixels(size.0), pixels(size.1), scale);
+        studio.take(&format!(
+            "widget {} {}x{} {scale}",
+            style.name, size.0, size.1
+        ));
+    };
+    for style in WidgetStyle::bundled() {
+        for size in [(200, 56), (320, 64), (320, 136), (220, 280), (640, 480)] {
+            wear(&mut studio, &style, size, 1.0);
+        }
+        let own = (style.window.width, style.window.height);
+        wear(&mut studio, &style, own, 1.5);
+    }
+    // Odd shapes, and everything at once.
+    for style in [WaveStyle::Flow, WaveStyle::Mirror] {
+        let mut full = WidgetStyle {
+            name: format!("full {style:?}"),
+            ..Default::default()
+        };
+        full.wave.show = true;
+        full.wave.style = style;
+        full.wave.color = WaveColor::Two;
+        full.player.progress = Progress::Wavy;
+        full.player.cover_shape = Shape::Round;
+        full.background.kind = Backdrop::Gradient;
+        full.text.size = 120;
+        for size in [
+            (200, 56),
+            (440, 64),
+            (640, 99),
+            (200, 100),
+            (320, 136),
+            (200, 170),
+            (200, 480),
+            (480, 480),
+        ] {
+            wear(&mut studio, &full, size, 1.0);
         }
     }
 }

@@ -1,0 +1,419 @@
+// The floating widget in one of its styles. The window itself, the large preview
+// and the cards all use this, so they look the same. Everything about the style
+// comes from the card, nothing from `Theme` and `Look`, which belong to the app.
+
+import { Icons } from "theme.slint";
+import { App, Look, Waves, WidgetCard } from "model.slint";
+import { Bar, BarLine, Icon } from "controls.slint";
+import { Record } from "miniature.slint";
+
+// A round button, or only its picture.
+component Key inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    in property <color> ink;
+    in property <color> hover;
+    in property <color> rest: transparent;
+    in property <float> part: 0.45;
+    in property <bool> live;
+    in property <bool> enabled: true;
+    callback clicked();
+    private property <bool> hot;
+
+    height: self.width;
+    border-radius: self.width / 2;
+    background: root.hot && root.enabled ? root.hover : root.rest;
+    opacity: root.enabled ? 1 : 0.4;
+    Icon {
+        text: root.icon;
+        size: root.width * root.part;
+        color: root.ink;
+    }
+    // Pictures of buttons are nothing to click or to read out.
+    if root.live: Rectangle {
+        accessible-role: button;
+        accessible-label: root.label;
+        accessible-enabled: root.enabled;
+        accessible-action-default => { root.clicked(); }
+        TouchArea {
+            enabled: root.enabled;
+            mouse-cursor: pointer;
+            changed has-hover => { root.hot = self.has-hover; }
+            clicked => { root.clicked(); }
+        }
+    }
+}
+
+component Art inherits Rectangle {
+    in property <WidgetCard> card;
+    in property <float> zoom;
+    border-radius: root.card.shape == 2 ? root.width / 2
+        : root.card.shape == 1 ? 0px : min(root.card.radius * 1px * root.zoom, root.width / 8);
+    background: root.card.background.mix(root.card.text, 0.85);
+    clip: true;
+    Icon {
+        text: Icons.music;
+        size: root.width * 0.35;
+        color: root.card.text.with-alpha(0.62);
+    }
+    Image {
+        width: 100%;
+        height: 100%;
+        source: App.thumb == "" || root.width < 1phx ? @image-url("") : App.picture(App.thumb, ceil(self.width / 1phx), App.pictures);
+    }
+}
+
+component Behind inherits Rectangle {
+    in property <WidgetCard> card;
+    in property <bool> live;
+    in property <bool> sideways;
+    // The cover is what this layout is about, so texts get their own shade.
+    in property <bool> shaded;
+    private property <int> kind: root.card.kind == 3 ? max(root.card.backdrop, 3) : root.card.backdrop;
+    private property <color> glow: root.card.background.mix(root.card.accent, 0.72);
+    private property <color> shade: root.card.background;
+    private property <float> dim: root.card.dim / 100;
+    // Whole steps for the window, so that dragging its edge does not make a
+    // picture for every size.
+    private property <int> step: root.live ? 64 : 1;
+    private property <int> columns: ceil(root.width / 1phx / root.step) * root.step;
+    private property <int> lines: ceil(root.height / 1phx / root.step) * root.step;
+    private property <string> source: root.kind == 3 ? App.thumb : root.card.picture;
+
+    clip: true;
+    background: root.kind == 0
+        ? (root.sideways ? @linear-gradient(100deg, root.glow 0%, root.shade 80%)
+            : @linear-gradient(180deg, root.glow 0%, root.shade 75%))
+        : root.kind == 2 ? @linear-gradient(root.card.angle * 1deg, root.shade 0%, root.card.fade 100%)
+        : root.shade;
+
+    if root.kind >= 3: Image {
+        x: 0;
+        y: 0;
+        width: root.columns * 1phx;
+        height: root.lines * 1phx;
+        image-fit: cover;
+        source: root.live ? Look.scene(root.source, root.columns, root.lines, root.card.blur, App.pictures)
+            : Look.small-scene(root.source, root.columns, root.lines, root.card.blur, App.pictures);
+    }
+    if root.kind >= 3: Rectangle {
+        background: root.shaded
+            ? @linear-gradient(180deg, root.shade.with-alpha(root.dim * 0.1) 0%, root.shade.with-alpha(root.dim * 0.25) 40%, root.shade.with-alpha(root.dim) 100%)
+            : root.shade.with-alpha(root.dim);
+    }
+    if root.card.wave >= 0: Image {
+        // Mirrored bars and the line swing around the middle, others stand on
+        // the ground.
+        private property <bool> middle: root.card.wave >= 2;
+        x: 0;
+        y: self.middle ? round((parent.height - self.height) / 2 / 1phx) * 1phx : parent.height - self.height;
+        width: 100%;
+        height: round(parent.height * root.card.wave-height / 100 / 1phx) * 1phx;
+        source: root.live
+            ? Waves.draw(root.card.wave, round(self.width / 1phx), round(self.height / 1phx), Waves.frame)
+            : Waves.still(root.card.wave, round(self.width / 1phx), round(self.height / 1phx),
+                root.card.wave-from, root.card.wave-to, root.card.wave-opacity, 100);
+    }
+}
+
+export component WidgetView inherits Rectangle {
+    in property <WidgetCard> card;
+    // Moves with the music and can be used. Otherwise it is a picture.
+    in property <bool> live;
+    // Pictures are often smaller than the widget they show.
+    in property <float> zoom: 1;
+    // Windows rounds the window itself, pictures have to do it on their own.
+    in property <length> rounding;
+    callback drag();
+    callback original-size();
+    callback dismiss();
+
+    pure function snap(at: length) -> length {
+        return round(at / 1phx) * 1phx;
+    }
+
+    // How things are arranged: 0 in one row, 1 with the cover on the left, 2 with
+    // the cover on top.
+    private property <int> form: root.height < 100px * root.zoom ? 0 : root.width < root.height * 1.2 ? 2 : 1;
+    // A pixel of the design, which grows with the widget up to a point.
+    private property <float> grow: root.form == 2
+        ? clamp(min(root.width / 220px, root.height / 280px) / root.zoom, 0.85, 1.8)
+        : clamp(min(root.width / 320px, root.height / (root.form == 0 ? 64px : 136px)) / root.zoom, 0.85, 1.5);
+    private property <length> u: 1px * root.grow * root.zoom;
+    private property <float> wordy: root.card.text-size / 100;
+
+    private property <bool> pictured: root.card.kind < 2;
+    private property <length> pad: (root.form == 0 ? 8 : 12) * root.u;
+    private property <length> inner: root.width - 2 * root.pad;
+    // The arm of a record reaches beyond it.
+    private property <float> reach: root.card.kind == 1 ? 1.07 : 1;
+
+    // Texts, the progress bar and the buttons below each other, unless in a row.
+    private property <float> title-size: root.form == 0 || root.pictured ? 13 : root.card.kind == 2 ? 20 : 16;
+    private property <length> texts: (root.title-size + 11) * 1.42 * root.wordy * root.u;
+    private property <length> below: root.texts + 56 * root.u;
+
+    private property <length> side: root.snap(!root.pictured ? 0px
+        : root.form == 0 ? min(root.height - 2 * root.pad, root.width * 0.28)
+        : root.form == 1 ? min(root.height - 2 * root.pad, max(root.inner - 184 * root.u, root.inner * 0.42) / root.reach)
+        : min(root.inner / root.reach, root.height - 2 * root.pad - 10 * root.u - root.below));
+    private property <length> side-x: root.snap(root.form == 2 ? (root.width - root.side * root.reach) / 2 : root.pad);
+    private property <length> side-y: root.snap(root.form == 2
+        ? (root.height - root.side - 10 * root.u - root.below) / 2 : (root.height - root.side) / 2);
+
+    // The column with everything but the cover.
+    private property <length> column-x: root.form == 2 ? root.pad
+        : root.pictured ? root.side-x + root.side * root.reach + (root.form == 0 ? 10 : 12) * root.u : 12 * root.u;
+    private property <length> column-wide: root.width - root.column-x - root.pad;
+    private property <length> column-high: root.form == 2 && root.pictured ? root.below
+        : root.pictured ? min(root.height - 2 * root.pad, max(root.side, 112 * root.u))
+        : min(root.height - 2 * root.pad, root.below);
+    private property <length> column-y: root.form == 2 && root.pictured ? root.side-y + root.side + 10 * root.u
+        : root.card.kind == 3 ? root.height - root.pad - root.column-high : (root.height - root.column-high) / 2;
+
+    // Texts higher than that make way for the buttons in the corner.
+    private property <bool> below-corner: root.column-y >= (root.pictured ? 26 : 48) * root.u;
+
+    // What fits. The first to go is the time, then the heart, then the buttons for
+    // other songs.
+    private property <length> main: (root.form == 0 ? 34 : 36) * root.u;
+    private property <length> other: 30 * root.u;
+    private property <length> gap: 2 * root.u;
+    private property <length> heart: (root.form == 0 ? 30 : 34) * root.u;
+    private property <length> clock: (root.form == 0 ? 74 * root.wordy : 34 * min(root.wordy, 1.1)) * root.u;
+    private property <length> spare: root.form == 0
+        ? root.column-wide - 20 * root.u - 10 * root.u - root.main - 110 * root.u : root.column-wide - root.main;
+    private property <length> skip-room: 2 * (root.other + root.gap);
+    private property <bool> skip: root.card.skip && root.spare >= root.skip-room;
+    private property <length> like-room: (root.card.skip ? root.skip-room : 0px) + root.heart + (root.form == 0 ? root.gap : 0px);
+    private property <bool> like: root.card.like && root.spare >= root.like-room;
+    private property <length> time-room: (root.card.skip ? root.skip-room : 0px)
+        + (root.card.like ? root.heart + (root.form == 0 ? root.gap : 0px) : 0px) + root.clock;
+    private property <bool> time: root.card.time && root.spare >= root.time-room;
+
+    // Where the play button is; the others are around it.
+    private property <length> play-x: root.form == 0
+        ? root.width - 28 * root.u - (root.like ? root.heart + root.gap : 0px) - (root.skip ? root.other + root.gap : 0px) - root.main
+        : root.column-x + ((root.time ? root.clock : 0px) + root.column-wide - (root.like ? root.heart : 0px) - root.main) / 2;
+    private property <length> play-y: root.form == 0 ? (root.height - root.main) / 2 : root.column-y + root.column-high - root.main;
+    private property <length> first-x: root.play-x - (root.skip ? root.other + root.gap : 0px);
+
+    private property <float> played: App.duration > 0 ? clamp(App.position / App.duration, 0, 1) : root.live ? 0 : 0.4;
+    private property <color> hover: root.card.text.with-alpha(0.11);
+    private property <color> dim: root.card.text.with-alpha(0.62);
+    // Buttons in the corner may lie over the cover.
+    private property <color> corner: root.form != 0 && (root.card.kind == 3 || root.side-x + root.side > root.width - 26 * root.u)
+        ? root.card.background.with-alpha(0.5) : transparent;
+
+    // Slint only cuts corners that are set here, not where this is used.
+    border-radius: root.rounding;
+    clip: true;
+
+    Behind {
+        width: 100%;
+        height: 100%;
+        card: root.card;
+        live: root.live;
+        sideways: root.form != 2;
+        shaded: root.card.kind == 3 && root.form != 0;
+    }
+    if root.live: TouchArea {
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                root.drag();
+            }
+        }
+        double-clicked => { root.original-size(); }
+        scroll-event(event) => {
+            App.set-volume(clamp(App.volume + (event.delta-y > 0 ? 5 : -5), 0, 100));
+            return accept;
+        }
+    }
+
+    if root.card.kind == 0: Art {
+        x: root.side-x;
+        y: root.side-y;
+        width: root.side;
+        height: root.side;
+        card: root.card;
+        zoom: root.zoom;
+    }
+    if root.card.kind == 1: Record {
+        private property <float> turned;
+        x: root.side-x;
+        y: root.side-y;
+        width: root.side;
+        height: root.side;
+        accent: root.card.accent;
+        angle: self.turned;
+        playing: App.playing;
+        Timer {
+            interval: 100ms;
+            running: root.live && App.playing;
+            triggered => { parent.turned = mod(parent.turned + 16, 360); }
+        }
+    }
+    if root.live && root.pictured: TouchArea {
+        x: root.side-x;
+        y: root.side-y;
+        width: root.side;
+        height: root.side;
+        accessible-role: button;
+        accessible-label: @tr("Open Youtube MWrap");
+        accessible-action-default => { App.open-window(); }
+        mouse-cursor: pointer;
+        clicked => { App.open-window(); }
+    }
+
+    VerticalLayout {
+        x: root.column-x;
+        y: root.form == 0 ? 0px : root.column-y;
+        width: root.form != 0 ? root.column-wide - (root.below-corner ? 0px : 20 * root.u)
+            : root.first-x - 10 * root.u - (root.time ? root.clock : 0px) - root.column-x;
+        height: root.form == 0 ? root.height : root.column-high - 56 * root.u;
+        alignment: center;
+        spacing: root.u;
+        Text {
+            text: App.title == "" ? @tr("Nothing playing yet") : App.title;
+            font-family: root.card.font;
+            font-size: root.title-size * root.u * root.wordy;
+            font-weight: root.title-size > 13 ? 700 : 600;
+            color: root.card.text;
+            horizontal-alignment: root.form == 2 && root.pictured ? center : left;
+            overflow: elide;
+        }
+        Text {
+            text: App.ad ? @tr("Advertisement") : App.artist;
+            font-family: root.card.font;
+            font-size: 11 * root.u * root.wordy;
+            color: root.dim;
+            horizontal-alignment: root.form == 2 && root.pictured ? center : left;
+            overflow: elide;
+        }
+    }
+
+    if root.form == 0 && root.played > 0: Rectangle {
+        private property <length> thick: max(1px, (root.card.progress == 1 ? 4 : 2) * root.u);
+        x: 0;
+        y: parent.height - self.height;
+        width: root.snap(parent.width * root.played);
+        height: root.card.progress == 2 ? root.snap(9 * root.u) : self.thick;
+        background: root.card.progress == 2 ? transparent : root.card.accent;
+        if root.card.progress == 2: Image {
+            width: 100%;
+            height: 100%;
+            source: Look.squiggle(round(self.width / 1phx), round(self.height / 1phx), 2 * root.u / 1phx, root.card.accent);
+        }
+    }
+    if root.form != 0 && !root.live: BarLine {
+        x: root.column-x;
+        y: root.play-y - self.height;
+        width: root.column-wide;
+        height: 20 * root.u;
+        look: root.card.progress;
+        zoom: root.u / 1px;
+        ratio: root.played;
+        accent: root.card.accent;
+        line: root.card.text.with-alpha(0.14);
+    }
+    if root.form != 0 && root.live: Bar {
+        x: root.column-x;
+        y: root.play-y - self.height;
+        width: root.column-wide;
+        height: 20 * root.u;
+        look: root.card.progress;
+        zoom: root.u / 1px;
+        accent: root.card.accent;
+        line: root.card.text.with-alpha(0.14);
+        label: @tr("Playback position");
+        value: App.position;
+        maximum: App.duration;
+        enabled: !App.ad && App.duration > 0;
+        released(value) => { App.seek(value); }
+    }
+
+    if root.time: Text {
+        x: root.form == 0 ? root.first-x - 6 * root.u - self.width : root.column-x;
+        y: root.play-y;
+        width: root.clock;
+        height: root.main;
+        text: root.form == 0 && App.duration-text != "" ? App.position-text + " / " + App.duration-text : App.position-text;
+        font-family: root.card.font;
+        font-size: 11 * root.u * root.wordy;
+        color: root.dim;
+        horizontal-alignment: root.form == 0 ? right : left;
+        vertical-alignment: center;
+    }
+    if root.skip: Key {
+        x: root.first-x;
+        y: root.play-y + (root.main - self.width) / 2;
+        width: root.other;
+        icon: Icons.previous;
+        label: @tr("Previous");
+        ink: root.card.text;
+        hover: root.hover;
+        live: root.live;
+        clicked => { App.previous(); }
+    }
+    Key {
+        x: root.play-x;
+        y: root.play-y;
+        width: root.main;
+        icon: App.playing ? Icons.pause : Icons.play;
+        label: App.playing ? @tr("Pause") : @tr("Play");
+        ink: root.card.on-accent;
+        rest: root.card.accent;
+        hover: root.card.accent.brighter(0.12);
+        live: root.live;
+        clicked => { App.toggle(); }
+    }
+    if root.skip: Key {
+        x: root.play-x + root.main + root.gap;
+        y: root.play-y + (root.main - self.width) / 2;
+        width: root.other;
+        icon: Icons.next;
+        label: @tr("Next");
+        ink: root.card.text;
+        hover: root.hover;
+        live: root.live;
+        clicked => { App.next(); }
+    }
+    if root.like: Key {
+        x: root.form == 0 ? root.width - 28 * root.u - self.width : root.column-x + root.column-wide - self.width;
+        y: root.play-y + (root.main - self.width) / 2;
+        width: root.heart;
+        icon: App.liked ? Icons.heart-full : Icons.heart;
+        label: App.liked ? @tr("Unlike") : @tr("Like");
+        ink: App.liked ? root.card.accent : root.card.text;
+        hover: root.hover;
+        live: root.live;
+        enabled: !root.live || (App.video-id != "" && App.signed-in);
+        clicked => { App.toggle-like(); }
+    }
+
+    Key {
+        x: root.width - self.width - 4 * root.u;
+        y: 4 * root.u;
+        width: 20 * root.u;
+        icon: Icons.close;
+        label: @tr("Hide widget");
+        ink: root.card.text;
+        rest: root.corner;
+        hover: root.corner == transparent ? root.hover : root.card.background;
+        live: root.live;
+        clicked => { root.dismiss(); }
+    }
+    // Where there is no cover to click.
+    if !root.pictured: Key {
+        x: root.width - self.width - 4 * root.u;
+        y: 26 * root.u;
+        width: 20 * root.u;
+        icon: Icons.widget;
+        label: @tr("Open Youtube MWrap");
+        ink: root.card.text;
+        rest: root.corner;
+        hover: root.corner == transparent ? root.hover : root.card.background;
+        live: root.live;
+        clicked => { App.open-window(); }
+    }
+}

@@ -57,6 +57,7 @@ struct Pictures {
     clock: u64,
     changed: Rc<dyn Fn()>,
     announced: bool,
+    paused: bool,
 }
 
 thread_local! {
@@ -92,7 +93,21 @@ pub fn start(budget: usize, workers: usize, changed: impl Fn() + 'static) {
         clock: 0,
         changed: Rc::new(changed),
         announced: false,
+        paused: false,
     }));
+}
+
+/// While paused nothing is fetched, and what is there stands in for sizes that are
+/// not. For windows whose size changes with every movement of the mouse.
+pub fn pause(paused: bool) {
+    let changed = PICTURES.with_borrow_mut(|p| {
+        let p = p.as_mut()?;
+        (std::mem::replace(&mut p.paused, paused) && !paused).then(|| p.changed.clone())
+    });
+    // It will ask for pictures itself.
+    if let Some(changed) = changed {
+        changed();
+    }
 }
 
 /// The picture if it is there, otherwise an empty one while it is fetched.
@@ -195,6 +210,15 @@ impl Pictures {
         if let Some(entry) = self.entries.get_mut(&key) {
             entry.used = self.clock;
             return entry.image.clone();
+        }
+        if self.paused {
+            let similar = |k: &Key| k.source == key.source && k.kind == key.kind;
+            let known = self
+                .entries
+                .iter()
+                .filter(|(k, e)| similar(k) && e.bytes > 0);
+            let nearest = known.min_by_key(|(k, _)| k.width.abs_diff(key.width));
+            return nearest.and_then(|(_, e)| e.image.clone());
         }
         let _ = self.jobs.send(key.clone());
         self.entries.insert(
@@ -382,6 +406,29 @@ mod tests {
                 assert_eq!(back.dimensions(), (200, 90));
             }
         }
+    }
+
+    #[test]
+    fn makes_do_with_what_is_there_while_paused() {
+        start(1000, 0, || {});
+        let key = |size| Key {
+            source: "a".into(),
+            width: size,
+            height: size,
+            kind: Kind::Cover,
+        };
+        for size in [4, 9] {
+            get("a", size);
+            arrived(key(size), Some(Pixels::new(size, size)));
+        }
+        pause(true);
+        assert_eq!(get("a", 5).size().width, 4);
+        assert_eq!(get("a", 8).size().width, 9);
+        assert_eq!(get("b", 8).size().width, 0);
+        assert!(wanted().is_empty());
+        pause(false);
+        assert_eq!(get("a", 5).size().width, 0);
+        assert_eq!(wanted().len(), 1);
     }
 
     #[test]

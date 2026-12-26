@@ -251,9 +251,6 @@ msgstr "음량"
 msgid "Queue"
 msgstr "대기열"
 
-msgid "Window and floating widget"
-msgstr "창과 플로팅 위젯"
-
 msgid "Rounded corners"
 msgstr "모서리 둥글기"
 
@@ -262,12 +259,6 @@ msgstr "사이드바에 아이콘만 표시"
 
 msgid "Low bar at the bottom"
 msgstr "아래쪽 막대 낮게"
-
-msgid "Opacity of the widget"
-msgstr "위젯 불투명도"
-
-msgid "Size of the widget"
-msgstr "위젯 크기"
 
 msgid "Theme name"
 msgstr "테마 이름"
@@ -461,12 +452,6 @@ msgstr "Youtube MWrap 열기"
 msgid "Hide widget"
 msgstr "위젯 숨기기"
 
-msgid "Make smaller"
-msgstr "작게"
-
-msgid "Make larger"
-msgstr "크게"
-
 msgid "Account"
 msgstr "계정"
 
@@ -502,3 +487,42 @@ msgstr "이 앱에서 Google 계정을 제거합니다. 플레이스타일과 �
 
 msgid "Cancel"
 msgstr "취소"
+
+msgid "Window"
+msgstr "창"
+
+msgid "Show or hide the widget"
+msgstr "위젯 표시/숨기기"
+
+msgid "Layout"
+msgstr "레이아웃"
+
+msgid "Cover"
+msgstr "커버"
+
+msgid "Cover behind everything"
+msgstr "커버를 배경으로"
+
+msgid "Show when there is room"
+msgstr "공간이 있을 때 표시"
+
+msgid "Previous and next"
+msgstr "이전 곡과 다음 곡"
+
+msgid "Time"
+msgstr "시간"
+
+msgid "Size and window"
+msgstr "크기와 창"
+
+msgid "Original width"
+msgstr "원래 너비"
+
+msgid "Original height"
+msgstr "원래 높이"
+
+msgid "Style name"
+msgstr "스타일 이름"
+
+msgid "Drag an edge or a corner of the widget to resize it. Every style remembers its size; double-click to go back to the original one."
+msgstr "위젯의 가장자리나 모서리를 끌어 크기를 바꿀 수 있습니다. 크기는 스타일마다 기억되며, 두 번 클릭하면 원래 크기로 돌아갑니다."

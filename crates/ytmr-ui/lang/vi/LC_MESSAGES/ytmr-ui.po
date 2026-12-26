@@ -251,9 +251,6 @@ msgstr "Âm lượng"
 msgid "Queue"
 msgstr "Hàng đợi"
 
-msgid "Window and floating widget"
-msgstr "Cửa sổ và widget nổi"
-
 msgid "Rounded corners"
 msgstr "Bo góc"
 
@@ -262,12 +259,6 @@ msgstr "Thanh bên chỉ có biểu tượng"
 
 msgid "Low bar at the bottom"
 msgstr "Thanh phát gọn"
-
-msgid "Opacity of the widget"
-msgstr "Độ đậm của widget"
-
-msgid "Size of the widget"
-msgstr "Cỡ widget"
 
 msgid "Theme name"
 msgstr "Tên giao diện"
@@ -461,12 +452,6 @@ msgstr "Mở Youtube MWrap"
 msgid "Hide widget"
 msgstr "Ẩn widget"
 
-msgid "Make smaller"
-msgstr "Thu nhỏ"
-
-msgid "Make larger"
-msgstr "Phóng to"
-
 msgid "Account"
 msgstr "Tài khoản"
 
@@ -502,3 +487,42 @@ msgstr "Gỡ tài khoản Google của bạn khỏi app này. Playstyle và giao
 
 msgid "Cancel"
 msgstr "Hủy"
+
+msgid "Window"
+msgstr "Cửa sổ"
+
+msgid "Show or hide the widget"
+msgstr "Hiện hoặc ẩn widget"
+
+msgid "Layout"
+msgstr "Bố cục"
+
+msgid "Cover"
+msgstr "Bìa"
+
+msgid "Cover behind everything"
+msgstr "Bìa làm nền"
+
+msgid "Show when there is room"
+msgstr "Hiện khi đủ chỗ"
+
+msgid "Previous and next"
+msgstr "Bài trước và bài sau"
+
+msgid "Time"
+msgstr "Thời gian"
+
+msgid "Size and window"
+msgstr "Kích thước và cửa sổ"
+
+msgid "Original width"
+msgstr "Chiều rộng gốc"
+
+msgid "Original height"
+msgstr "Chiều cao gốc"
+
+msgid "Style name"
+msgstr "Tên kiểu"
+
+msgid "Drag an edge or a corner of the widget to resize it. Every style remembers its size; double-click to go back to the original one."
+msgstr "Kéo cạnh hoặc góc của widget để đổi kích thước. Mỗi kiểu nhớ kích thước riêng; bấm đúp để về kích thước gốc."

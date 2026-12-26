@@ -1,0 +1,269 @@
+// Choosing and changing styles of the floating widget.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { App, WidgetCard, WidgetLook } from "model.slint";
+import { Chip, Choice, Toggle } from "controls.slint";
+import { BackgroundGroup, ColorGroup, WaveGroup } from "groups.slint";
+import { CardSpot, Group, SaveBar, Setting, Slider } from "settings.slint";
+import { WidgetView } from "widget-view.slint";
+
+// The widget at its original size, or smaller where that is too large.
+component Picture inherits Rectangle {
+    in property <WidgetCard> card;
+    private property <float> zoom: min(1, min(root.width / 1px / root.card.width, root.height / 1px / root.card.height));
+    WidgetView {
+        x: round((parent.width - self.width) / 2 / 1phx) * 1phx;
+        y: round((parent.height - self.height) / 2 / 1phx) * 1phx;
+        width: round(root.card.width * root.zoom * 1px / 1phx) * 1phx;
+        height: round(root.card.height * root.zoom * 1px / 1phx) * 1phx;
+        // The same as in desktop.rs: Windows rounds windows in these ways only.
+        rounding: (root.card.radius < 2 ? 0px : root.card.radius < 6 ? 4px : 8px) * root.zoom;
+        opacity: root.card.opacity / 100;
+        card: root.card;
+        zoom: root.zoom;
+    }
+}
+
+component Card inherits CardSpot {
+    in property <WidgetCard> card;
+    in property <bool> active;
+    callback clicked();
+
+    border-radius: Theme.small-radius;
+    background: touch.has-hover ? Theme.hover : Theme.surface;
+    border-width: root.active ? 2px : 1px;
+    border-color: root.active ? Theme.accent : touch.has-hover ? Theme.dim : Theme.line;
+    accessible-role: button;
+    accessible-label: root.card.name;
+    accessible-action-default => { root.clicked(); }
+
+    Picture {
+        x: 10px;
+        y: 10px;
+        width: root.width - 20px;
+        height: 100px;
+        card: root.card;
+    }
+    Text {
+        x: 10px;
+        y: 114px;
+        width: root.width - 20px;
+        height: root.height - 114px;
+        text: root.card.name;
+        font-size: 13px * Theme.scale;
+        font-weight: 600;
+        color: Theme.text;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component LayoutGroup inherits Group {
+    title: @tr("Layout");
+    Choice {
+        options: [@tr("Cover"), @tr("Vinyl"), @tr("Minimal"), @tr("Cover behind everything")];
+        current: WidgetLook.layout;
+        picked(i) => { WidgetLook.layout = i; WidgetLook.edited(); }
+    }
+    if WidgetLook.layout == 0: Setting {
+        text: @tr("Cover shape");
+        Choice {
+            options: [@tr("Rounded"), @tr("Square"), @tr("Round")];
+            current: WidgetLook.cover-shape;
+            picked(i) => { WidgetLook.cover-shape = i; WidgetLook.edited(); }
+        }
+    }
+    Setting {
+        text: @tr("Progress bar");
+        Choice {
+            options: [@tr("Thin"), @tr("Thick"), @tr("Wavy")];
+            current: WidgetLook.progress;
+            picked(i) => { WidgetLook.progress = i; WidgetLook.edited(); }
+        }
+    }
+    Setting {
+        text: @tr("Show when there is room");
+        VerticalLayout {
+            Toggle {
+                text: @tr("Previous and next");
+                checked: WidgetLook.skip;
+                toggled(on) => { WidgetLook.skip = on; WidgetLook.edited(); }
+            }
+            Toggle {
+                text: @tr("Like");
+                checked: WidgetLook.like;
+                toggled(on) => { WidgetLook.like = on; WidgetLook.edited(); }
+            }
+            Toggle {
+                text: @tr("Time");
+                checked: WidgetLook.time;
+                toggled(on) => { WidgetLook.time = on; WidgetLook.edited(); }
+            }
+        }
+    }
+}
+
+component WindowGroup inherits Group {
+    title: @tr("Size and window");
+    Slider {
+        text: @tr("Original width");
+        value: WidgetLook.width + " px";
+        number: WidgetLook.width;
+        low: 200;
+        high: 640;
+        step: 10;
+        changed(v) => { WidgetLook.width = v; WidgetLook.edited(); }
+    }
+    Slider {
+        text: @tr("Original height");
+        value: WidgetLook.height + " px";
+        number: WidgetLook.height;
+        low: 56;
+        high: 480;
+        step: 4;
+        changed(v) => { WidgetLook.height = v; WidgetLook.edited(); }
+    }
+    Slider {
+        text: @tr("Rounded corners");
+        value: WidgetLook.radius + " px";
+        number: WidgetLook.radius;
+        high: 40;
+        step: 1;
+        changed(v) => { WidgetLook.radius = v; WidgetLook.edited(); }
+    }
+    Slider {
+        text: @tr("Opacity");
+        number: WidgetLook.opacity;
+        low: 40;
+        changed(v) => { WidgetLook.opacity = v; WidgetLook.edited(); }
+    }
+}
+
+export component WidgetPage inherits Rectangle {
+    // The preview stays in sight while the settings scroll.
+    private property <length> aside: clamp(root.width * 0.40, 270px, 420px);
+    private property <length> inner: root.width - root.aside - 24px - 24px - 16px;
+    private property <int> per-row: max(2, floor(root.inner / 190px));
+    private property <length> card: 114px + 32px * max(1, Theme.scale);
+
+    VerticalLayout {
+        SaveBar {
+            title: @tr("Floating widget");
+            placeholder: @tr("Style name");
+            name: WidgetLook.name;
+            new-name <=> WidgetLook.new-name;
+            changed: WidgetLook.changed;
+            delete-text: WidgetLook.delete-text;
+            save => { WidgetLook.save(); }
+            delete => { WidgetLook.delete(); }
+        }
+        HorizontalLayout {
+            vertical-stretch: 1;
+            ScrollView {
+                horizontal-stretch: 1;
+                content-width: root.inner + 40px;
+                content-height: content.preferred-height;
+                content := VerticalLayout {
+                    width: root.inner + 40px;
+                    padding-left: 24px;
+                    padding-right: 16px;
+                    padding-bottom: 24px;
+                    spacing: 16px;
+                    Rectangle {
+                        height: ceil(WidgetLook.widgets.length / root.per-row) * (root.card + 10px) - 10px;
+                        for card[i] in WidgetLook.widgets: Card {
+                            index: i;
+                            per-row: root.per-row;
+                            room: root.inner;
+                            tall: root.card;
+                            card: card;
+                            active: i == WidgetLook.current;
+                            clicked => { WidgetLook.choose(i); }
+                        }
+                    }
+                    LayoutGroup { }
+                    BackgroundGroup {
+                        backdrop <=> WidgetLook.backdrop;
+                        fade <=> WidgetLook.fade;
+                        angle <=> WidgetLook.angle;
+                        picture <=> WidgetLook.picture;
+                        blur <=> WidgetLook.blur;
+                        dim <=> WidgetLook.dim;
+                        fade-shown: WidgetLook.shown.fade;
+                        pictures-only: WidgetLook.layout == 3;
+                        edited => { WidgetLook.edited(); }
+                        choose-picture => { WidgetLook.choose-picture(); }
+                    }
+                    ColorGroup {
+                        accent <=> WidgetLook.accent;
+                        second <=> WidgetLook.second;
+                        background-color <=> WidgetLook.background;
+                        text <=> WidgetLook.text;
+                        font <=> WidgetLook.font;
+                        text-size <=> WidgetLook.text-size;
+                        accent-shown: WidgetLook.shown.accent;
+                        second-shown: WidgetLook.shown.second;
+                        background-shown: WidgetLook.shown.background;
+                        text-shown: WidgetLook.shown.text;
+                        edited => { WidgetLook.edited(); }
+                    }
+                    WaveGroup {
+                        style <=> WidgetLook.wave-style;
+                        colors <=> WidgetLook.wave-color;
+                        sensitivity <=> WidgetLook.sensitivity;
+                        tall <=> WidgetLook.wave-height;
+                        smooth <=> WidgetLook.smooth;
+                        strong <=> WidgetLook.wave-opacity;
+                        edited => { WidgetLook.edited(); }
+                        Toggle {
+                            text: @tr("On the floating widget");
+                            checked: WidgetLook.wave;
+                            toggled(on) => { WidgetLook.wave = on; WidgetLook.edited(); }
+                        }
+                    }
+                    WindowGroup { }
+                }
+            }
+            VerticalLayout {
+                width: root.aside + 24px;
+                padding-right: 24px;
+                padding-bottom: 24px;
+                spacing: 14px;
+                alignment: start;
+                Rectangle {
+                    height: min(root.height - 68px - 24px - 130px * Theme.scale, root.aside);
+                    border-radius: Theme.radius;
+                    border-width: 1px;
+                    border-color: Theme.line;
+                    background: Theme.surface;
+                    Picture {
+                        x: 16px;
+                        y: 16px;
+                        width: parent.width - 32px;
+                        height: parent.height - 32px;
+                        card: WidgetLook.shown;
+                    }
+                }
+                HorizontalLayout {
+                    alignment: center;
+                    Chip {
+                        text: @tr("Show or hide the widget");
+                        clicked => { App.toggle-widget(); }
+                    }
+                }
+                Text {
+                    text: @tr("Drag an edge or a corner of the widget to resize it. Every style remembers its size; double-click to go back to the original one.");
+                    font-size: 12px * Theme.scale;
+                    color: Theme.dim;
+                    wrap: word-wrap;
+                    horizontal-alignment: center;
+                }
+            }
+        }
+    }
+}

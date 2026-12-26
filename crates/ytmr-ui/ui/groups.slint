@@ -1,0 +1,380 @@
+// Groups of settings that themes and styles of the widget have in common.
+
+import { Theme, Icons } from "theme.slint";
+import { Look } from "model.slint";
+import { Chip, Choice, Field, Icon, Toggle } from "controls.slint";
+import { Group, Setting, Slider } from "settings.slint";
+
+component Swatch inherits Rectangle {
+    in property <string> label;
+    in property <brush> fill;
+    in property <bool> active;
+    callback clicked();
+
+    width: 26px;
+    height: 32px;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+    Rectangle {
+        width: 24px;
+        height: 24px;
+        border-radius: 12px;
+        background: root.fill;
+        border-width: root.active ? 3px : 1px;
+        border-color: root.active ? Theme.text : Theme.line;
+        @children
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Any color: a field for how strong and light it is, and a bar for its hue. The
+// text field below it does the same without a mouse.
+component ColorField inherits HorizontalLayout {
+    in-out property <float> hue;
+    in-out property <float> strong;
+    in-out property <float> light;
+    callback picked();
+
+    height: 120px;
+    spacing: 10px;
+    Rectangle {
+        horizontal-stretch: 1;
+        border-radius: 8px;
+        clip: true;
+        background: @linear-gradient(90deg, #ffffff 0%, hsv(root.hue, 1, 1) 100%);
+        Rectangle {
+            background: @linear-gradient(180deg, #00000000 0%, #000000 100%);
+        }
+        Rectangle {
+            x: root.strong * parent.width - 7px;
+            y: (1 - root.light) * parent.height - 7px;
+            width: 14px;
+            height: 14px;
+            border-radius: 7px;
+            border-width: 2px;
+            border-color: root.light > 0.6 && root.strong < 0.5 ? #000000 : #ffffff;
+        }
+        TouchArea {
+            mouse-cursor: crosshair;
+            function pick() {
+                root.strong = clamp(self.mouse-x / self.width, 0, 1);
+                root.light = clamp(1 - self.mouse-y / self.height, 0, 1);
+                root.picked();
+            }
+            pointer-event(event) => {
+                if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                    self.pick();
+                }
+            }
+            moved => { self.pick(); }
+        }
+    }
+    Rectangle {
+        width: 22px;
+        border-radius: 8px;
+        background: @linear-gradient(180deg, #ff0000 0%, #ffff00 16.7%, #00ff00 33.3%, #00ffff 50%, #0000ff 66.7%, #ff00ff 83.3%, #ff0000 100%);
+        Rectangle {
+            y: root.hue / 360 * parent.height - 3px;
+            width: parent.width + 4px;
+            height: 6px;
+            border-radius: 3px;
+            border-width: 1px;
+            border-color: #000000;
+            background: #ffffff;
+        }
+        TouchArea {
+            mouse-cursor: ns-resize;
+            function pick() {
+                root.hue = clamp(self.mouse-y / self.height, 0, 1) * 359.9;
+                // On a grey, nothing would seem to happen.
+                root.strong = max(root.strong, 0.05);
+                root.picked();
+            }
+            pointer-event(event) => {
+                if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                    self.pick();
+                }
+            }
+            moved => { self.pick(); }
+        }
+    }
+}
+
+component ColorPicker inherits Setting {
+    in property <string> automatic;
+    // As written in the theme, and as it looks now.
+    in property <string> hex;
+    in property <color> shown;
+    in property <[{hex: string, shown: color}]> colors;
+    callback picked(hex: string);
+    private property <bool> open;
+
+    HorizontalLayout {
+        alignment: start;
+        spacing: 5px;
+        Chip {
+            text: root.automatic;
+            active: root.hex == "";
+            clicked => { root.picked(""); }
+        }
+        for color in root.colors: Swatch {
+            label: root.text + " " + color.hex;
+            fill: color.shown;
+            active: root.hex == color.hex;
+            clicked => { root.picked(color.hex); }
+        }
+        Swatch {
+            label: root.text + ": " + @tr("Any color");
+            fill: root.shown;
+            active: root.open;
+            clicked => {
+                if (!root.open) {
+                    field.hue = root.shown.to-hsv().hue;
+                    field.strong = root.shown.to-hsv().saturation;
+                    field.light = root.shown.to-hsv().value;
+                }
+                root.open = !root.open;
+            }
+            Icon {
+                text: Icons.palette;
+                size: 12px;
+                color: root.shown.to-hsv().value > 0.7 ? #000000 : #ffffff;
+            }
+        }
+    }
+    field := ColorField {
+        visible: root.open;
+        height: root.open ? 120px : 0px;
+        picked => { root.picked(Look.hex(hsv(self.hue, self.strong, self.light))); }
+    }
+    if root.open: Field {
+        text: root.hex;
+        placeholder: @tr("{}, e.g. #ff4d5e", root.text);
+        accepted => { root.picked(self.text); }
+    }
+}
+
+export component ColorGroup inherits Group {
+    in-out property <string> accent;
+    in-out property <string> second;
+    in-out property <string> background-color;
+    in-out property <string> text;
+    in-out property <string> font;
+    in-out property <float> text-size;
+    // What they look like now.
+    in property <color> accent-shown;
+    in property <color> second-shown;
+    in property <color> background-shown;
+    in property <color> text-shown;
+    callback edited();
+
+    title: @tr("Colors and text");
+    ColorPicker {
+        text: @tr("Accent color");
+        automatic: @tr("From cover");
+        hex: root.accent;
+        shown: root.accent-shown;
+        colors: [
+            { hex: "#ff4d5e", shown: #ff4d5e }, { hex: "#ff9f43", shown: #ff9f43 },
+            { hex: "#3ddc97", shown: #3ddc97 }, { hex: "#4dabf7", shown: #4dabf7 },
+            { hex: "#b388ff", shown: #b388ff },
+        ];
+        picked(hex) => { root.accent = hex; root.edited(); }
+    }
+    ColorPicker {
+        text: @tr("Second color");
+        automatic: @tr("Automatic");
+        hex: root.second;
+        shown: root.second-shown;
+        colors: [
+            { hex: "#ff5fd2", shown: #ff5fd2 }, { hex: "#ffd166", shown: #ffd166 },
+            { hex: "#5eead4", shown: #5eead4 }, { hex: "#4dabf7", shown: #4dabf7 },
+            { hex: "#a78bfa", shown: #a78bfa },
+        ];
+        picked(hex) => { root.second = hex; root.edited(); }
+    }
+    ColorPicker {
+        text: @tr("Background color");
+        automatic: @tr("From cover");
+        hex: root.background-color;
+        shown: root.background-shown;
+        colors: [
+            { hex: "#121214", shown: #121214 }, { hex: "#1c1512", shown: #1c1512 },
+            { hex: "#10131f", shown: #10131f }, { hex: "#0f1f1a", shown: #0f1f1a },
+            { hex: "#f3f0ea", shown: #f3f0ea },
+        ];
+        picked(hex) => { root.background-color = hex; root.edited(); }
+    }
+    ColorPicker {
+        text: @tr("Text color");
+        automatic: @tr("Automatic");
+        hex: root.text;
+        shown: root.text-shown;
+        colors: [
+            { hex: "#ffffff", shown: #ffffff }, { hex: "#ffe8c7", shown: #ffe8c7 },
+            { hex: "#c7e8ff", shown: #c7e8ff }, { hex: "#141416", shown: #141416 },
+        ];
+        picked(hex) => { root.text = hex; root.edited(); }
+    }
+    Setting {
+        text: @tr("Font");
+        value: root.font;
+        Field {
+            text <=> Look.font-search;
+            placeholder: @tr("Search the fonts on this computer");
+            edited => { Look.search-fonts(); }
+        }
+        Choice {
+            options: Look.fonts;
+            chosen: root.font;
+            picked(i) => { root.font = Look.fonts[i]; root.edited(); }
+        }
+    }
+    Slider {
+        text: @tr("Text size");
+        number: root.text-size;
+        low: 85;
+        high: 120;
+        changed(v) => { root.text-size = v; root.edited(); }
+    }
+}
+
+export component BackgroundGroup inherits Group {
+    in-out property <int> backdrop;
+    in-out property <string> fade;
+    in-out property <float> angle;
+    in-out property <string> picture;
+    in-out property <float> blur;
+    in-out property <float> dim;
+    in property <color> fade-shown;
+    // Always the cover or a picture.
+    in property <bool> pictures-only;
+    private property <int> kind: root.pictures-only ? max(root.backdrop, 3) : root.backdrop;
+    callback edited();
+    callback choose-picture();
+
+    title: @tr("Background");
+    if !root.pictures-only: Choice {
+        options: [@tr("Glow"), @tr("One color"), @tr("Gradient"), @tr("Album cover"), @tr("Your picture")];
+        current: root.backdrop;
+        picked(i) => {
+            root.backdrop = i;
+            root.edited();
+            if (i == 4 && root.picture == "") {
+                root.choose-picture();
+            }
+        }
+    }
+    if root.pictures-only: Choice {
+        options: [@tr("Album cover"), @tr("Your picture")];
+        current: root.kind - 3;
+        picked(i) => {
+            root.backdrop = i + 3;
+            root.edited();
+            if (i == 1 && root.picture == "") {
+                root.choose-picture();
+            }
+        }
+    }
+    if root.kind == 2: ColorPicker {
+        text: @tr("Second background color");
+        automatic: @tr("Accent color");
+        hex: root.fade;
+        shown: root.fade-shown;
+        colors: [
+            { hex: "#2a1c4d", shown: #2a1c4d }, { hex: "#4a1d3f", shown: #4a1d3f },
+            { hex: "#12395c", shown: #12395c }, { hex: "#0f4a3c", shown: #0f4a3c },
+            { hex: "#5c3512", shown: #5c3512 },
+        ];
+        picked(hex) => { root.fade = hex; root.edited(); }
+    }
+    if root.kind == 2: Slider {
+        text: @tr("Direction");
+        value: root.angle + "°";
+        number: root.angle;
+        high: 355;
+        changed(v) => { root.angle = v; root.edited(); }
+    }
+    if root.kind == 4: Choice {
+        options: [@tr("Choose a picture…")];
+        picked(i) => { root.choose-picture(); }
+    }
+    if root.kind >= 3: Slider {
+        text: @tr("Blur");
+        number: root.blur;
+        changed(v) => { root.blur = v; root.edited(); }
+    }
+    if root.kind >= 3: Slider {
+        text: @tr("Darken with the background color");
+        number: root.dim;
+        high: 95;
+        changed(v) => { root.dim = v; root.edited(); }
+    }
+    @children
+}
+
+export component WaveGroup inherits Group {
+    in-out property <int> style;
+    in-out property <int> colors;
+    in-out property <float> sensitivity;
+    in-out property <float> tall;
+    in-out property <float> smooth;
+    in-out property <float> strong;
+    in property <bool> ring;
+    callback edited();
+
+    title: @tr("Waves of the music");
+    // Where they are.
+    @children
+    Setting {
+        text: @tr("Style");
+        Choice {
+            options: root.ring ? [@tr("Flow"), @tr("Bars"), @tr("Mirrored bars"), @tr("Line"), @tr("Around the cover")]
+                : [@tr("Flow"), @tr("Bars"), @tr("Mirrored bars"), @tr("Line")];
+            current: root.style;
+            picked(i) => { root.style = i; root.edited(); }
+        }
+    }
+    if root.ring && root.style == 4: Text {
+        text: @tr("Goes around the big cover and the record. Elsewhere it shows as flow.");
+        font-size: 12px * Theme.scale;
+        color: Theme.dim;
+        wrap: word-wrap;
+    }
+    Setting {
+        text: @tr("Color");
+        Choice {
+            options: [@tr("Accent color"), @tr("Two colors"), @tr("From cover")];
+            current: root.colors;
+            picked(i) => { root.colors = i; root.edited(); }
+        }
+    }
+    Slider {
+        text: @tr("Sensitivity");
+        number: root.sensitivity;
+        low: 30;
+        high: 200;
+        changed(v) => { root.sensitivity = v; root.edited(); }
+    }
+    Slider {
+        text: @tr("Height");
+        number: root.tall;
+        low: 20;
+        changed(v) => { root.tall = v; root.edited(); }
+    }
+    Slider {
+        text: @tr("Smoothness");
+        number: root.smooth;
+        changed(v) => { root.smooth = v; root.edited(); }
+    }
+    Slider {
+        text: @tr("Opacity");
+        number: root.strong;
+        low: 10;
+        changed(v) => { root.strong = v; root.edited(); }
+    }
+}

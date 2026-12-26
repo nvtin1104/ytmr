@@ -251,9 +251,6 @@ msgstr "音量"
 msgid "Queue"
 msgstr "キュー"
 
-msgid "Window and floating widget"
-msgstr "ウィンドウとミニウィジェット"
-
 msgid "Rounded corners"
 msgstr "角の丸み"
 
@@ -262,12 +259,6 @@ msgstr "サイドバーをアイコンだけにする"
 
 msgid "Low bar at the bottom"
 msgstr "下のバーを低くする"
-
-msgid "Opacity of the widget"
-msgstr "ウィジェットの不透明度"
-
-msgid "Size of the widget"
-msgstr "ウィジェットの大きさ"
 
 msgid "Theme name"
 msgstr "テーマ名"
@@ -461,12 +452,6 @@ msgstr "Youtube MWrap を開く"
 msgid "Hide widget"
 msgstr "ウィジェットを隠す"
 
-msgid "Make smaller"
-msgstr "小さくする"
-
-msgid "Make larger"
-msgstr "大きくする"
-
 msgid "Account"
 msgstr "アカウント"
 
@@ -502,3 +487,42 @@ msgstr "このアプリから Google アカウントを削除します。プレ�
 
 msgid "Cancel"
 msgstr "キャンセル"
+
+msgid "Window"
+msgstr "ウィンドウ"
+
+msgid "Show or hide the widget"
+msgstr "ウィジェットを表示/非表示"
+
+msgid "Layout"
+msgstr "レイアウト"
+
+msgid "Cover"
+msgstr "ジャケット"
+
+msgid "Cover behind everything"
+msgstr "ジャケットを背景に"
+
+msgid "Show when there is room"
+msgstr "余裕があるとき表示"
+
+msgid "Previous and next"
+msgstr "前の曲と次の曲"
+
+msgid "Time"
+msgstr "時間"
+
+msgid "Size and window"
+msgstr "サイズとウィンドウ"
+
+msgid "Original width"
+msgstr "元の幅"
+
+msgid "Original height"
+msgstr "元の高さ"
+
+msgid "Style name"
+msgstr "スタイル名"
+
+msgid "Drag an edge or a corner of the widget to resize it. Every style remembers its size; double-click to go back to the original one."
+msgstr "ウィジェットの端や角をドラッグするとサイズを変えられます。サイズはスタイルごとに記憶され、ダブルクリックで元に戻ります。"

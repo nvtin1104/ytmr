@@ -20,8 +20,6 @@ export component Wave inherits Rectangle {
 }
 
 export component Backdrop inherits Rectangle {
-    // The widget is wide and low, so its glow comes from the side.
-    in property <bool> sideways;
     // The renderer does not filter, so get pictures in their exact size. Whole
     // steps, so that resizing the window does not make one for every size.
     private property <int> columns: ceil(root.width / 1phx / 64) * 64;
@@ -29,8 +27,7 @@ export component Backdrop inherits Rectangle {
 
     clip: true;
     background: Look.backdrop == 0
-        ? (root.sideways ? @linear-gradient(100deg, Theme.glow 0%, Theme.background 80%)
-            : @linear-gradient(180deg, Theme.glow 0%, Theme.background 75%))
+        ? @linear-gradient(180deg, Theme.glow 0%, Theme.background 75%)
         : Look.backdrop == 2 ? @linear-gradient(Look.angle * 1deg, Theme.background 0%, Theme.fade 100%)
         : Theme.background;
 

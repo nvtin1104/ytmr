@@ -11,7 +11,7 @@ use crate::{
     Look, MainWindow, ThemeCard, artwork, desktop,
     palette::{self, Palette},
     pictures,
-    style::{at, index_of},
+    style::{delete_text, index_of},
     wave,
 };
 
@@ -24,23 +24,23 @@ const LAYOUTS: [Layout; 5] = [
     Layout::Lyrics,
 ];
 const CONTROLS: [Controls; 3] = [Controls::Left, Controls::Center, Controls::Right];
-const BACKDROPS: [Backdrop; 5] = [
+pub const BACKDROPS: [Backdrop; 5] = [
     Backdrop::Glow,
     Backdrop::Plain,
     Backdrop::Gradient,
     Backdrop::Cover,
     Backdrop::Picture,
 ];
-const SHAPES: [Shape; 3] = [Shape::Rounded, Shape::Square, Shape::Round];
-const PROGRESS: [Progress; 3] = [Progress::Thin, Progress::Thick, Progress::Wavy];
-const WAVES: [WaveStyle; 5] = [
+pub const SHAPES: [Shape; 3] = [Shape::Rounded, Shape::Square, Shape::Round];
+pub const PROGRESS: [Progress; 3] = [Progress::Thin, Progress::Thick, Progress::Wavy];
+pub const WAVES: [WaveStyle; 5] = [
     WaveStyle::Flow,
     WaveStyle::Bars,
     WaveStyle::Mirror,
     WaveStyle::Line,
     WaveStyle::Ring,
 ];
-const WAVE_COLORS: [WaveColor; 3] = [WaveColor::Accent, WaveColor::Two, WaveColor::Cover];
+pub const WAVE_COLORS: [WaveColor; 3] = [WaveColor::Accent, WaveColor::Two, WaveColor::Cover];
 
 /// Offered before anything is searched for.
 const FONTS: [&str; 6] = [
@@ -53,31 +53,35 @@ const FONTS: [&str; 6] = [
 ];
 const FONTS_SHOWN: usize = 12;
 
-/// Ties every part of a theme to its property in the UI, for both directions.
+/// Ties every part of a theme, or of a style of the widget, to its property in
+/// the UI, for both directions.
 macro_rules! bind {
-    ($(
+    ($look:ident, $theme:ident: $(
         $group:ident.$part:ident: $kind:ident $($all:ident)? = $set:ident, $get:ident;
     )*) => {
-        /// Shows all of a theme, in either window.
-        pub fn show_on(look: &Look, theme: &Theme) {
+        pub fn show_on(look: &$look, theme: &$theme) {
             $( bind!(@show look, theme.$group.$part, $kind $($all)?, $set); )*
         }
 
-        fn read_from(look: &Look, theme: &mut Theme) {
+        fn read_from(look: &$look, theme: &mut $theme) {
             $( bind!(@read look, theme.$group.$part, $kind $($all)?, $get); )*
         }
     };
     (@show $look:ident, $part:expr, text, $set:ident) => { $look.$set($part.as_str().into()) };
     (@show $look:ident, $part:expr, number, $set:ident) => { $look.$set($part as f32) };
     (@show $look:ident, $part:expr, flag, $set:ident) => { $look.$set($part) };
-    (@show $look:ident, $part:expr, one $all:ident, $set:ident) => { $look.$set(index_of(&$all, &$part)) };
+    (@show $look:ident, $part:expr, one $all:ident, $set:ident) => { $look.$set($crate::style::index_of(&$all, &$part)) };
     (@read $look:ident, $part:expr, text, $get:ident) => { $part = $look.$get().trim().into() };
     (@read $look:ident, $part:expr, number, $get:ident) => { $part = $look.$get().round() as u32 };
     (@read $look:ident, $part:expr, flag, $get:ident) => { $part = $look.$get() };
-    (@read $look:ident, $part:expr, one $all:ident, $get:ident) => { $part = at(&$all, $look.$get()) };
+    (@read $look:ident, $part:expr, one $all:ident, $get:ident) => { $part = $crate::style::at(&$all, $look.$get()) };
 }
 
+pub(crate) use bind;
+
 bind! {
+    Look, Theme:
+
     colors.accent: text = set_accent, get_accent;
     colors.second: text = set_second, get_second;
     colors.background: text = set_background, get_background;
@@ -109,7 +113,6 @@ bind! {
 
     wave.player: flag = set_wave_player, get_wave_player;
     wave.bar: flag = set_wave_bar, get_wave_bar;
-    wave.widget: flag = set_wave_widget, get_wave_widget;
     wave.style: one WAVES = set_wave_style, get_wave_style;
     wave.color: one WAVE_COLORS = set_wave_color, get_wave_color;
     wave.sensitivity: number = set_sensitivity, get_sensitivity;
@@ -120,9 +123,6 @@ bind! {
     window.radius: number = set_radius, get_radius;
     window.icons_only: flag = set_icons_only, get_icons_only;
     window.compact_bar: flag = set_compact_bar, get_compact_bar;
-
-    widget.opacity: number = set_widget_opacity, get_widget_opacity;
-    widget.size: number = set_widget_size, get_widget_size;
 }
 
 /// Everything that is drawn in Rust, for either window.
@@ -300,17 +300,7 @@ impl Looks {
         let saved = self.all.iter().position(|t| t.name == self.draft.name);
         look.set_current(saved.map_or(-1, |i| i as i32));
         look.set_changed(saved.is_none_or(|i| self.all[i] != self.draft));
-        let bundled = Theme::bundled()
-            .into_iter()
-            .find(|t| t.name == self.draft.name);
-        look.set_delete_text(
-            match (bundled, saved) {
-                (Some(bundled), Some(i)) if self.all[i] != bundled => texts().restore_style,
-                (None, Some(_)) => texts().delete_style,
-                _ => "",
-            }
-            .into(),
-        );
+        look.set_delete_text(delete_text(&self.all, &self.draft).into());
     }
 
     /// Takes over what the user changed on the page.

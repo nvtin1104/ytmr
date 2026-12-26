@@ -4,6 +4,7 @@ use slint::{
     PlatformError,
     winit_030::winit::{
         dpi::{PhysicalPosition, PhysicalSize},
+        platform::windows::CornerPreference,
         window::WindowAttributes,
     },
 };
@@ -20,7 +21,7 @@ use windows_sys::Win32::{
         Controls::Dialogs::{
             GetOpenFileNameW, OFN_FILEMUSTEXIST, OFN_HIDEREADONLY, OFN_NOCHANGEDIR, OPENFILENAMEW,
         },
-        HiDpi::GetDpiForSystem,
+        HiDpi::{GetDpiForMonitor, GetDpiForSystem, MDT_EFFECTIVE_DPI},
         WindowsAndMessaging::{
             ASFW_ANY, AllowSetForegroundWindow, GWL_EXSTYLE, GetWindowLongPtrW, LWA_ALPHA,
             SPI_GETWORKAREA, SetLayeredWindowAttributes, SetWindowLongPtrW, SystemParametersInfoW,
@@ -60,6 +61,21 @@ pub fn work_area() -> RECT {
 
 pub fn scale() -> f64 {
     f64::from(unsafe { GetDpiForSystem() }) / 96.0
+}
+
+/// The same for the screen that shows this point.
+pub fn scale_at(x: i32, y: i32) -> f64 {
+    let (mut across, mut down) = (0, 0);
+    let found = unsafe {
+        let monitor = MonitorFromPoint(POINT { x, y }, MONITOR_DEFAULTTONULL);
+        !monitor.is_null()
+            && GetDpiForMonitor(monitor, MDT_EFFECTIVE_DPI, &mut across, &mut down) >= 0
+    };
+    if found {
+        f64::from(across) / 96.0
+    } else {
+        scale()
+    }
 }
 
 /// Position of a window with this logical size in the middle of the screen,
@@ -116,6 +132,16 @@ pub fn is_minimized(window: &slint::Window) -> bool {
         .with_winit_window(|w| w.is_minimized())
         .flatten()
         .unwrap_or(false)
+}
+
+/// How to round a window. Windows knows only two kinds of round corners, of 8 and
+/// of 4 pixels.
+pub fn corners(radius: u32) -> CornerPreference {
+    match radius {
+        0..=1 => CornerPreference::DoNotRound,
+        2..=5 => CornerPreference::RoundSmall,
+        _ => CornerPreference::Round,
+    }
 }
 
 /// Lets what is behind the window show through.

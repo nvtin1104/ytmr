@@ -1,9 +1,10 @@
 // Choosing and changing themes: how the windows look.
 
 import { ScrollView } from "std-widgets.slint";
-import { Theme, Icons } from "theme.slint";
-import { App, Look, ThemeCard } from "model.slint";
-import { Chip, Choice, Field, Icon, Toggle } from "controls.slint";
+import { Theme } from "theme.slint";
+import { Look, ThemeCard } from "model.slint";
+import { Choice, Toggle } from "controls.slint";
+import { BackgroundGroup, ColorGroup, WaveGroup } from "groups.slint";
 import { Miniature } from "miniature.slint";
 import { PlayerPage } from "player.slint";
 import { CardSpot, Group, SaveBar, Setting, Slider } from "settings.slint";
@@ -57,350 +58,6 @@ component Card inherits CardSpot {
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
-    }
-}
-
-component Swatch inherits Rectangle {
-    in property <string> label;
-    in property <brush> fill;
-    in property <bool> active;
-    callback clicked();
-
-    width: 26px;
-    height: 32px;
-    accessible-role: button;
-    accessible-label: root.label;
-    accessible-action-default => { root.clicked(); }
-    Rectangle {
-        width: 24px;
-        height: 24px;
-        border-radius: 12px;
-        background: root.fill;
-        border-width: root.active ? 3px : 1px;
-        border-color: root.active ? Theme.text : Theme.line;
-        @children
-    }
-    TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
-    }
-}
-
-// Any color: a field for how strong and light it is, and a bar for its hue. The
-// text field below it does the same without a mouse.
-component ColorField inherits HorizontalLayout {
-    in-out property <float> hue;
-    in-out property <float> strong;
-    in-out property <float> light;
-    callback picked();
-
-    height: 120px;
-    spacing: 10px;
-    Rectangle {
-        horizontal-stretch: 1;
-        border-radius: 8px;
-        clip: true;
-        background: @linear-gradient(90deg, #ffffff 0%, hsv(root.hue, 1, 1) 100%);
-        Rectangle {
-            background: @linear-gradient(180deg, #00000000 0%, #000000 100%);
-        }
-        Rectangle {
-            x: root.strong * parent.width - 7px;
-            y: (1 - root.light) * parent.height - 7px;
-            width: 14px;
-            height: 14px;
-            border-radius: 7px;
-            border-width: 2px;
-            border-color: root.light > 0.6 && root.strong < 0.5 ? #000000 : #ffffff;
-        }
-        TouchArea {
-            mouse-cursor: crosshair;
-            function pick() {
-                root.strong = clamp(self.mouse-x / self.width, 0, 1);
-                root.light = clamp(1 - self.mouse-y / self.height, 0, 1);
-                root.picked();
-            }
-            pointer-event(event) => {
-                if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
-                    self.pick();
-                }
-            }
-            moved => { self.pick(); }
-        }
-    }
-    Rectangle {
-        width: 22px;
-        border-radius: 8px;
-        background: @linear-gradient(180deg, #ff0000 0%, #ffff00 16.7%, #00ff00 33.3%, #00ffff 50%, #0000ff 66.7%, #ff00ff 83.3%, #ff0000 100%);
-        Rectangle {
-            y: root.hue / 360 * parent.height - 3px;
-            width: parent.width + 4px;
-            height: 6px;
-            border-radius: 3px;
-            border-width: 1px;
-            border-color: #000000;
-            background: #ffffff;
-        }
-        TouchArea {
-            mouse-cursor: ns-resize;
-            function pick() {
-                root.hue = clamp(self.mouse-y / self.height, 0, 1) * 359.9;
-                // On a grey, nothing would seem to happen.
-                root.strong = max(root.strong, 0.05);
-                root.picked();
-            }
-            pointer-event(event) => {
-                if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
-                    self.pick();
-                }
-            }
-            moved => { self.pick(); }
-        }
-    }
-}
-
-component ColorPicker inherits Setting {
-    in property <string> automatic;
-    // As written in the theme, and as it looks now.
-    in property <string> hex;
-    in property <color> shown;
-    in property <[{hex: string, shown: color}]> colors;
-    callback picked(hex: string);
-    private property <bool> open;
-
-    HorizontalLayout {
-        alignment: start;
-        spacing: 5px;
-        Chip {
-            text: root.automatic;
-            active: root.hex == "";
-            clicked => { root.picked(""); }
-        }
-        for color in root.colors: Swatch {
-            label: root.text + " " + color.hex;
-            fill: color.shown;
-            active: root.hex == color.hex;
-            clicked => { root.picked(color.hex); }
-        }
-        Swatch {
-            label: root.text + ": " + @tr("Any color");
-            fill: root.shown;
-            active: root.open;
-            clicked => {
-                if (!root.open) {
-                    field.hue = root.shown.to-hsv().hue;
-                    field.strong = root.shown.to-hsv().saturation;
-                    field.light = root.shown.to-hsv().value;
-                }
-                root.open = !root.open;
-            }
-            Icon {
-                text: Icons.palette;
-                size: 12px;
-                color: root.shown.to-hsv().value > 0.7 ? #000000 : #ffffff;
-            }
-        }
-    }
-    field := ColorField {
-        visible: root.open;
-        height: root.open ? 120px : 0px;
-        picked => { root.picked(Look.hex(hsv(self.hue, self.strong, self.light))); }
-    }
-    if root.open: Field {
-        text: root.hex;
-        placeholder: @tr("{}, e.g. #ff4d5e", root.text);
-        accepted => { root.picked(self.text); }
-    }
-}
-
-component ColorGroup inherits Group {
-    title: @tr("Colors and text");
-    ColorPicker {
-        text: @tr("Accent color");
-        automatic: @tr("From cover");
-        hex: Look.accent;
-        shown: Theme.accent;
-        colors: [
-            { hex: "#ff4d5e", shown: #ff4d5e }, { hex: "#ff9f43", shown: #ff9f43 },
-            { hex: "#3ddc97", shown: #3ddc97 }, { hex: "#4dabf7", shown: #4dabf7 },
-            { hex: "#b388ff", shown: #b388ff },
-        ];
-        picked(hex) => { Look.accent = hex; Look.edited(); }
-    }
-    ColorPicker {
-        text: @tr("Second color");
-        automatic: @tr("Automatic");
-        hex: Look.second;
-        shown: Theme.second;
-        colors: [
-            { hex: "#ff5fd2", shown: #ff5fd2 }, { hex: "#ffd166", shown: #ffd166 },
-            { hex: "#5eead4", shown: #5eead4 }, { hex: "#4dabf7", shown: #4dabf7 },
-            { hex: "#a78bfa", shown: #a78bfa },
-        ];
-        picked(hex) => { Look.second = hex; Look.edited(); }
-    }
-    ColorPicker {
-        text: @tr("Background color");
-        automatic: @tr("From cover");
-        hex: Look.background;
-        shown: Theme.background;
-        colors: [
-            { hex: "#121214", shown: #121214 }, { hex: "#1c1512", shown: #1c1512 },
-            { hex: "#10131f", shown: #10131f }, { hex: "#0f1f1a", shown: #0f1f1a },
-            { hex: "#f3f0ea", shown: #f3f0ea },
-        ];
-        picked(hex) => { Look.background = hex; Look.edited(); }
-    }
-    ColorPicker {
-        text: @tr("Text color");
-        automatic: @tr("Automatic");
-        hex: Look.text;
-        shown: Theme.text;
-        colors: [
-            { hex: "#ffffff", shown: #ffffff }, { hex: "#ffe8c7", shown: #ffe8c7 },
-            { hex: "#c7e8ff", shown: #c7e8ff }, { hex: "#141416", shown: #141416 },
-        ];
-        picked(hex) => { Look.text = hex; Look.edited(); }
-    }
-    Setting {
-        text: @tr("Font");
-        value: Look.font;
-        Field {
-            text <=> Look.font-search;
-            placeholder: @tr("Search the fonts on this computer");
-            edited => { Look.search-fonts(); }
-        }
-        Choice {
-            options: Look.fonts;
-            chosen: Look.font;
-            picked(i) => { Look.font = Look.fonts[i]; Look.edited(); }
-        }
-    }
-    Slider {
-        text: @tr("Text size");
-        number: Look.text-size;
-        low: 85;
-        high: 120;
-        changed(v) => { Look.text-size = v; Look.edited(); }
-    }
-}
-
-component BackgroundGroup inherits Group {
-    title: @tr("Background");
-    Choice {
-        options: [@tr("Glow"), @tr("One color"), @tr("Gradient"), @tr("Album cover"), @tr("Your picture")];
-        current: Look.backdrop;
-        picked(i) => {
-            Look.backdrop = i;
-            Look.edited();
-            if (i == 4 && Look.picture == "") {
-                Look.choose-picture();
-            }
-        }
-    }
-    if Look.backdrop == 2: ColorPicker {
-        text: @tr("Second background color");
-        automatic: @tr("Accent color");
-        hex: Look.fade;
-        shown: Theme.fade;
-        colors: [
-            { hex: "#2a1c4d", shown: #2a1c4d }, { hex: "#4a1d3f", shown: #4a1d3f },
-            { hex: "#12395c", shown: #12395c }, { hex: "#0f4a3c", shown: #0f4a3c },
-            { hex: "#5c3512", shown: #5c3512 },
-        ];
-        picked(hex) => { Look.fade = hex; Look.edited(); }
-    }
-    if Look.backdrop == 2: Slider {
-        text: @tr("Direction");
-        value: Look.angle + "°";
-        number: Look.angle;
-        high: 355;
-        changed(v) => { Look.angle = v; Look.edited(); }
-    }
-    if Look.backdrop == 4: Choice {
-        options: [@tr("Choose a picture…")];
-        picked(i) => { Look.choose-picture(); }
-    }
-    if Look.backdrop >= 3: Slider {
-        text: @tr("Blur");
-        number: Look.blur;
-        changed(v) => { Look.blur = v; Look.edited(); }
-    }
-    if Look.backdrop >= 3: Slider {
-        text: @tr("Darken with the background color");
-        number: Look.dim;
-        high: 95;
-        changed(v) => { Look.dim = v; Look.edited(); }
-    }
-    Toggle {
-        text: @tr("Behind the whole window");
-        checked: Look.everywhere;
-        toggled(on) => { Look.everywhere = on; Look.edited(); }
-    }
-}
-
-component WaveGroup inherits Group {
-    title: @tr("Waves of the music");
-    Toggle {
-        text: @tr("On the player page");
-        checked: Look.wave-player;
-        toggled(on) => { Look.wave-player = on; Look.edited(); }
-    }
-    Toggle {
-        text: @tr("In the bar at the bottom");
-        checked: Look.wave-bar;
-        toggled(on) => { Look.wave-bar = on; Look.edited(); }
-    }
-    Toggle {
-        text: @tr("On the floating widget");
-        checked: Look.wave-widget;
-        toggled(on) => { Look.wave-widget = on; Look.edited(); }
-    }
-    Setting {
-        text: @tr("Style");
-        Choice {
-            options: [@tr("Flow"), @tr("Bars"), @tr("Mirrored bars"), @tr("Line"), @tr("Around the cover")];
-            current: Look.wave-style;
-            picked(i) => { Look.wave-style = i; Look.edited(); }
-        }
-    }
-    if Look.wave-style == 4: Text {
-        text: @tr("Goes around the big cover and the record. Elsewhere it shows as flow.");
-        font-size: 12px * Theme.scale;
-        color: Theme.dim;
-        wrap: word-wrap;
-    }
-    Setting {
-        text: @tr("Color");
-        Choice {
-            options: [@tr("Accent color"), @tr("Two colors"), @tr("From cover")];
-            current: Look.wave-color;
-            picked(i) => { Look.wave-color = i; Look.edited(); }
-        }
-    }
-    Slider {
-        text: @tr("Sensitivity");
-        number: Look.sensitivity;
-        low: 30;
-        high: 200;
-        changed(v) => { Look.sensitivity = v; Look.edited(); }
-    }
-    Slider {
-        text: @tr("Height");
-        number: Look.wave-height;
-        low: 20;
-        changed(v) => { Look.wave-height = v; Look.edited(); }
-    }
-    Slider {
-        text: @tr("Smoothness");
-        number: Look.smooth;
-        changed(v) => { Look.smooth = v; Look.edited(); }
-    }
-    Slider {
-        text: @tr("Opacity");
-        number: Look.wave-opacity;
-        low: 10;
-        changed(v) => { Look.wave-opacity = v; Look.edited(); }
     }
 }
 
@@ -489,7 +146,7 @@ component PlayerGroup inherits Group {
 }
 
 component WindowGroup inherits Group {
-    title: @tr("Window and floating widget");
+    title: @tr("Window");
     Slider {
         text: @tr("Rounded corners");
         value: Look.radius + " px";
@@ -507,19 +164,6 @@ component WindowGroup inherits Group {
         text: @tr("Low bar at the bottom");
         checked: Look.compact-bar;
         toggled(on) => { Look.compact-bar = on; Look.edited(); }
-    }
-    Slider {
-        text: @tr("Opacity of the widget");
-        number: Look.widget-opacity;
-        low: 40;
-        changed(v) => { Look.widget-opacity = v; Look.edited(); }
-    }
-    Slider {
-        text: @tr("Size of the widget");
-        number: Look.widget-size;
-        low: 90;
-        high: 150;
-        changed(v) => { Look.widget-size = v; Look.edited(); }
     }
 }
 
@@ -565,9 +209,55 @@ export component LookPage inherits Rectangle {
                             clicked => { Look.choose(i); }
                         }
                     }
-                    WaveGroup { }
-                    BackgroundGroup { }
-                    ColorGroup { }
+                    WaveGroup {
+                        style <=> Look.wave-style;
+                        colors <=> Look.wave-color;
+                        sensitivity <=> Look.sensitivity;
+                        tall <=> Look.wave-height;
+                        smooth <=> Look.smooth;
+                        strong <=> Look.wave-opacity;
+                        ring: true;
+                        edited => { Look.edited(); }
+                        Toggle {
+                            text: @tr("On the player page");
+                            checked: Look.wave-player;
+                            toggled(on) => { Look.wave-player = on; Look.edited(); }
+                        }
+                        Toggle {
+                            text: @tr("In the bar at the bottom");
+                            checked: Look.wave-bar;
+                            toggled(on) => { Look.wave-bar = on; Look.edited(); }
+                        }
+                    }
+                    BackgroundGroup {
+                        backdrop <=> Look.backdrop;
+                        fade <=> Look.fade;
+                        angle <=> Look.angle;
+                        picture <=> Look.picture;
+                        blur <=> Look.blur;
+                        dim <=> Look.dim;
+                        fade-shown: Theme.fade;
+                        edited => { Look.edited(); }
+                        choose-picture => { Look.choose-picture(); }
+                        Toggle {
+                            text: @tr("Behind the whole window");
+                            checked: Look.everywhere;
+                            toggled(on) => { Look.everywhere = on; Look.edited(); }
+                        }
+                    }
+                    ColorGroup {
+                        accent <=> Look.accent;
+                        second <=> Look.second;
+                        background-color <=> Look.background;
+                        text <=> Look.text;
+                        font <=> Look.font;
+                        text-size <=> Look.text-size;
+                        accent-shown: Theme.accent;
+                        second-shown: Theme.second;
+                        background-shown: Theme.background;
+                        text-shown: Theme.text;
+                        edited => { Look.edited(); }
+                    }
                     PlayerGroup { }
                     WindowGroup { }
                 }

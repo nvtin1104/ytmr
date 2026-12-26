@@ -1,4 +1,4 @@
-export enum Section { home, search, library, detail, player, style, look, account }
+export enum Section { home, search, library, detail, player, style, look, widget, account }
 
 export struct Item {
     title: string,
@@ -198,7 +198,7 @@ export struct ThemeCard {
     wave-opacity: float,
 }
 
-// The theme in use, as shown and changed on its page. Both windows follow it.
+// The theme in use, as shown and changed on its page.
 // Percentages go from 0 to 100, colors are `#rrggbb` or empty for automatic.
 export global Look {
     in-out property <string> accent;
@@ -237,7 +237,6 @@ export global Look {
 
     in-out property <bool> wave-player;
     in-out property <bool> wave-bar;
-    in-out property <bool> wave-widget;
     // 0 flow, 1 bars, 2 mirror, 3 line, 4 ring
     in-out property <int> wave-style;
     // 0 accent, 1 two colors, 2 cover
@@ -250,8 +249,6 @@ export global Look {
     in-out property <float> radius: 12;
     in-out property <bool> icons-only;
     in-out property <bool> compact-bar;
-    in-out property <float> widget-opacity: 100;
-    in-out property <float> widget-size: 100;
 
     // Which one
     in property <string> name;
@@ -282,6 +279,105 @@ export global Look {
     pure callback scene(source: string, width: int, height: int, blur: int, pictures: int) -> image;
     // The same for the cards of themes, of which there are many.
     pure callback small-scene(source: string, width: int, height: int, blur: int, pictures: int) -> image;
+}
+
+// The floating widget in some style. Numbers and percentages mean the same as in
+// `WidgetLook`.
+export struct WidgetCard {
+    name: string,
+    kind: int,
+
+    accent: color,
+    on-accent: color,
+    second: color,
+    background: color,
+    fade: color,
+    text: color,
+    font: string,
+    text-size: float,
+    radius: float,
+
+    backdrop: int,
+    angle: float,
+    picture: string,
+    blur: float,
+    dim: float,
+
+    shape: int,
+    progress: int,
+    skip: bool,
+    like: bool,
+    time: bool,
+
+    // -1 without waves
+    wave: int,
+    wave-from: color,
+    wave-to: color,
+    wave-height: float,
+    wave-opacity: float,
+
+    width: float,
+    height: float,
+    opacity: float,
+}
+
+// The style of the floating widget in use, as shown and changed on its page.
+// What is called the same as in `Look` means the same.
+export global WidgetLook {
+    in-out property <string> accent;
+    in-out property <string> second;
+    in-out property <string> background;
+    in-out property <string> text;
+
+    in-out property <int> backdrop;
+    in-out property <string> fade;
+    in-out property <float> angle;
+    in-out property <string> picture;
+    in-out property <float> blur;
+    in-out property <float> dim;
+
+    in-out property <string> font;
+    in-out property <float> text-size: 100;
+
+    // 0 cover, 1 vinyl, 2 minimal, 3 backdrop
+    in-out property <int> layout;
+    in-out property <int> cover-shape;
+    in-out property <int> progress;
+    in-out property <bool> skip;
+    in-out property <bool> like;
+    in-out property <bool> time;
+
+    in-out property <bool> wave;
+    // Without a ring.
+    in-out property <int> wave-style;
+    in-out property <int> wave-color;
+    in-out property <float> sensitivity: 100;
+    in-out property <float> wave-height: 60;
+    in-out property <float> smooth;
+    in-out property <float> wave-opacity: 60;
+
+    // The size before it is dragged to another.
+    in-out property <float> width: 320;
+    in-out property <float> height: 64;
+    in-out property <float> radius;
+    in-out property <float> opacity: 100;
+
+    // All of the above, with its colors worked out.
+    in property <WidgetCard> shown;
+
+    // Which one
+    in property <string> name;
+    in-out property <string> new-name;
+    in property <[WidgetCard]> widgets;
+    in property <int> current: -1;
+    in property <bool> changed;
+    in property <string> delete-text;
+
+    callback edited();
+    callback choose(index: int);
+    callback save();
+    callback delete();
+    callback choose-picture();
 }
 
 // See wave.rs. `frame` changes whenever there is something new to draw.

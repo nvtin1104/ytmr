@@ -71,6 +71,38 @@ export component Chip inherits Rectangle {
     }
 }
 
+// How far something is, without any input.
+export component BarLine inherits Rectangle {
+    in property <float> ratio;
+    // 0 thin, 1 thick, 2 wavy
+    in property <int> look;
+    in property <float> zoom: 1;
+    in property <color> accent: Theme.accent;
+    in property <color> line: Theme.line;
+    private property <length> thick: (root.look == 1 ? 9px : 4px) * root.zoom;
+
+    Rectangle {
+        x: root.look == 2 ? parent.width * root.ratio : 0px;
+        width: parent.width - self.x;
+        height: root.thick;
+        border-radius: self.height / 2;
+        background: root.line;
+    }
+    if root.look != 2: Rectangle {
+        x: 0;
+        width: parent.width * root.ratio;
+        height: root.thick;
+        border-radius: self.height / 2;
+        background: root.accent;
+    }
+    if root.look == 2: Image {
+        x: 0;
+        width: round(parent.width * root.ratio / 1phx) * 1phx;
+        height: 100%;
+        source: Look.squiggle(round(self.width / 1phx), round(self.height / 1phx), 3px * root.zoom / 1phx, root.accent);
+    }
+}
+
 // Seek and volume bar. Reports while dragging through `moved`, and the final
 // value once through `released`.
 export component Bar inherits Rectangle {
@@ -83,6 +115,9 @@ export component Bar inherits Rectangle {
     in property <bool> wheel;
     // 0 thin, 1 thick, 2 wavy
     in property <int> look;
+    in property <float> zoom: 1;
+    in property <color> accent: Theme.accent;
+    in property <color> line: Theme.line;
     // What zero stands for, for screen readers.
     in property <float> low;
     callback moved(value: float);
@@ -92,7 +127,6 @@ export component Bar inherits Rectangle {
     private property <bool> dragging;
     private property <float> shown: touch.pressed ? root.dragged : root.value;
     private property <float> ratio: root.maximum > 0 ? clamp(root.shown / root.maximum, 0, 1) : 0;
-    private property <length> thick: root.look == 1 ? 9px : 4px;
     private property <bool> hot: (touch.has-hover || touch.pressed) && root.enabled;
 
     height: 20px;
@@ -107,32 +141,19 @@ export component Bar inherits Rectangle {
     accessible-action-increment => { root.released(min(root.maximum, root.value + root.step)); }
     accessible-action-decrement => { root.released(max(0, root.value - root.step)); }
 
-    Rectangle {
-        x: root.look == 2 ? parent.width * root.ratio : 0px;
-        width: parent.width - self.x;
-        height: root.thick;
-        border-radius: self.height / 2;
-        background: Theme.line;
-    }
-    if root.look != 2: Rectangle {
-        x: 0;
-        width: parent.width * root.ratio;
-        height: root.thick;
-        border-radius: self.height / 2;
-        background: Theme.accent;
-    }
-    if root.look == 2: Image {
-        x: 0;
-        width: round(parent.width * root.ratio / 1phx) * 1phx;
-        height: 100%;
-        source: Look.squiggle(round(self.width / 1phx), round(self.height / 1phx), 3px / 1phx, Theme.accent);
+    BarLine {
+        ratio: root.ratio;
+        look: root.look;
+        zoom: root.zoom;
+        accent: root.accent;
+        line: root.line;
     }
     if root.hot: Rectangle {
         x: clamp(root.width * root.ratio - 6px, 0px, root.width - 12px);
         width: 12px;
         height: 12px;
         border-radius: 6px;
-        background: Theme.accent;
+        background: root.accent;
     }
     touch := TouchArea {
         enabled: root.enabled;

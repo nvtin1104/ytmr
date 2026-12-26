@@ -26,6 +26,17 @@ pub fn at<T: Copy>(all: &[T], index: i32) -> T {
     *all.get(index as usize).unwrap_or(&all[0])
 }
 
+/// What deleting `draft` would do, for its button. Empty when it does nothing.
+pub fn delete_text<T: Stored>(all: &[T], draft: &T) -> &'static str {
+    let same = |t: &&T| t.name() == draft.name();
+    let bundled = T::bundled();
+    match (bundled.iter().find(same), all.iter().find(same)) {
+        (Some(bundled), Some(saved)) if saved != bundled => texts().restore_style,
+        (None, Some(_)) => texts().delete_style,
+        _ => "",
+    }
+}
+
 pub struct Styles {
     window: Weak<MainWindow>,
     all: Vec<Preset>,
@@ -122,17 +133,7 @@ impl Styles {
         let saved = self.all.iter().position(|p| p.name == self.draft.name);
         style.set_current(saved.map_or(-1, |i| i as i32));
         style.set_changed(saved.is_none_or(|i| self.all[i] != self.draft));
-        let bundled = Preset::bundled()
-            .into_iter()
-            .find(|p| p.name == self.draft.name);
-        style.set_delete_text(
-            match (bundled, saved) {
-                (Some(bundled), Some(i)) if self.all[i] != bundled => texts().restore_style,
-                (None, Some(_)) => texts().delete_style,
-                _ => "",
-            }
-            .into(),
-        );
+        style.set_delete_text(delete_text(&self.all, &self.draft).into());
     }
 
     /// Takes over what the user changed on the page.

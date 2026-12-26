@@ -1,191 +1,51 @@
 // Small always-on-top player that floats over other windows.
 
-import { Theme, Icons } from "theme.slint";
-import { App, Look } from "model.slint";
-import { Bar, Cover, IconButton } from "controls.slint";
-import { LikeButton } from "transport.slint";
-import { Backdrop, Wave } from "wave.slint";
+import { App, WidgetLook } from "model.slint";
+import { WidgetView } from "widget-view.slint";
 
-// Everything here grows with the size set in the theme.
-global Zoom {
-    out property <length> px: 1px * Look.widget-size / 100;
-}
-
-component Titles inherits VerticalLayout {
-    alignment: center;
-    spacing: 1 * Zoom.px;
-    Text {
-        text: App.title == "" ? @tr("Nothing playing yet") : App.title;
-        font-size: 13 * Zoom.px * Theme.scale;
-        font-weight: 600;
-        color: Theme.text;
-        overflow: elide;
-    }
-    Text {
-        text: App.ad ? @tr("Advertisement") : App.artist;
-        font-size: 11 * Zoom.px * Theme.scale;
-        color: Theme.dim;
-        overflow: elide;
-    }
-}
-
-component Buttons inherits HorizontalLayout {
-    in property <length> main: 34 * Zoom.px;
-    alignment: center;
-    spacing: 2 * Zoom.px;
-    VerticalLayout {
-        alignment: center;
-        IconButton {
-            icon: Icons.previous;
-            label: @tr("Previous");
-            size: 30 * Zoom.px;
-            clicked => { App.previous(); }
-        }
-    }
-    VerticalLayout {
-        alignment: center;
-        IconButton {
-            icon: App.playing ? Icons.pause : Icons.play;
-            label: App.playing ? @tr("Pause") : @tr("Play");
-            size: root.main;
-            filled: true;
-            clicked => { App.toggle(); }
-        }
-    }
-    VerticalLayout {
-        alignment: center;
-        IconButton {
-            icon: Icons.next;
-            label: @tr("Next");
-            size: 30 * Zoom.px;
-            clicked => { App.next(); }
-        }
-    }
-}
-
-component OpenCover inherits Cover {
-    url: App.thumb;
-    themed: true;
-    accessible-role: button;
-    accessible-label: @tr("Open Youtube MWrap");
-    accessible-action-default => { App.open-window(); }
-    TouchArea {
-        mouse-cursor: pointer;
-        clicked => { App.open-window(); }
-    }
-}
+// Shows that the window can be resized from here. What happens then is up to
+// `resize-border-width`; this only keeps the cursor and what lies below quiet.
+component Grip inherits TouchArea { }
 
 export component WidgetWindow inherits Window {
-    in-out property <bool> medium;
     // Hand the pressed mouse over to Windows, which then moves the window.
     callback drag();
-    callback toggle-size();
+    callback original-size();
     callback dismiss();
+    private property <length> edge: 6px;
 
     title: "Youtube MWrap widget";
     icon: @image-url("icons/ytmr.png");
     no-frame: true;
     always-on-top: true;
-    width: 320 * Zoom.px;
-    height: root.medium ? 136 * Zoom.px : 64 * Zoom.px;
-    background: Theme.background;
-    default-font-family: Theme.font;
+    resize-border-width: root.edge;
+    // The same as in `ytmr-core/src/widget.rs`. Windows only lets a window be
+    // resized that has room between the two.
+    min-width: 200px;
+    max-width: 640px;
+    min-height: 56px;
+    max-height: 480px;
+    background: WidgetLook.shown.background;
 
-    Backdrop { sideways: true; }
-    if Look.wave-widget: Wave { }
-    grip := TouchArea {
-        pointer-event(event) => {
-            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
-                root.drag();
-            }
-        }
-        double-clicked => { root.toggle-size(); }
-        scroll-event(event) => {
-            App.set-volume(clamp(App.volume + (event.delta-y > 0 ? 5 : -5), 0, 100));
-            return accept;
-        }
+    WidgetView {
+        width: 100%;
+        height: 100%;
+        card: WidgetLook.shown;
+        live: true;
+        drag => { root.drag(); }
+        original-size => { root.original-size(); }
+        dismiss => { root.dismiss(); }
     }
 
-    if !root.medium: HorizontalLayout {
-        padding: 8 * Zoom.px;
-        padding-right: 28 * Zoom.px;
-        spacing: 10 * Zoom.px;
-        OpenCover { width: 48 * Zoom.px; }
-        Titles { horizontal-stretch: 1; }
-        Buttons { }
-    }
-    if !root.medium && App.duration > 0: Rectangle {
-        x: 0;
-        y: parent.height - 2 * Zoom.px;
-        width: parent.width * clamp(App.position / App.duration, 0, 1);
-        height: 2 * Zoom.px;
-        background: Theme.accent;
-    }
-
-    if root.medium: HorizontalLayout {
-        padding: 12 * Zoom.px;
-        spacing: 12 * Zoom.px;
-        VerticalLayout {
-            alignment: center;
-            OpenCover {
-                width: 112 * Zoom.px;
-                height: 112 * Zoom.px;
-            }
-        }
-        VerticalLayout {
-            horizontal-stretch: 1;
-            HorizontalLayout {
-                vertical-stretch: 1;
-                padding-right: 20 * Zoom.px;
-                Titles { }
-            }
-            Bar {
-                label: @tr("Playback position");
-                look: Look.progress;
-                value: App.position;
-                maximum: App.duration;
-                enabled: !App.ad && App.duration > 0;
-                released(value) => { App.seek(value); }
-            }
-            HorizontalLayout {
-                Text {
-                    width: 34 * Zoom.px;
-                    text: App.position-text;
-                    font-size: 11 * Zoom.px * Theme.scale;
-                    color: Theme.dim;
-                    vertical-alignment: center;
-                }
-                Buttons {
-                    horizontal-stretch: 1;
-                    main: 36 * Zoom.px;
-                }
-                if Look.like: VerticalLayout {
-                    alignment: center;
-                    LikeButton { size: 34 * Zoom.px; }
-                }
-            }
-        }
-    }
-
-    VerticalLayout {
-        x: parent.width - self.width - 4 * Zoom.px;
-        y: 4 * Zoom.px;
-        width: 20 * Zoom.px;
-        height: 42 * Zoom.px;
-        spacing: 2 * Zoom.px;
-        IconButton {
-            icon: Icons.close;
-            label: @tr("Hide widget");
-            size: 20 * Zoom.px;
-            icon-size: 9 * Zoom.px;
-            clicked => { root.dismiss(); }
-        }
-        IconButton {
-            icon: root.medium ? Icons.smaller : Icons.larger;
-            label: root.medium ? @tr("Make smaller") : @tr("Make larger");
-            size: 20 * Zoom.px;
-            icon-size: 10 * Zoom.px;
-            clicked => { root.toggle-size(); }
-        }
+    Grip { x: 0; width: root.edge; mouse-cursor: ew-resize; }
+    Grip { x: root.width - self.width; width: root.edge; mouse-cursor: ew-resize; }
+    Grip { y: 0; height: root.edge; mouse-cursor: ns-resize; }
+    Grip { y: root.height - self.height; height: root.edge; mouse-cursor: ns-resize; }
+    for corner in [{ x: 0, y: 0 }, { x: 1, y: 0 }, { x: 0, y: 1 }, { x: 1, y: 1 }]: Grip {
+        x: corner.x * (root.width - self.width);
+        y: corner.y * (root.height - self.height);
+        width: root.edge;
+        height: root.edge;
+        mouse-cursor: corner.x == corner.y ? nwse-resize : nesw-resize;
     }
 }
