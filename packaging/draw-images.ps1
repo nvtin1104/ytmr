@@ -1,4 +1,4 @@
-# Draws the package's pictures. Only needed after changing the design.
+# Draws the package's pictures and the buttons of the Widgets board. Only needed after changing the design.
 Add-Type -AssemblyName System.Drawing
 $folder = Join-Path $PSScriptRoot 'Images'
 New-Item -ItemType Directory -Force $folder | Out-Null
@@ -38,31 +38,63 @@ foreach ($size in 16, 24, 32, 48, 256) {
     Save-Logo "Square44x44Logo.targetsize-${size}_altform-lightunplated.png" $size 0.96
 }
 
-# Shown when choosing a widget to pin.
+# Buttons on the Widgets board.
+$buttons = Join-Path (Split-Path $PSScriptRoot) 'crates\ytmr-host\src\board\icons'
+New-Item -ItemType Directory -Force $buttons | Out-Null
+$white = [Drawing.Brushes]::White
+
+function Add-Pause($Canvas, [single]$X, [single]$Y, [single]$R) {
+    $Canvas.FillRectangle($white, $X - 0.32 * $R, $Y - 0.4 * $R, 0.22 * $R, 0.8 * $R)
+    $Canvas.FillRectangle($white, $X + 0.1 * $R, $Y - 0.4 * $R, 0.22 * $R, 0.8 * $R)
+}
+
+# A triangle against a bar; Direction -1 points left.
+function Add-Skip($Canvas, $Brush, [single]$X, [single]$Y, [single]$R, [int]$Direction) {
+    $points = [Drawing.PointF[]]@(
+        [Drawing.PointF]::new($X - 0.5 * $R * $Direction, $Y - 0.55 * $R),
+        [Drawing.PointF]::new($X + 0.35 * $R * $Direction, $Y),
+        [Drawing.PointF]::new($X - 0.5 * $R * $Direction, $Y + 0.55 * $R))
+    $Canvas.FillPolygon($Brush, $points)
+    $Canvas.FillRectangle($Brush, $X + 0.43 * $R * $Direction - 0.08 * $R, $Y - 0.55 * $R, 0.16 * $R, 1.1 * $R)
+}
+
+$size = 104
+foreach ($name in 'play', 'pause') {
+    $picture, $canvas = New-Canvas $size $size
+    $canvas.FillEllipse($red, 1, 1, $size - 2, $size - 2)
+    if ($name -eq 'play') { Add-Triangle $canvas $white 52 52 46 } else { Add-Pause $canvas 52 52 46 }
+    $picture.Save((Join-Path $buttons "$name.png"))
+}
+$size = 64
+foreach ($theme in 'light', 'dark') {
+    $brush = if ($theme -eq 'light') { $white } else { [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(0x20, 0x20, 0x20)) }
+    foreach ($name in 'previous', 'next') {
+        $picture, $canvas = New-Canvas $size $size
+        Add-Skip $canvas $brush 32 32 30 $(if ($name -eq 'next') { 1 } else { -1 })
+        $picture.Save((Join-Path $buttons "$name-$theme.png"))
+    }
+}
+
+# Shown when choosing a widget to pin. Drawn like the medium card.
 $picture, $canvas = New-Canvas 300 304
 $canvas.Clear([Drawing.Color]::FromArgb(0x2b, 0x2b, 0x2b))
-$cover = [Drawing.Rectangle]::new(18, 66, 110, 110)
+$cover = [Drawing.Rectangle]::new(96, 48, 108, 108)
 $gradient = [Drawing.Drawing2D.LinearGradientBrush]::new($cover,
     [Drawing.Color]::FromArgb(0xe8, 0x2c, 0x3c), [Drawing.Color]::FromArgb(0x5b, 0x2a, 0x86), 45)
 $canvas.FillRectangle($gradient, $cover)
-Add-Triangle $canvas ([Drawing.Brushes]::White) 73 121 34
+Add-Triangle $canvas $white 150 102 34
 $bold = [Drawing.Font]::new('Segoe UI', 15, 'Bold', 'Pixel')
 $small = [Drawing.Font]::new('Segoe UI', 13, 'Regular', 'Pixel')
 $dim = [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(0xb0, 0xb0, 0xb0))
-$button = [Drawing.SolidBrush]::new([Drawing.Color]::FromArgb(0x3d, 0x3d, 0x3d))
-$canvas.FillEllipse($red, 18, 18, 20, 20)
-Add-Triangle $canvas ([Drawing.Brushes]::White) 28 28 10
-$canvas.DrawString('ytmr', $small, $dim, 44, 19)
-$canvas.DrawString('Tên bài hát', $bold, [Drawing.Brushes]::White, 138, 98)
-$canvas.DrawString('Nghệ sĩ', $small, $dim, 138, 120)
-foreach ($x in 18, 108, 198) { $canvas.FillRectangle($button, $x, 240, 84, 36) }
-$white = [Drawing.Brushes]::White
-$canvas.FillRectangle($white, 143, 251, 5, 14)
-$canvas.FillRectangle($white, 152, 251, 5, 14)
-Add-Triangle $canvas $white 238 258 13
-$canvas.FillRectangle($white, 246, 252, 2, 12)
-$canvas.TranslateTransform(60, 258)
-$canvas.ScaleTransform(-1, 1)
-Add-Triangle $canvas $white 0 0 13
-$canvas.FillRectangle($white, 8, -6, 2, 12)
+$center = [Drawing.StringFormat]::new()
+$center.Alignment = 'Center'
+$canvas.FillEllipse($red, 16, 14, 20, 20)
+Add-Triangle $canvas $white 26 24 10
+$canvas.DrawString('ytmr', $small, $dim, 42, 15)
+$canvas.DrawString('Tên bài hát', $bold, $white, 150, 164, $center)
+$canvas.DrawString('Nghệ sĩ', $small, $dim, 150, 186, $center)
+$canvas.FillEllipse($red, 130, 218, 40, 40)
+Add-Pause $canvas 150 238 17
+Add-Skip $canvas $white 104 238 13 -1
+Add-Skip $canvas $white 196 238 13 1
 $picture.Save((Join-Path $folder 'Widget.png'))

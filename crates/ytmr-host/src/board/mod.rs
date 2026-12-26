@@ -19,11 +19,12 @@ use std::{
     thread::JoinHandle,
 };
 
+use base64::prelude::{BASE64_STANDARD, Engine};
 use bindings::Microsoft::Windows::Widgets::Providers::{
     IWidgetProvider, IWidgetProvider_Impl, WidgetActionInvokedArgs, WidgetContext,
     WidgetContextChangedArgs, WidgetManager, WidgetUpdateRequestOptions,
 };
-use serde_json::json;
+use serde_json::{Map, Value, json};
 use windows::{
     Win32::{
         Foundation::{CLASS_E_NOAGGREGATION, E_POINTER, ERROR_INSUFFICIENT_BUFFER},
@@ -43,6 +44,15 @@ use crate::{Inbox, Input};
 const CLASS: GUID = GUID::from_u128(0x7a1d3f52_9c0e_4b7a_8d46_2f5be0c1a937);
 /// Resolved by the board, which knows the size; only the data changes.
 const TEMPLATE: &str = include_str!("card.json");
+/// Drawn by `packaging/draw-images.ps1`. Text symbols would show up as emoji.
+const ICONS: [(&str, &[u8]); 6] = [
+    ("play", include_bytes!("icons/play.png")),
+    ("pause", include_bytes!("icons/pause.png")),
+    ("previousLight", include_bytes!("icons/previous-light.png")),
+    ("previousDark", include_bytes!("icons/previous-dark.png")),
+    ("nextLight", include_bytes!("icons/next-light.png")),
+    ("nextDark", include_bytes!("icons/next-dark.png")),
+];
 /// Command line of a host that Windows starts for the board.
 pub const ARGUMENT: &str = "--board";
 
@@ -121,6 +131,13 @@ impl Board {
 fn data(state: &PlayerState) -> String {
     let track = state.track.as_ref();
     let cover = track.and_then(|t| t.thumbnail.as_deref());
+    let icons: Map<String, Value> = ICONS
+        .iter()
+        .map(|(name, png)| {
+            let url = format!("data:image/png;base64,{}", BASE64_STANDARD.encode(png));
+            (name.to_string(), url.into())
+        })
+        .collect();
     json!({
         "hasTrack": track.is_some(),
         "title": track.map_or("Chưa phát bài nào", |t| &t.title),
@@ -129,8 +146,9 @@ fn data(state: &PlayerState) -> String {
             Some(t) => &t.artist,
             None => "",
         },
-        "cover": cover.map(|url| model::sized_picture(url, 360)).unwrap_or_default(),
+        "cover": cover.map(|url| model::sized_picture(url, 420)).unwrap_or_default(),
         "playing": state.playing,
+        "icons": icons,
     })
     .to_string()
 }
@@ -275,7 +293,6 @@ impl IWidgetProvider_Impl for Provider_Impl {
 
 #[cfg(test)]
 mod tests {
-    use serde_json::Value;
     use ytmr_core::model::Track;
 
     use super::*;
@@ -301,7 +318,7 @@ mod tests {
         assert_eq!(shown["playing"], true);
         assert_eq!(
             shown["cover"],
-            "https://lh3.googleusercontent.com/a=w360-h360-l90-rj"
+            "https://lh3.googleusercontent.com/a=w420-h420-l90-rj"
         );
         let nothing: Value = serde_json::from_str(&data(&PlayerState::default())).unwrap();
         assert_eq!(nothing["hasTrack"], false);
