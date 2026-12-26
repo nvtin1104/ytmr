@@ -45,6 +45,7 @@ if (Test-Path $layout) {
 }
 New-Item -ItemType Directory $layout, "$layout\Public" | Out-Null
 Copy-Item "$out\cargo\release\ytmr.exe", "$out\cargo\release\ytmr-host.exe" $layout
+Copy-Item "$root\LICENSE" "$layout\LICENSE.txt"
 Copy-Item "$PSScriptRoot\Images" $layout -Recurse
 # Files in here are readable by other apps; the folder itself has to exist.
 Copy-Item "$PSScriptRoot\Images\StoreLogo.png" "$layout\Public\logo.png"

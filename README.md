@@ -175,5 +175,13 @@ cargo clippy --workspace --all-targets -- -D warnings
 
 ## Giấy phép
 
-Chưa chọn. Giao diện dùng [Slint](https://slint.dev), có giấy phép GPLv3, royalty-free
-hoặc thương mại; cần chọn một trước khi phát hành.
+Copyright (C) 2026 Tin
+
+ytmr là phần mềm tự do, phát hành theo [GNU GPL phiên bản 3](LICENSE)
+(`GPL-3.0-only`) và không kèm bất kỳ bảo đảm nào. Ai phân phối ytmr, kể cả bản đã
+sửa, phải giữ giấy phép này và cung cấp mã nguồn tương ứng.
+
+Giao diện dùng [Slint](https://slint.dev) theo GPLv3. Các thư viện khác giữ giấy
+phép riêng của chúng.
+
+ytmr không liên kết với Google hay YouTube.
