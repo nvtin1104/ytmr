@@ -3,7 +3,8 @@ Builds ytmr and puts it into an MSIX package under target\msix.
 
   build.ps1                      ytmr.msix, unsigned
   build.ps1 -Thumbprint <hash>   signed with a certificate from Cert:\CurrentUser\My,
-                                 whose subject becomes the package's publisher
+                                 whose subject becomes the package's publisher;
+                                 new-certificate.ps1 makes one
   build.ps1 -Register            also installs it for this user straight from the
                                  build folder (needs Developer Mode, no certificate)
 
@@ -73,6 +74,8 @@ Invoke-Tool "$sdk\makepri.exe" new /pr $layout /cf "$out\priconfig.xml" /mn "$la
 Invoke-Tool "$sdk\makeappx.exe" pack /d $layout /p $package /o
 if ($Thumbprint) {
     Invoke-Tool "$sdk\signtool.exe" sign /fd SHA256 /sha1 $Thumbprint $package
+    # What other computers need to trust a self-signed package; holds no private key.
+    Export-Certificate -Cert (Get-Item "Cert:\CurrentUser\My\$Thumbprint") -FilePath "$out\ytmr.cer" | Out-Null
 }
 "$package ($([math]::Round((Get-Item $package).Length / 1MB, 1)) MB)"
 

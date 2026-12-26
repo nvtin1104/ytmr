@@ -47,10 +47,20 @@ pwsh packaging\build.ps1 -Register
 ytmr sẽ có trong Start và chạy từ `target\msix\layout`, nên đừng xóa thư mục đó khi
 còn dùng. Để ghim thẻ: Win+W, dấu +, chọn ytmr. Máy cần có Windows App Runtime 1.8.
 
-Để đưa cho máy khác, ký gói bằng chứng chỉ mà máy đó tin cậy:
+Để đưa cho máy khác, ký gói bằng một chứng chỉ. `new-certificate.ps1` tạo chứng chỉ
+tự ký và in ra mã của nó; khóa riêng nằm trong kho chứng chỉ của bạn.
 
 ```powershell
+pwsh packaging\new-certificate.ps1
 pwsh packaging\build.ps1 -Thumbprint <mã chứng chỉ>
+```
+
+Máy nhận cần cả `ytmr.msix` và `ytmr.cer` trong `target\msix`. Trước lần cài đầu, chạy
+lệnh này bằng quyền quản trị rồi mới mở `ytmr.msix`. Từ đó máy sẽ chấp nhận mọi gói ký
+bằng chứng chỉ này, nên chỉ làm khi tin người gửi:
+
+```powershell
+Import-Certificate ytmr.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
 ```
 
 ### Đăng nhập
