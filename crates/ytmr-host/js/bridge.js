@@ -406,9 +406,32 @@
 
   let suspendTimer = 0;
   let lastTick = 0;
+  let tidyTimer = 0;
+
+  // The page rebuilds its queue for every track and drops the old one when it
+  // next draws. A hidden page never draws and would grow by megabytes per track,
+  // so have the host make it count as visible for a moment.
+  function tidySoon() {
+    clearTimeout(tidyTimer);
+    tidyTimer = setTimeout(async () => {
+      if (!document.hidden) return;
+      send('tidy');
+      const frame = () => new Promise(requestAnimationFrame);
+      await Promise.race([frame().then(frame).then(() => sleep(300)), sleep(3000)]);
+      const v = video();
+      // Media that is still loading needs a visible page; `playing` hides it then.
+      if (!v || v.paused || v.readyState >= 3) send('tidied');
+    }, 5000);
+  }
 
   const onMedia = {
-    loadedmetadata: () => { applySound(); applyRadio(); },
+    loadedmetadata: () => {
+      // Nobody sees the picture. This leaves the audio format as it is.
+      player()?.setPlaybackQualityRange?.('tiny', 'tiny');
+      applySound();
+      applyRadio();
+      tidySoon();
+    },
     ratechange: applySpeed,
     play: () => { clearTimeout(suspendTimer); chain?.context.resume(); },
     playing: () => {

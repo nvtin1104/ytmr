@@ -1,1 +1,179 @@
 # ytmr
+
+Ứng dụng YouTube Music cho Windows, viết bằng Rust. Nhạc phát tiếp khi đóng cửa
+sổ, giao diện và âm thanh đổi theo playstyle, có widget để điều khiển nhanh.
+
+Nhạc do trang `music.youtube.com` chính thức phát trong một WebView2 ẩn, bằng tài
+khoản của bạn. ytmr không phải sản phẩm của Google hay YouTube, không chặn quảng
+cáo và không tải nhạc về. Quyền lợi Premium giống như khi nghe trên web.
+
+## Có gì
+
+- Trang chủ, tìm kiếm, thư viện, lịch sử, hàng đợi, lời bài hát, thích bài hát.
+- 7 playstyle có sẵn trên 5 giao diện (Bìa lớn, Đĩa than, Cassette, Tối giản, Lời
+  bài hát) và trình chỉnh sửa: màu, font, EQ 10 băng, bass, cân bằng âm lượng, tốc
+  độ, chuyển bài mờ dần, hẹn giờ tắt.
+- Đóng cửa sổ thì giao diện thoát hẳn, nhạc vẫn chạy. Mở lại hoặc thoát hoàn toàn
+  từ biểu tượng ở khay hệ thống.
+- Widget nổi luôn nằm trên cùng, thẻ trên bảng Widgets của Windows 11 (Win+W), bảng
+  media của Windows và phím media.
+
+## Cài đặt
+
+Cần Windows 11 (chưa thử trên Windows 10), WebView2 Runtime và
+[Rust](https://rustup.rs) 1.95+ với bộ công cụ MSVC. Đóng gói cần thêm Windows SDK.
+
+### Chạy thẳng
+
+```powershell
+cargo build --release
+```
+
+```powershell
+.\target\release\ytmr.exe
+```
+
+Hai file `ytmr.exe` và `ytmr-host.exe` phải nằm cùng thư mục. Cách này có đủ mọi thứ
+trừ thẻ Win+W.
+
+### Cài thành ứng dụng, có thẻ Win+W
+
+Bật Developer Mode trong Settings, rồi:
+
+```powershell
+pwsh packaging\build.ps1 -Register
+```
+
+ytmr sẽ có trong Start và chạy từ `target\msix\layout`, nên đừng xóa thư mục đó khi
+còn dùng. Để ghim thẻ: Win+W, dấu +, chọn ytmr. Máy cần có Windows App Runtime 1.8.
+
+Để đưa cho máy khác, ký gói bằng chứng chỉ mà máy đó tin cậy:
+
+```powershell
+pwsh packaging\build.ps1 -Thumbprint <mã chứng chỉ>
+```
+
+### Đăng nhập
+
+Bấm "Đăng nhập" ở thanh bên và đăng nhập trên trang của Google. ytmr không thấy mật
+khẩu; cookie nằm trong hồ sơ WebView2 và không rời khỏi đó.
+
+## Dùng
+
+| Phím | Tác dụng |
+|---|---|
+| Space | Phát / tạm dừng |
+| Ctrl+← / Ctrl+→ | Bài trước / bài tiếp |
+| Ctrl+F | Tìm kiếm |
+| Esc | Quay lại |
+
+Trên widget nổi: kéo để di chuyển, lăn chuột để chỉnh âm lượng, bấm vào bìa để mở
+cửa sổ chính. Hai nút nhỏ ở góc phải để ẩn và đổi cỡ.
+
+### Playstyle
+
+Mỗi playstyle là một file TOML trong `%APPDATA%\ytmr\presets`. Sửa trong app hoặc
+bằng tay; phần nào bỏ trống sẽ lấy giá trị mặc định.
+
+```toml
+name = "Đêm khuya"
+
+[look]
+layout = "vinyl"      # cover, vinyl, cassette, minimal, lyrics
+accent = ""           # "#rrggbb", để trống thì lấy từ bìa
+background = "#101014"
+font = "Segoe UI"
+radius = 12
+controls = "center"   # left, center, right
+
+[mode]
+shuffle = false       # bỏ dòng này để giữ nguyên lựa chọn hiện tại
+repeat = "ALL"        # NONE, ALL, ONE; bỏ dòng này để giữ nguyên
+radio = true          # hết hàng đợi thì phát bài tương tự
+speed = 0.9
+fade_ms = 1200        # mờ dần khi chuyển bài
+sleep_minutes = 45    # 0 là không hẹn giờ
+
+[sound]
+eq = [2, 2, 1, 0, 0, 0, 0, -1, -2, -3]   # dB, từ 31 Hz đến 16 kHz
+bass = 2
+normalize = true      # làm đều đoạn to và đoạn nhỏ
+keep_pitch = false    # false: đổi tốc độ thì đổi cả cao độ
+```
+
+## Bộ nhớ
+
+Private working set trên một máy Windows 11, chưa đăng nhập, gồm mọi tiến trình
+WebView2. Số thật dao động khoảng ±30 MB theo bài và theo máy.
+
+| Trạng thái | RAM |
+|---|---|
+| Phát nền 10 phút | khoảng 200 MB |
+| Phát nền 25 phút, chuyển bài khoảng 20 lần | khoảng 230 MB |
+| Đỉnh lúc tải trang | khoảng 340 MB |
+| Tạm dừng quá 10 phút (trang tự đóng, phát lại đúng chỗ) | 3–5 MB |
+| Cửa sổ chính, thêm | 15–23 MB |
+| Widget nổi, thêm | 5–13 MB |
+
+Gần hết là Chromium. Những gì ytmr làm để giữ nó nhỏ:
+
+- không tải hình và font của trang, chọn hình video 144p (âm thanh vẫn là Opus 251);
+- không dùng GPU cho trang ẩn;
+- sau mỗi bài, cho trang vẽ vài khung hình để nó tự dọn hàng đợi cũ. Trang bị ẩn
+  không bao giờ vẽ, nên nếu không làm vậy nó giữ thêm khoảng 5 MB mỗi bài;
+- đóng hẳn trang khi tạm dừng lâu;
+- giao diện vẽ bằng CPU, vì driver GPU chiếm hơn 100 MB cho mỗi cửa sổ.
+
+Đo lại bằng `scripts\measure-ram.ps1`.
+
+## Cấu trúc
+
+```
+ytmr-host.exe  (luôn chạy)            ytmr.exe  (chạy khi cần)
+ ├ WebView2 ẩn + bridge.js             ├ cửa sổ chính (Slint)
+ ├ khay, bảng media, hẹn giờ           └ --widget: widget nổi
+ ├ thẻ Win+W                                  │
+ └ named pipe  ◄──── mỗi dòng một JSON ───────┘
+```
+
+| Đường dẫn | Nội dung |
+|---|---|
+| `crates/ytmr-core` | Kiểu dữ liệu, giao thức pipe, playstyle, đọc dữ liệu trang |
+| `crates/ytmr-host` | Tiến trình nền; `src/board` là thẻ Win+W |
+| `crates/ytmr-host/js/bridge.js` | Mọi thứ phụ thuộc vào bên trong trang YouTube Music |
+| `crates/ytmr-ui` | Cửa sổ chính và widget nổi |
+| `presets` | Playstyle có sẵn |
+| `packaging` | Manifest, hình và script tạo gói MSIX |
+
+Host là nơi duy nhất giữ trạng thái; các cửa sổ chỉ gửi lệnh và hiển thị. Hàng đợi do
+trang giữ, nên radio, gợi ý và lịch sử nghe đúng với tài khoản.
+
+### Phát triển
+
+```powershell
+cargo test
+```
+
+```powershell
+cargo clippy --workspace --all-targets -- -D warnings
+```
+
+- `YTMR_DATA_DIR`: đặt thành một thư mục trống để chạy một bản hoàn toàn riêng, không
+  đụng tới đăng nhập và cài đặt thật.
+- `YTMR_IDLE_SECS`: số giây tạm dừng trước khi host đóng trang (mặc định 600).
+- `scripts/measure-ram.ps1`: RAM của host và mọi tiến trình nó mở.
+- `crates/ytmr-host/src/board/bindings.rs` do `windows-bindgen` sinh ra từ
+  `Microsoft.Windows.Widgets.winmd` của Windows App Runtime 1.8; đừng sửa tay.
+
+## Giới hạn
+
+- YouTube Music không có API công khai. Khi trang thay đổi, một số mục có thể ngừng
+  chạy cho tới khi `bridge.js` hoặc `innertube.rs` được cập nhật.
+- Không có crossfade chồng hai bài, vì trang chỉ có một trình phát.
+- Thoát hoàn toàn rồi mở lại thì hàng đợi không được khôi phục.
+- Thẻ Win+W không hoạt động khi đang chạy bản không cài từ gói.
+
+## Giấy phép
+
+Chưa chọn. Giao diện dùng [Slint](https://slint.dev), có giấy phép GPLv3, royalty-free
+hoặc thương mại; cần chọn một trước khi phát hành.

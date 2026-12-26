@@ -242,6 +242,18 @@ mod tests {
     }
 
     #[test]
+    fn example_in_the_readme_is_valid() {
+        let readme = include_str!("../../../README.md").replace('\r', "");
+        let (_, example) = readme.split_once("```toml\n").unwrap();
+        let (example, _) = example.split_once("```").unwrap();
+        let preset: Preset = toml::from_str(example).unwrap();
+        assert_eq!(preset.look.layout, Layout::Vinyl);
+        assert_eq!(preset.mode.repeat, Some(Repeat::All));
+        assert_eq!(preset.sound.eq[9], -3.0);
+        assert_eq!(preset.clone().clamped(), preset);
+    }
+
+    #[test]
     fn bundled_presets_are_valid_and_cover_every_layout() {
         let all = built_in();
         for layout in [
