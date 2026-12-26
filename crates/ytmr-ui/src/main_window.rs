@@ -7,18 +7,23 @@ use std::{
     time::{Duration, Instant},
 };
 
-use slint::{ComponentHandle, Global, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
+use slint::{
+    Color, ComponentHandle, Global, Model, ModelRc, SharedString, Timer, TimerMode, VecModel,
+};
 use ytmr_core::{
     model::{
         Item as Entry, ItemKind, Like, Page, PlayerState, Queue, Repeat, ShelfStyle, Target, Watch,
     },
+    preset::Layout,
     protocol::{Command, Library, Message, Response, Role, SearchFilter, Source},
 };
 
 use crate::{
-    App, Item, MainWindow, Row, RowKind, Section, clock, desktop,
+    App, Item, MainWindow, Row, RowKind, Section, Style, clock, desktop,
     link::{self, Event, Host},
+    palette::{self, Palette},
     pictures, quit, raise,
+    style::Styles,
 };
 
 type Reply = Result<Response, String>;
@@ -97,6 +102,15 @@ struct Controller {
     state: PlayerState,
     state_at: Instant,
     notice: Timer,
+
+    styles: Styles,
+    /// A preview is on its way; what the host reports meanwhile is outdated.
+    previewing: bool,
+    preview_again: bool,
+    cover: Option<Color>,
+    cover_url: String,
+    /// Track the lyrics on screen belong to.
+    lyrics_of: String,
 }
 
 /// Pages kept for going back.
@@ -130,12 +144,14 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             let app = App::get(&window);
             app.set_pictures(app.get_pictures().wrapping_add(1));
         }
+        with(|c| c.read_cover());
     });
 
     bind(&window);
     let rows = Rc::new(VecModel::default());
     App::get(&window).set_rows(ModelRc::from(rows.clone()));
     window.show()?;
+    let styles = Styles::new(&window);
     CONTROLLER.set(Some(Controller {
         window,
         host,
@@ -149,6 +165,12 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         state: PlayerState::default(),
         state_at: Instant::now(),
         notice: Timer::default(),
+        styles,
+        previewing: false,
+        preview_again: false,
+        cover: None,
+        cover_url: String::new(),
+        lyrics_of: String::new(),
     }));
 
     let clock = Timer::default();
@@ -206,6 +228,31 @@ fn bind(window: &MainWindow) {
     });
     app.on_sign_in(|| with(|c| c.command(Command::SignIn)));
     app.on_toggle_widget(|| with(|c| c.command(Command::ToggleWidget)));
+
+    let style = Style::get(window);
+    style.on_edited(|| {
+        with(|c| {
+            c.styles.read();
+            c.preview();
+        })
+    });
+    style.on_set_eq(|band, gain| {
+        with(|c| {
+            c.styles.set_eq(at(band), gain as f64);
+            c.preview();
+        })
+    });
+    style.on_flat_eq(|| {
+        with(|c| {
+            for band in 0..c.styles.draft.sound.eq.len() {
+                c.styles.set_eq(band, 0.0);
+            }
+            c.preview();
+        })
+    });
+    style.on_choose(|index| with(|c| c.choose_style(at(index))));
+    style.on_save(|| with(|c| c.save_style()));
+    style.on_delete(|| with(|c| c.delete_style()));
 }
 
 /// Indexes come from our own models; anything odd simply finds nothing.
@@ -244,6 +291,7 @@ impl Controller {
                     self.load();
                 }
                 self.load_playlists();
+                self.load_styles();
             }
             Event::Refused => quit(),
             Event::Lost => {
@@ -267,7 +315,12 @@ impl Controller {
             }
             Message::State(state) => self.on_state(state),
             Message::Queue(queue) => self.show_queue(queue),
-            Message::Preset(_) => {}
+            Message::Preset(preset) => {
+                if !self.previewing {
+                    self.styles.set_current(preset);
+                    self.show_theme();
+                }
+            }
             Message::Focus => raise(self.window.window()),
             Message::Close => quit(),
         }
@@ -298,7 +351,8 @@ impl Controller {
         app.set_video_id(track.video_id.into());
         app.set_title(track.title.into());
         app.set_artist(track.artist.into());
-        app.set_thumb(track.thumbnail.unwrap_or_default().into());
+        let thumb = track.thumbnail.unwrap_or_default();
+        app.set_thumb(thumb.as_str().into());
         app.set_playing(s.playing);
         app.set_ad(s.ad);
         app.set_volume(s.volume as f32);
@@ -310,6 +364,11 @@ impl Controller {
             Repeat::One => 2,
         });
         self.show_position();
+        if self.cover_url != thumb {
+            self.cover_url = thumb;
+            self.read_cover();
+        }
+        self.load_lyrics();
         // Signing in changes everything that was loaded before.
         if signed_in && was_known {
             self.history.clear();
@@ -396,12 +455,127 @@ impl Controller {
         }
     }
 
+    // ---- playstyle ------------------------------------------------------
+
+    fn load_styles(&mut self) {
+        self.ask(Command::Presets, Self::show_styles);
+    }
+
+    fn show_styles(&mut self, reply: Reply) {
+        match reply {
+            Ok(Response::Presets(all)) => self.styles.set_all(all),
+            Ok(_) => {}
+            Err(e) => self.notify(&e),
+        }
+    }
+
+    /// Finds the main color once the cover has arrived.
+    fn read_cover(&mut self) {
+        // Small enough to be quick, and rarely more than one of them.
+        const SIZE: u32 = 48;
+        if self.cover_url.is_empty() {
+            self.cover = None;
+        } else {
+            let picture = pictures::get(&self.cover_url, SIZE);
+            let Some(pixels) = picture.to_rgb8().filter(|p| p.width() > 0) else {
+                // Keep the old colors until then.
+                return;
+            };
+            self.cover = palette::main_color(pixels.as_slice());
+        }
+        self.show_theme();
+    }
+
+    fn show_theme(&mut self) {
+        self.styles
+            .apply_theme(Palette::new(&self.styles.draft.look, self.cover));
+        self.load_lyrics();
+    }
+
+    /// Lets the host play what the page shows. One at a time, so that dragging
+    /// a slider does not queue up hundreds.
+    fn preview(&mut self) {
+        self.show_theme();
+        if self.previewing {
+            self.preview_again = true;
+            return;
+        }
+        self.previewing = true;
+        let preset = self.styles.draft.clone();
+        self.ask(Command::PreviewPreset { preset }, |c, reply| {
+            c.previewing = false;
+            if let Err(e) = reply {
+                c.preview_again = false;
+                c.notify(&e);
+            } else if std::mem::take(&mut c.preview_again) {
+                c.preview();
+            }
+        });
+    }
+
+    fn choose_style(&mut self, index: usize) {
+        if let Some(name) = self.styles.name_at(index) {
+            self.command(Command::UsePreset { name });
+        }
+    }
+
+    fn save_style(&mut self) {
+        let name = Style::get(&self.window).get_new_name().trim().to_owned();
+        let mut preset = self.styles.draft.clone();
+        preset.name = name;
+        self.ask(Command::SavePreset { preset }, |c, reply| {
+            let saved = reply.is_ok();
+            c.show_styles(reply);
+            if saved {
+                c.notify("Đã lưu playstyle");
+            }
+        });
+    }
+
+    fn delete_style(&mut self) {
+        let name = self.styles.draft.name.clone();
+        self.ask(Command::DeletePreset { name }, Self::show_styles);
+    }
+
+    /// Fetches the lyrics if they are on screen and not there yet.
+    fn load_lyrics(&mut self) {
+        let video_id = match &self.state.track {
+            Some(track) => track.video_id.clone(),
+            None => return,
+        };
+        let app = self.app();
+        let shown =
+            app.get_section() == Section::Player && self.styles.draft.look.layout == Layout::Lyrics;
+        if !shown || self.lyrics_of == video_id {
+            return;
+        }
+        app.set_lyrics(SharedString::new());
+        app.set_lyrics_status("Đang tải lời…".into());
+        self.lyrics_of = video_id.clone();
+        let asked = video_id.clone();
+        self.ask(Command::Lyrics { video_id }, move |c, reply| {
+            if c.lyrics_of != asked {
+                return;
+            }
+            let app = c.app();
+            match reply {
+                Ok(Response::Lyrics(Some(lyrics))) => {
+                    app.set_lyrics(lyrics.text.into());
+                    app.set_lyrics_source(lyrics.source.into());
+                }
+                Ok(_) => app.set_lyrics_status("Bài này chưa có lời.".into()),
+                Err(e) => app.set_lyrics_status(e.into()),
+            }
+        });
+    }
+
     // ---- pages ----------------------------------------------------------
 
     fn go(&mut self, section: Section) {
         if matches!(section, Section::Player | Section::Style) {
             self.app().set_section(section);
             self.show_back();
+            self.load_lyrics();
             return;
         }
         // Coming back from the player: the page is still there.

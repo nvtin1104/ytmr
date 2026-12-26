@@ -1,0 +1,409 @@
+// Choosing and changing playstyles.
+
+import { ScrollView } from "std-widgets.slint";
+import { Theme, Icons } from "theme.slint";
+import { App, PresetCard, Style } from "model.slint";
+import { Bar, Chip, Choice, Field, GainBar, Icon, IconButton, Toggle } from "controls.slint";
+
+component Card inherits Rectangle {
+    in property <PresetCard> preset;
+    in property <bool> active;
+    callback clicked();
+
+    height: 74px;
+    border-radius: Theme.small-radius;
+    background: root.preset.background;
+    border-width: root.active ? 2px : 1px;
+    border-color: root.active ? Theme.accent : Theme.line;
+    accessible-role: button;
+    accessible-label: root.preset.name;
+    accessible-action-default => { root.clicked(); }
+
+    HorizontalLayout {
+        padding: 12px;
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 26px;
+                height: 26px;
+                border-radius: 13px;
+                background: root.preset.accent;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.preset.name;
+                font-size: 14px;
+                font-weight: 600;
+                color: #f4f4f5;
+                overflow: elide;
+            }
+            Text {
+                text: root.preset.layout;
+                font-size: 11px;
+                color: #f4f4f5a0;
+                overflow: elide;
+            }
+        }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+component Group inherits Rectangle {
+    in property <string> title;
+    border-radius: Theme.radius;
+    background: Theme.surface;
+    VerticalLayout {
+        padding: 18px;
+        spacing: 14px;
+        alignment: start;
+        Text {
+            text: root.title;
+            font-size: 16px;
+            font-weight: 700;
+            color: Theme.text;
+        }
+        @children
+    }
+}
+
+component Setting inherits VerticalLayout {
+    in property <string> text;
+    in property <string> value;
+    spacing: 6px;
+    HorizontalLayout {
+        Text {
+            text: root.text;
+            font-size: 12px;
+            color: Theme.dim;
+            horizontal-stretch: 1;
+        }
+        Text {
+            text: root.value;
+            font-size: 12px;
+            color: Theme.text;
+        }
+    }
+    @children
+}
+
+component ColorPicker inherits VerticalLayout {
+    in property <string> label;
+    in property <string> value;
+    in property <[{hex: string, shown: color}]> colors;
+    callback picked(hex: string);
+
+    spacing: 8px;
+    HorizontalLayout {
+        alignment: start;
+        spacing: 6px;
+        Chip {
+            text: "Theo bìa";
+            active: root.value == "";
+            clicked => { root.picked(""); }
+        }
+        for color in root.colors: Rectangle {
+            width: 28px;
+            height: 32px;
+            swatch := Rectangle {
+                width: 24px;
+                height: 24px;
+                border-radius: 12px;
+                background: color.shown;
+                border-width: root.value == color.hex ? 3px : 1px;
+                border-color: root.value == color.hex ? Theme.text : Theme.line;
+                accessible-role: button;
+                accessible-label: root.label + " " + color.hex;
+                accessible-action-default => { root.picked(color.hex); }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => { root.picked(color.hex); }
+                }
+            }
+        }
+    }
+    Field {
+        text: root.value;
+        placeholder: root.label + ", ví dụ #ff4d5e";
+        accepted => { root.picked(self.text); }
+    }
+}
+
+component LookGroup inherits Group {
+    title: "Giao diện";
+    private property <[string]> fonts: ["Segoe UI", "Cambria", "Consolas", "Bahnschrift", "Verdana"];
+
+    Setting {
+        text: "Bố cục trình phát";
+        Choice {
+            options: ["Bìa lớn", "Đĩa than", "Cassette", "Tối giản", "Lời"];
+            current: Style.layout;
+            picked(i) => { Style.layout = i; Style.edited(); }
+        }
+    }
+    Setting {
+        text: "Màu nhấn";
+        ColorPicker {
+            label: "Màu nhấn";
+            value: Style.accent;
+            colors: [
+                { hex: "#ff4d5e", shown: #ff4d5e }, { hex: "#ff9f43", shown: #ff9f43 },
+                { hex: "#ffd166", shown: #ffd166 }, { hex: "#3ddc97", shown: #3ddc97 },
+                { hex: "#4dabf7", shown: #4dabf7 }, { hex: "#b388ff", shown: #b388ff },
+            ];
+            picked(hex) => { Style.accent = hex; Style.edited(); }
+        }
+    }
+    Setting {
+        text: "Màu nền";
+        ColorPicker {
+            label: "Màu nền";
+            value: Style.background;
+            colors: [
+                { hex: "#121214", shown: #121214 }, { hex: "#1c1512", shown: #1c1512 },
+                { hex: "#10131f", shown: #10131f }, { hex: "#17102b", shown: #17102b },
+                { hex: "#0f1f1a", shown: #0f1f1a }, { hex: "#f3f0ea", shown: #f3f0ea },
+            ];
+            picked(hex) => { Style.background = hex; Style.edited(); }
+        }
+    }
+    Setting {
+        text: "Phông chữ";
+        value: Style.font;
+        HorizontalLayout {
+            alignment: start;
+            spacing: 6px;
+            for font in root.fonts: Chip {
+                text: font == "Segoe UI" ? "Segoe" : font;
+                active: Style.font == font;
+                clicked => { Style.font = font; Style.edited(); }
+            }
+        }
+    }
+    Setting {
+        text: "Bo góc";
+        value: round(Style.radius) + " px";
+        Bar {
+            label: "Bo góc";
+            value: Style.radius;
+            maximum: 40;
+            step: 2;
+            moved(v) => { Style.radius = round(v); Style.edited(); }
+            released(v) => { Style.radius = round(v); Style.edited(); }
+        }
+    }
+    Setting {
+        text: "Vị trí nút trong trình phát";
+        Choice {
+            options: ["Trái", "Giữa", "Phải"];
+            current: Style.controls;
+            picked(i) => { Style.controls = i; Style.edited(); }
+        }
+    }
+}
+
+component ModeGroup inherits Group {
+    title: "Chế độ phát";
+    Setting {
+        text: "Tốc độ";
+        value: round(Style.speed * 100) / 100 + "x";
+        Bar {
+            label: "Tốc độ";
+            value: Style.speed - 0.5;
+            maximum: 1.5;
+            step: 0.05;
+            moved(v) => { Style.speed = round((v + 0.5) * 20) / 20; Style.edited(); }
+            released(v) => { Style.speed = round((v + 0.5) * 20) / 20; Style.edited(); }
+        }
+    }
+    Toggle {
+        text: "Giữ nguyên cao độ khi đổi tốc độ";
+        checked: Style.keep-pitch;
+        toggled(on) => { Style.keep-pitch = on; Style.edited(); }
+    }
+    Setting {
+        text: "Nhỏ dần rồi to dần khi chuyển bài";
+        value: Style.fade-ms == 0 ? "Tắt" : round(Style.fade-ms / 100) / 10 + " giây";
+        Bar {
+            label: "Chuyển bài mượt";
+            value: Style.fade-ms;
+            maximum: 5000;
+            step: 500;
+            moved(v) => { Style.fade-ms = round(v / 100) * 100; Style.edited(); }
+            released(v) => { Style.fade-ms = round(v / 100) * 100; Style.edited(); }
+        }
+    }
+    Toggle {
+        text: "Hết hàng đợi thì phát bài tương tự";
+        checked: Style.radio;
+        toggled(on) => { Style.radio = on; Style.edited(); }
+    }
+    Setting {
+        text: "Trộn bài khi chọn playstyle này";
+        Choice {
+            options: ["Giữ nguyên", "Bật", "Tắt"];
+            current: Style.shuffle;
+            picked(i) => { Style.shuffle = i; Style.edited(); }
+        }
+    }
+    Setting {
+        text: "Lặp lại khi chọn playstyle này";
+        Choice {
+            options: ["Giữ nguyên", "Tắt", "Tất cả", "Một bài"];
+            current: Style.repeat;
+            picked(i) => { Style.repeat = i; Style.edited(); }
+        }
+    }
+    Setting {
+        text: "Hẹn giờ tắt khi chọn playstyle này";
+        value: Style.sleep-minutes == 0 ? "Không" : Style.sleep-minutes + " phút";
+        Bar {
+            label: "Hẹn giờ tắt";
+            value: Style.sleep-minutes;
+            maximum: 120;
+            step: 5;
+            moved(v) => { Style.sleep-minutes = round(v / 5) * 5; Style.edited(); }
+            released(v) => { Style.sleep-minutes = round(v / 5) * 5; Style.edited(); }
+        }
+    }
+}
+
+component SoundGroup inherits Group {
+    title: "Chất âm";
+    HorizontalLayout {
+        height: 190px;
+        for gain[i] in Style.eq: VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 4px;
+            Text {
+                text: (gain > 0 ? "+" : "") + round(gain * 10) / 10;
+                font-size: 11px;
+                color: Theme.text;
+                horizontal-alignment: center;
+            }
+            GainBar {
+                vertical-stretch: 1;
+                label: "Cân bằng " + Style.eq-bands[i] + " Hz";
+                value: gain;
+                changed(v) => { Style.set-eq(i, v); }
+            }
+            Text {
+                text: Style.eq-bands[i];
+                font-size: 11px;
+                color: Theme.dim;
+                horizontal-alignment: center;
+            }
+        }
+    }
+    HorizontalLayout {
+        alignment: end;
+        Chip {
+            text: "Đưa EQ về 0";
+            clicked => { Style.flat-eq(); }
+        }
+    }
+    Setting {
+        text: "Tăng bass";
+        value: "+" + round(Style.bass * 10) / 10 + " dB";
+        Bar {
+            label: "Tăng bass";
+            value: Style.bass;
+            maximum: 12;
+            step: 1;
+            moved(v) => { Style.bass = round(v * 2) / 2; Style.edited(); }
+            released(v) => { Style.bass = round(v * 2) / 2; Style.edited(); }
+        }
+    }
+    Toggle {
+        text: "Cân bằng âm lượng (đoạn nhỏ to hơn, đoạn to nhỏ lại)";
+        checked: Style.normalize;
+        toggled(on) => { Style.normalize = on; Style.edited(); }
+    }
+}
+
+export component StylePage inherits Rectangle {
+    private property <length> inner: root.width - 48px;
+    private property <int> columns: max(2, floor(root.inner / 190px));
+    private property <int> card-rows: ceil(Style.presets.length / root.columns);
+    private property <length> card-width: (root.inner - (root.columns - 1) * 10px) / root.columns;
+
+    VerticalLayout {
+        HorizontalLayout {
+            height: 68px;
+            padding-left: 24px;
+            padding-right: 24px;
+            spacing: 10px;
+            Text {
+                text: "Playstyle";
+                font-size: 22px;
+                font-weight: 700;
+                color: Theme.text;
+                vertical-alignment: center;
+                horizontal-stretch: 1;
+            }
+            VerticalLayout {
+                alignment: center;
+                Field {
+                    width: 210px;
+                    text <=> Style.new-name;
+                    placeholder: "Tên playstyle";
+                    accepted => { Style.save(); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Chip {
+                    text: Style.new-name == Style.name ? "Lưu" : "Lưu thành mới";
+                    active: Style.changed || Style.new-name != Style.name;
+                    clicked => { Style.save(); }
+                }
+            }
+            if Style.delete-text != "": VerticalLayout {
+                alignment: center;
+                Chip {
+                    text: Style.delete-text;
+                    clicked => { Style.delete(); }
+                }
+            }
+        }
+        ScrollView {
+            vertical-stretch: 1;
+            content-width: root.width;
+            content-height: content.preferred-height;
+            content := VerticalLayout {
+                width: root.width;
+                padding-left: 24px;
+                padding-right: 24px;
+                padding-bottom: 24px;
+                spacing: 16px;
+                Rectangle {
+                    height: root.card-rows * 84px - 10px;
+                    for preset[i] in Style.presets: Card {
+                        x: mod(i, root.columns) * (root.card-width + 10px);
+                        y: floor(i / root.columns) * 84px;
+                        width: root.card-width;
+                        preset: preset;
+                        active: i == Style.current;
+                        clicked => { Style.choose(i); }
+                    }
+                }
+                HorizontalLayout {
+                    spacing: 16px;
+                    LookGroup {
+                        width: (root.inner - 16px) / 2;
+                    }
+                    ModeGroup {
+                        width: (root.inner - 16px) / 2;
+                    }
+                }
+                SoundGroup { }
+            }
+        }
+    }
+}

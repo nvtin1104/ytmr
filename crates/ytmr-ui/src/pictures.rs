@@ -3,6 +3,7 @@
 use std::{
     cell::RefCell,
     collections::HashMap,
+    rc::Rc,
     sync::{Arc, Mutex, mpsc},
     time::Duration,
 };
@@ -25,7 +26,7 @@ struct Pictures {
     jobs: mpsc::Sender<Key>,
     budget: usize,
     clock: u64,
-    changed: Box<dyn Fn()>,
+    changed: Rc<dyn Fn()>,
     announced: bool,
 }
 
@@ -60,7 +61,7 @@ pub fn start(budget: usize, workers: usize, changed: impl Fn() + 'static) {
         jobs,
         budget,
         clock: 0,
-        changed: Box::new(changed),
+        changed: Rc::new(changed),
         announced: false,
     }));
 }
@@ -103,16 +104,15 @@ fn arrived(key: Key, pixels: Option<Pixels>) {
     if announce {
         // Several usually arrive together; redraw once.
         slint::Timer::single_shot(Duration::from_millis(40), || {
-            PICTURES.with_borrow_mut(|p| {
-                if let Some(p) = p {
-                    p.announced = false;
-                }
+            let changed = PICTURES.with_borrow_mut(|p| {
+                let p = p.as_mut()?;
+                p.announced = false;
+                Some(p.changed.clone())
             });
-            PICTURES.with_borrow(|p| {
-                if let Some(p) = p {
-                    (p.changed)();
-                }
-            });
+            // It will ask for pictures itself.
+            if let Some(changed) = changed {
+                changed();
+            }
         });
     }
 }

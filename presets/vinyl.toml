@@ -4,7 +4,7 @@ name = "Đĩa than"
 layout = "vinyl"
 accent = "#e0a458"
 background = "#1c1512"
-font = "Georgia"
+font = "Cambria"
 radius = 6
 
 [mode]

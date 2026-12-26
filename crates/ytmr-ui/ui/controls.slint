@@ -79,10 +79,13 @@ export component Bar inherits Rectangle {
     in property <bool> enabled: true;
     in property <string> label;
     in property <float> step: root.maximum / 20;
+    // Change the value with the mouse wheel. Not on pages that scroll.
+    in property <bool> wheel;
     callback moved(value: float);
     callback released(value: float);
 
     private property <float> dragged;
+    private property <bool> dragging;
     private property <float> shown: touch.pressed ? root.dragged : root.value;
     private property <float> ratio: root.maximum > 0 ? clamp(root.shown / root.maximum, 0, 1) : 0;
     private property <bool> hot: (touch.has-hover || touch.pressed) && root.enabled;
@@ -90,7 +93,7 @@ export component Bar inherits Rectangle {
     height: 20px;
     accessible-role: slider;
     accessible-label: root.label;
-    accessible-value: round(root.shown);
+    accessible-value: round(root.shown * 100) / 100;
     accessible-value-minimum: 0;
     accessible-value-maximum: root.maximum;
     accessible-action-increment => { root.released(min(root.maximum, root.value + root.step)); }
@@ -124,9 +127,14 @@ export component Bar inherits Rectangle {
         pointer-event(event) => {
             if (event.button == PointerEventButton.left) {
                 if (event.kind == PointerEventKind.down) {
+                    root.dragging = true;
                     root.dragged = self.at-mouse();
                     root.moved(root.dragged);
-                } else if (event.kind == PointerEventKind.up) {
+                } else if (event.kind == PointerEventKind.cancel) {
+                    root.dragging = false;
+                } else if (event.kind == PointerEventKind.up && root.dragging) {
+                    // The button may also be let go here after a press elsewhere.
+                    root.dragging = false;
                     root.released(root.dragged);
                 }
             }
@@ -136,6 +144,9 @@ export component Bar inherits Rectangle {
             root.moved(root.dragged);
         }
         scroll-event(event) => {
+            if (!root.wheel) {
+                return reject;
+            }
             if (event.delta-y > 0) {
                 root.released(min(root.maximum, root.value + root.step));
             } else if (event.delta-y < 0) {
@@ -222,5 +233,116 @@ export component Field inherits Rectangle {
                 }
             }
         }
+    }
+}
+
+export component Toggle inherits Rectangle {
+    in property <string> text;
+    in property <bool> checked;
+    callback toggled(checked: bool);
+
+    height: 32px;
+    accessible-role: switch;
+    accessible-label: root.text;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.toggled(!root.checked); }
+
+    HorizontalLayout {
+        spacing: 12px;
+        Text {
+            text: root.text;
+            font-size: 13px;
+            color: Theme.text;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+            overflow: elide;
+        }
+        VerticalLayout {
+            alignment: center;
+            Rectangle {
+                width: 40px;
+                height: 22px;
+                border-radius: 11px;
+                background: root.checked ? Theme.accent : Theme.line;
+                Rectangle {
+                    x: root.checked ? 21px : 3px;
+                    width: 16px;
+                    height: 16px;
+                    border-radius: 8px;
+                    background: root.checked ? Theme.on-accent : Theme.text;
+                }
+            }
+        }
+    }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(!root.checked); }
+    }
+}
+
+// One of a few options, side by side.
+export component Choice inherits HorizontalLayout {
+    in property <[string]> options;
+    in property <int> current;
+    callback picked(index: int);
+
+    alignment: start;
+    spacing: 6px;
+    for option[i] in root.options: Chip {
+        text: option;
+        active: i == root.current;
+        clicked => { root.picked(i); }
+    }
+}
+
+// Slider that stands up, with zero in the middle.
+export component GainBar inherits Rectangle {
+    in property <float> value;
+    in property <float> range: 12;
+    in property <string> label;
+    callback changed(value: float);
+
+    private property <length> center: (1 - (clamp(root.value, -root.range, root.range) / root.range + 1) / 2) * (root.height - 14px) + 7px;
+
+    min-width: 24px;
+    accessible-role: slider;
+    accessible-label: root.label;
+    accessible-value: root.value;
+    accessible-value-minimum: -root.range;
+    accessible-value-maximum: root.range;
+    accessible-action-increment => { root.changed(min(root.range, root.value + 1)); }
+    accessible-action-decrement => { root.changed(max(-root.range, root.value - 1)); }
+
+    Rectangle {
+        width: 4px;
+        border-radius: 2px;
+        background: Theme.line;
+    }
+    Rectangle {
+        y: min(root.center, root.height / 2);
+        width: 4px;
+        height: abs((root.center - root.height / 2) / 1px) * 1px;
+        background: Theme.accent;
+    }
+    Rectangle {
+        y: root.center - 7px;
+        width: 14px;
+        height: 14px;
+        border-radius: 7px;
+        background: Theme.accent;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        function pick() {
+            root.changed(clamp(round((1 - (self.mouse-y - 7px) / (self.height - 14px)) * root.range * 2 - root.range), -root.range, root.range));
+        }
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                self.pick();
+            }
+        }
+        moved => { self.pick(); }
+        double-clicked => { root.changed(0); }
     }
 }

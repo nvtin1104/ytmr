@@ -69,11 +69,16 @@
   // ---- sound --------------------------------------------------------------
 
   const BANDS = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
+  // Chromium stops a muted video in a hidden page, and ours is always hidden. So
+  // for volume zero the video stays at 1% and our own chain silences it.
+  const SILENT = 'ytmr-silent';
+  let silent = localStorage.getItem(SILENT) === '1';
+
   let style = { speed: 1, fade: 0, radio: true, eq: [], bass: 0, normalize: false, keepPitch: true };
   let chain = null;
 
   const needsChain = () =>
-    style.fade > 0 || style.normalize || style.bass > 0 || style.eq.some((g) => g !== 0);
+    silent || style.fade > 0 || style.normalize || style.bass > 0 || style.eq.some((g) => g !== 0);
 
   // A media element can be routed into Web Audio only once, and from then on it
   // is silent outside the graph. Build it only when needed and keep it.
@@ -89,9 +94,10 @@
       new BiquadFilterNode(context, { type: 'peaking', frequency, Q: 1.41, gain: 0 }));
     const compressor = new DynamicsCompressorNode(context, { threshold: 0, ratio: 1 });
     const fader = new GainNode(context);
-    [source, preamp, bass, ...filters, compressor, fader, context.destination]
+    const output = new GainNode(context, { gain: silent ? 0 : 1 });
+    [source, preamp, bass, ...filters, compressor, fader, output, context.destination]
       .reduce((a, b) => (a.connect(b), b));
-    chain = { element, context, preamp, bass, filters, compressor, fader };
+    chain = { element, context, preamp, bass, filters, compressor, fader, output };
     return chain;
   }
 
@@ -109,6 +115,7 @@
       set(c.compressor.threshold, style.normalize ? -30 : 0);
       set(c.compressor.ratio, style.normalize ? 4 : 1);
       if (!style.fade) set(c.fader.gain, 1);
+      set(c.output.gain, silent ? 0 : 1);
       const v = video();
       if (v && !v.paused) c.context.resume();
     }
@@ -221,7 +228,7 @@
       // readyState < 3 means it is still buffering, whatever `paused` says.
       playing: !!v && !v.paused && !v.ended && v.readyState >= 3,
       ad: adShowing(),
-      volume: s?.player?.volume ?? wantedVolume ?? 100,
+      volume: silent ? 0 : s?.player?.volume ?? wantedVolume ?? 100,
       rate: v?.playbackRate ?? 1,
       shuffle: !!s?.queue?.shuffleEnabled,
       repeat: s?.queue?.repeatMode ?? 'NONE',
@@ -245,7 +252,7 @@
     }
     const s = pageState();
     const id = track()?.videoId;
-    const flags = [s?.player?.volume, s?.queue?.shuffleEnabled, s?.queue?.repeatMode,
+    const flags = [s?.player?.volume, silent, s?.queue?.shuffleEnabled, s?.queue?.repeatMode,
       s?.likeStatus?.videos?.[id], id].join();
     if (flags !== lastFlags) {
       lastFlags = flags;
@@ -329,8 +336,12 @@
   let wantedVolume = null;
 
   function volume({ value }) {
-    if (bar()) bar().updateVolume(value);
-    else wantedVolume = value;
+    silent = value <= 0;
+    localStorage.setItem(SILENT, silent ? '1' : '0');
+    applySound();
+    wantedVolume = Math.max(1, value);
+    if (store()) bar().updateVolume(wantedVolume);
+    onStoreChange();
   }
 
   async function repeat({ mode }) {
@@ -447,6 +458,7 @@
     await until(store, 250);
     store().subscribe(onStoreChange);
     if (wantedVolume !== null) bar().updateVolume(wantedVolume);
+    else if (pageState().player?.muted) volume({ value: 0 });
     applyRadio();
     onStoreChange();
   })();

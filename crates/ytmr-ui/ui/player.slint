@@ -1,34 +1,341 @@
-import { Theme } from "theme.slint";
-import { App } from "model.slint";
-import { Cover } from "controls.slint";
+// The full player. `Style.layout` picks one of five looks.
 
-export component PlayerPage inherits Rectangle {
-    VerticalLayout {
-        alignment: center;
-        spacing: 18px;
-        padding: 24px;
-        HorizontalLayout {
-            alignment: center;
-            Cover {
-                width: min(root.width - 80px, root.height - 180px, 460px);
-                height: self.width;
-                url: App.thumb;
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { App, Style } from "model.slint";
+import { Cover } from "controls.slint";
+import { Extras, LikeButton, Progress, Transport } from "transport.slint";
+
+component CoverLook inherits Rectangle {
+    // Whole steps, so that resizing the window does not fetch every size.
+    private property <length> size: max(120px, floor(min(root.width, root.height) / 24px) * 24px);
+    Cover {
+        width: root.size;
+        height: self.width;
+        url: App.thumb;
+    }
+}
+
+component VinylLook inherits Rectangle {
+    private property <length> size: max(160px, floor(min(root.width, root.height) / 24px) * 24px);
+    private property <length> label-size: root.size * 0.46;
+    private property <float> angle;
+
+    // 33 1/3 turns a minute.
+    Timer {
+        interval: 40ms;
+        running: App.playing;
+        triggered => { root.angle = mod(root.angle + 8, 360); }
+    }
+    Rectangle {
+        width: root.size;
+        height: root.size;
+        Image {
+            width: 100%;
+            height: 100%;
+            source: Style.record(ceil(self.width / 1phx));
+        }
+        Rectangle {
+            width: root.label-size;
+            height: root.label-size;
+            border-radius: root.label-size / 2;
+            background: Theme.accent;
+        }
+        Image {
+            width: root.label-size;
+            height: root.label-size;
+            source: Style.label(App.thumb, ceil(self.width / 1phx), root.angle, App.pictures);
+        }
+        Rectangle {
+            width: 8px;
+            height: 8px;
+            border-radius: 4px;
+            background: #d0d0d0;
+        }
+        Image {
+            x: parent.width * 0.09;
+            width: 100%;
+            height: 100%;
+            source: Style.tonearm(ceil(self.width / 1phx), App.playing);
+        }
+    }
+}
+
+component Reel inherits Rectangle {
+    in property <float> angle;
+    // Tape on the reel, 0 to 1.
+    in property <float> tape;
+    in property <length> hub;
+
+    Rectangle {
+        width: root.hub * (1.1 + 1.3 * root.tape);
+        height: self.width;
+        border-radius: self.width / 2;
+        background: #3a2a22;
+    }
+    Image {
+        // Between two pixels, the renderer would cut off one edge.
+        x: round((parent.width - self.width) / 2px) * 1px;
+        width: root.hub;
+        height: root.hub;
+        source: Style.reel(ceil(self.width / 1phx), root.angle);
+    }
+}
+
+component Screw inherits Rectangle {
+    width: 9px;
+    height: 9px;
+    border-radius: 4.5px;
+    background: #00000060;
+}
+
+component CassetteLook inherits Rectangle {
+    private property <length> w: max(260px, min(root.width, root.height * 1.55, 640px));
+    private property <float> played: App.duration > 0 ? clamp(App.position / App.duration, 0, 1) : 0;
+    private property <float> angle;
+    private property <color> shell: Theme.background.mix(Theme.text, 0.80);
+
+    Timer {
+        interval: 50ms;
+        running: App.playing;
+        triggered => { root.angle = mod(root.angle + 6, 360); }
+    }
+    body := Rectangle {
+        width: root.w;
+        height: root.w / 1.55;
+        border-radius: 14px;
+        background: root.shell;
+        border-width: 1px;
+        border-color: Theme.line;
+
+        Screw { x: 10px; y: 10px; }
+        Screw { x: parent.width - 19px; y: 10px; }
+        Screw { x: 10px; y: parent.height - 19px; }
+        Screw { x: parent.width - 19px; y: parent.height - 19px; }
+
+        paper := Rectangle {
+            y: parent.height * 0.08;
+            width: parent.width * 0.88;
+            height: parent.height * 0.64;
+            border-radius: 8px;
+            background: #efe6d2;
+            clip: true;
+
+            Text {
+                x: 16px;
+                y: 0;
+                width: parent.width - 32px;
+                height: parent.height * 0.24;
+                text: App.title == "" ? "Chưa phát bài nào" : App.title;
+                font-size: parent.height * 0.115;
+                font-weight: 700;
+                color: #2b2420;
+                vertical-alignment: center;
+                overflow: elide;
             }
+            Rectangle {
+                y: parent.height * 0.25;
+                height: parent.height * 0.055;
+                background: Theme.accent;
+            }
+            Rectangle {
+                y: parent.height * 0.325;
+                height: parent.height * 0.02;
+                background: Theme.accent;
+            }
+            window := Rectangle {
+                y: parent.height * 0.40;
+                width: parent.width * 0.66;
+                height: parent.height * 0.40;
+                border-radius: 8px;
+                background: #15110f;
+                clip: true;
+                Reel {
+                    x: 0;
+                    width: parent.width / 2.4;
+                    height: 100%;
+                    hub: round(window.height * 0.66 / 2px) * 2px;
+                    tape: 1 - root.played;
+                    angle: root.angle;
+                }
+                Reel {
+                    x: parent.width - self.width;
+                    width: parent.width / 2.4;
+                    height: 100%;
+                    hub: round(window.height * 0.66 / 2px) * 2px;
+                    tape: root.played;
+                    angle: root.angle;
+                }
+            }
+            Text {
+                x: 16px;
+                y: parent.height * 0.82;
+                width: parent.width - 32px;
+                height: parent.height * 0.16;
+                text: App.artist;
+                font-size: parent.height * 0.08;
+                color: #5b5048;
+                vertical-alignment: center;
+                overflow: elide;
+            }
+        }
+        Rectangle {
+            y: parent.height - self.height;
+            width: parent.width * 0.62;
+            height: parent.height * 0.19;
+            border-radius: 6px;
+            background: root.shell.darker(0.35);
+            for x in [0.12, 0.30, 0.70, 0.88]: Rectangle {
+                x: parent.width * x - 6px;
+                width: 12px;
+                height: 12px;
+                border-radius: 6px;
+                background: #00000080;
+            }
+        }
+    }
+}
+
+component MinimalLook inherits VerticalLayout {
+    in property <TextHorizontalAlignment> align;
+    alignment: center;
+    spacing: 14px;
+    Text {
+        text: App.artist;
+        font-size: 16px;
+        color: Theme.accent;
+        horizontal-alignment: root.align;
+        overflow: elide;
+    }
+    Text {
+        text: App.title == "" ? "Chưa phát bài nào" : App.title;
+        font-size: App.title.character-count > 40 ? 36px : 54px;
+        font-weight: 800;
+        color: Theme.text;
+        wrap: word-wrap;
+        horizontal-alignment: root.align;
+    }
+    Text {
+        text: App.position-text;
+        font-size: 28px;
+        font-weight: 300;
+        color: Theme.dim;
+        horizontal-alignment: root.align;
+    }
+}
+
+component LyricsLook inherits HorizontalLayout {
+    spacing: 32px;
+    VerticalLayout {
+        width: 220px;
+        alignment: center;
+        spacing: 12px;
+        Cover {
+            width: 220px;
+            height: 220px;
+            url: App.thumb;
         }
         Text {
             text: App.title;
-            font-size: 26px;
+            font-size: 20px;
             font-weight: 700;
             color: Theme.text;
-            horizontal-alignment: center;
-            overflow: elide;
+            wrap: word-wrap;
         }
         Text {
             text: App.artist;
+            font-size: 14px;
+            color: Theme.dim;
+            wrap: word-wrap;
+        }
+    }
+    Rectangle {
+        horizontal-stretch: 1;
+        if App.lyrics == "": Text {
+            text: App.lyrics-status;
             font-size: 15px;
             color: Theme.dim;
-            horizontal-alignment: center;
+        }
+        if App.lyrics != "": Flickable {
+            width: 100%;
+            height: 100%;
+            content-height: words.preferred-height;
+            words := VerticalLayout {
+                width: 100%;
+                padding-top: 12px;
+                padding-bottom: 40px;
+                spacing: 24px;
+                Text {
+                    text: App.lyrics;
+                    font-size: 21px;
+                    font-weight: 600;
+                    color: Theme.text;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: App.lyrics-source;
+                    font-size: 12px;
+                    color: Theme.dim;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}
+
+export component PlayerPage inherits Rectangle {
+    private property <TextHorizontalAlignment> align: Style.controls == 0 ? TextHorizontalAlignment.left : Style.controls == 2 ? TextHorizontalAlignment.right : TextHorizontalAlignment.center;
+
+    background: @linear-gradient(180deg, Theme.glow 0%, Theme.background 75%);
+
+    VerticalLayout {
+        padding: 28px;
+        padding-bottom: 18px;
+        spacing: 14px;
+
+        Rectangle {
+            vertical-stretch: 1;
+            preferred-height: 0px;
+            if Style.layout == 0: CoverLook { width: 100%; height: 100%; }
+            if Style.layout == 1: VinylLook { width: 100%; height: 100%; }
+            if Style.layout == 2: CassetteLook { width: 100%; height: 100%; }
+            if Style.layout == 3: MinimalLook { width: 100%; height: 100%; align: root.align; }
+            if Style.layout == 4: LyricsLook { width: 100%; height: 100%; }
+        }
+        // The other looks show the title themselves.
+        if Style.layout < 2: Text {
+            text: App.title == "" ? "Chưa phát bài nào" : App.title;
+            font-size: 24px;
+            font-weight: 700;
+            color: Theme.text;
+            horizontal-alignment: root.align;
             overflow: elide;
+        }
+        if Style.layout < 2: Text {
+            text: App.ad ? "Quảng cáo" : App.artist;
+            font-size: 14px;
+            color: Theme.dim;
+            horizontal-alignment: root.align;
+            overflow: elide;
+        }
+        Progress { }
+        Rectangle {
+            height: 52px;
+            transport := Transport {
+                x: Style.controls == 0 ? 0px : Style.controls == 2 ? parent.width - self.width : (parent.width - self.width) / 2;
+                width: self.preferred-width;
+                height: 100%;
+                size: 48px;
+            }
+            Extras {
+                x: Style.controls == 2 ? 0px : parent.width - self.width;
+                width: self.preferred-width;
+                height: 100%;
+            }
+            LikeButton {
+                // Next to the buttons, on their free side.
+                x: Style.controls == 0 ? transport.width + 8px : Style.controls == 2 ? transport.x - self.width - 8px : 0px;
+            }
         }
     }
 }

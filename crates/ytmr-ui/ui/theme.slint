@@ -11,6 +11,7 @@ export global Theme {
     out property <color> hover: root.text.with-alpha(0.11);
     out property <color> line: root.text.with-alpha(0.14);
     out property <color> dim: root.text.with-alpha(0.62);
+    out property <color> glow: root.background.mix(root.accent, 0.72);
     // Small things should not become circles when the playstyle is very round.
     out property <length> small-radius: min(root.radius, 10px);
 }

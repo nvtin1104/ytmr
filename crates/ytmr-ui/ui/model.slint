@@ -91,6 +91,11 @@ export global App {
     callback add-to-playlist(shelf: int, index: int, playlist: int);
     callback remove-from-playlist(shelf: int, index: int);
 
+    // Lyrics of the current track
+    in property <string> lyrics;
+    in property <string> lyrics-source;
+    in property <string> lyrics-status;
+
     // Other
     callback sign-in();
     callback toggle-widget();
@@ -98,4 +103,62 @@ export global App {
     // Pictures arrive later; reading `pictures` makes bindings ask again.
     in property <int> pictures;
     pure callback picture(url: string, size: int, pictures: int) -> image;
+}
+
+export struct PresetCard {
+    name: string,
+    layout: string,
+    accent: color,
+    background: color,
+}
+
+// The playstyle in use, as shown and changed on the playstyle page.
+export global Style {
+    // Look. Layout: 0 cover, 1 vinyl, 2 cassette, 3 minimal, 4 lyrics.
+    in-out property <int> layout;
+    // `#rrggbb`, or empty to follow the cover.
+    in-out property <string> accent;
+    in-out property <string> background;
+    in-out property <string> font: "Segoe UI";
+    in-out property <float> radius: 12;
+    // 0 left, 1 center, 2 right
+    in-out property <int> controls: 1;
+
+    // Playback. Shuffle: 0 as is, 1 on, 2 off. Repeat: 0 as is, 1 off, 2 all, 3 one.
+    in-out property <int> shuffle;
+    in-out property <int> repeat;
+    in-out property <bool> radio;
+    in-out property <float> speed: 1;
+    in-out property <float> fade-ms;
+    in-out property <float> sleep-minutes;
+
+    // Sound
+    in property <[float]> eq;
+    in property <[string]> eq-bands;
+    in-out property <float> bass;
+    in-out property <bool> normalize;
+    in-out property <bool> keep-pitch: true;
+
+    // Which one
+    in property <string> name;
+    in-out property <string> new-name;
+    in property <[PresetCard]> presets;
+    in property <int> current: -1;
+    in property <bool> changed;
+    // Empty when it cannot be deleted.
+    in property <string> delete-text;
+
+    // Something above was changed by the user.
+    callback edited();
+    callback set-eq(band: int, gain: float);
+    callback flat-eq();
+    callback choose(index: int);
+    callback save();
+    callback delete();
+
+    // Drawn by hand, see artwork.rs.
+    pure callback record(size: int) -> image;
+    pure callback tonearm(size: int, playing: bool) -> image;
+    pure callback label(url: string, size: int, angle: float, pictures: int) -> image;
+    pure callback reel(size: int, angle: float) -> image;
 }

@@ -1,10 +1,12 @@
 import { Theme, Icons } from "theme.slint";
-import { App, Item, Row, RowKind, Section } from "model.slint";
+import { App, Item, PresetCard, Row, RowKind, Section, Style } from "model.slint";
 import { Icon, IconButton } from "controls.slint";
-import { BrowsePage, PlayerBar, QueuePanel } from "pages.slint";
+import { BrowsePage, QueuePanel } from "pages.slint";
 import { PlayerPage } from "player.slint";
+import { StylePage } from "style.slint";
+import { PlayerBar } from "transport.slint";
 
-export { App, Theme, Item, Row, RowKind, Section }
+export { App, Theme, Item, PresetCard, Row, RowKind, Section, Style }
 
 component NavButton inherits Rectangle {
     in property <string> icon;
@@ -118,6 +120,12 @@ export component MainWindow inherits Window {
                             active: App.section == Section.player;
                             clicked => { App.go(Section.player); }
                         }
+                        NavButton {
+                            icon: Icons.palette;
+                            text: "Playstyle";
+                            active: App.section == Section.style;
+                            clicked => { App.go(Section.style); }
+                        }
                         Rectangle { vertical-stretch: 1; }
                         if !App.signed-in && App.ready: NavButton {
                             icon: Icons.person;
@@ -134,6 +142,10 @@ export component MainWindow inherits Window {
                         height: 100%;
                     }
                     if App.section == Section.player: PlayerPage {
+                        width: 100%;
+                        height: 100%;
+                    }
+                    if App.section == Section.style: StylePage {
                         width: 100%;
                         height: 100%;
                     }
@@ -154,7 +166,8 @@ export component MainWindow inherits Window {
                 }
                 if App.queue-open: QueuePanel { }
             }
-            PlayerBar { }
+            // The player page brings its own controls.
+            if App.section != Section.player: PlayerBar { }
         }
     }
 }

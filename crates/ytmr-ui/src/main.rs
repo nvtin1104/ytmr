@@ -3,10 +3,13 @@
 
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod artwork;
 mod desktop;
 mod link;
 mod main_window;
+mod palette;
 mod pictures;
+mod style;
 
 slint::include_modules!();
 
