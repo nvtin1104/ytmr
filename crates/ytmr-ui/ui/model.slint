@@ -1,0 +1,101 @@
+export enum Section { home, search, library, detail, player, style }
+
+export struct Item {
+    title: string,
+    subtitle: string,
+    length: string,
+    thumb: string,
+    // Empty for playlists, albums and artists.
+    video-id: string,
+    round: bool,
+    // The row can be taken out of the playlist being shown.
+    removable: bool,
+}
+
+export enum RowKind { header, title, cards, item, more }
+
+// One line of a page. Pages are flat lists so that only visible lines exist.
+export struct Row {
+    kind: RowKind,
+    title: string,
+    subtitle: string,
+    playable: bool,
+    shelf: int,
+    index: int,
+    item: Item,
+    cards: [Item],
+}
+
+export global App {
+    // Connection
+    in property <bool> connected;
+    in property <bool> ready;
+    in property <bool> signed-in: true;
+    in property <string> notice;
+
+    // Player
+    in property <string> video-id;
+    in property <string> title;
+    in property <string> artist;
+    in property <string> thumb;
+    in property <float> position;
+    in property <float> duration;
+    in property <string> position-text;
+    in property <string> duration-text;
+    in property <string> sleep-text;
+    in property <float> volume: 100;
+    in property <bool> playing;
+    in property <bool> ad;
+    in property <bool> shuffle;
+    in property <bool> liked;
+    // 0 off, 1 all, 2 one
+    in property <int> repeat;
+
+    callback toggle();
+    callback next();
+    callback previous();
+    callback seek(seconds: float);
+    callback set-volume(value: float);
+    callback toggle-shuffle();
+    callback cycle-repeat();
+    callback toggle-like();
+    callback sleep-timer(minutes: int);
+
+    // Queue
+    in property <[Item]> queue;
+    in property <int> queue-current: -1;
+    in-out property <bool> queue-open;
+    callback jump(index: int);
+    callback remove(index: int);
+
+    // Pages
+    in-out property <Section> section: Section.home;
+    in property <[Row]> rows;
+    in property <bool> loading;
+    in property <bool> can-go-back;
+    in property <string> empty-text;
+    in-out property <int> library-tab;
+    in-out property <int> search-filter;
+    in-out property <string> search-text;
+    in property <[string]> playlists;
+    callback go(section: Section);
+    callback back();
+    callback search();
+    callback open-library(tab: int);
+    // Plays a track, or opens anything else.
+    callback open(shelf: int, index: int);
+    callback play(shelf: int, index: int);
+    callback play-page();
+    callback load-more();
+    callback enqueue(shelf: int, index: int, next: bool);
+    callback add-to-playlist(shelf: int, index: int, playlist: int);
+    callback remove-from-playlist(shelf: int, index: int);
+
+    // Other
+    callback sign-in();
+    callback toggle-widget();
+
+    // Pictures arrive later; reading `pictures` makes bindings ask again.
+    in property <int> pictures;
+    pure callback picture(url: string, size: int, pictures: int) -> image;
+}

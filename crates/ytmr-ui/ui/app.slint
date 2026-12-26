@@ -1,0 +1,160 @@
+import { Theme, Icons } from "theme.slint";
+import { App, Item, Row, RowKind, Section } from "model.slint";
+import { Icon, IconButton } from "controls.slint";
+import { BrowsePage, PlayerBar, QueuePanel } from "pages.slint";
+import { PlayerPage } from "player.slint";
+
+export { App, Theme, Item, Row, RowKind, Section }
+
+component NavButton inherits Rectangle {
+    in property <string> icon;
+    in property <string> text;
+    in property <bool> active;
+    callback clicked();
+
+    height: 40px;
+    border-radius: Theme.small-radius;
+    background: root.active ? Theme.hover : touch.has-hover ? Theme.surface : transparent;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    HorizontalLayout {
+        padding-left: 12px;
+        spacing: 12px;
+        alignment: start;
+        Icon {
+            text: root.icon;
+            color: root.active ? Theme.accent : Theme.text;
+            width: 20px;
+        }
+        Text {
+            text: root.text;
+            font-size: 14px;
+            color: Theme.text;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component MainWindow inherits Window {
+    title: App.title == "" ? "ytmr" : App.title + " - " + App.artist;
+    icon: @image-url("icons/ytmr.png");
+    min-width: 900px;
+    min-height: 560px;
+    preferred-width: 1120px;
+    preferred-height: 690px;
+    background: Theme.background;
+    default-font-family: Theme.font;
+    default-font-size: 14px;
+    forward-focus: keys;
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == " ") {
+                App.toggle();
+                return accept;
+            }
+            if (event.modifiers.control && event.text == "f") {
+                App.go(Section.search);
+                return accept;
+            }
+            if (event.modifiers.control && event.text == Key.RightArrow) {
+                App.next();
+                return accept;
+            }
+            if (event.modifiers.control && event.text == Key.LeftArrow) {
+                App.previous();
+                return accept;
+            }
+            if (event.text == Key.Escape && App.can-go-back) {
+                App.back();
+                return accept;
+            }
+            reject
+        }
+
+        VerticalLayout {
+            HorizontalLayout {
+                vertical-stretch: 1;
+                Rectangle {
+                    width: 200px;
+                    background: Theme.surface;
+                    VerticalLayout {
+                        padding: 12px;
+                        spacing: 4px;
+                        Text {
+                            text: "ytmr";
+                            font-size: 22px;
+                            font-weight: 800;
+                            color: Theme.accent;
+                            height: 48px;
+                            vertical-alignment: center;
+                        }
+                        NavButton {
+                            icon: Icons.home;
+                            text: "Trang chủ";
+                            active: App.section == Section.home;
+                            clicked => { App.go(Section.home); }
+                        }
+                        NavButton {
+                            icon: Icons.search;
+                            text: "Tìm kiếm";
+                            active: App.section == Section.search;
+                            clicked => { App.go(Section.search); }
+                        }
+                        NavButton {
+                            icon: Icons.library;
+                            text: "Thư viện";
+                            active: App.section == Section.library;
+                            clicked => { App.go(Section.library); }
+                        }
+                        NavButton {
+                            icon: Icons.music;
+                            text: "Đang phát";
+                            active: App.section == Section.player;
+                            clicked => { App.go(Section.player); }
+                        }
+                        Rectangle { vertical-stretch: 1; }
+                        if !App.signed-in && App.ready: NavButton {
+                            icon: Icons.person;
+                            text: "Đăng nhập";
+                            clicked => { App.sign-in(); }
+                        }
+                    }
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                    clip: true;
+                    if App.section != Section.player && App.section != Section.style: BrowsePage {
+                        width: 100%;
+                        height: 100%;
+                    }
+                    if App.section == Section.player: PlayerPage {
+                        width: 100%;
+                        height: 100%;
+                    }
+                    if App.notice != "": Rectangle {
+                        y: parent.height - self.height - 16px;
+                        width: min(notice.preferred-width + 32px, parent.width - 32px);
+                        height: 40px;
+                        border-radius: Theme.small-radius;
+                        background: Theme.text;
+                        notice := Text {
+                            width: parent.width - 32px;
+                            text: App.notice;
+                            color: Theme.background;
+                            overflow: elide;
+                            horizontal-alignment: center;
+                        }
+                    }
+                }
+                if App.queue-open: QueuePanel { }
+            }
+            PlayerBar { }
+        }
+    }
+}

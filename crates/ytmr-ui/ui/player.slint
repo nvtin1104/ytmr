@@ -1,0 +1,34 @@
+import { Theme } from "theme.slint";
+import { App } from "model.slint";
+import { Cover } from "controls.slint";
+
+export component PlayerPage inherits Rectangle {
+    VerticalLayout {
+        alignment: center;
+        spacing: 18px;
+        padding: 24px;
+        HorizontalLayout {
+            alignment: center;
+            Cover {
+                width: min(root.width - 80px, root.height - 180px, 460px);
+                height: self.width;
+                url: App.thumb;
+            }
+        }
+        Text {
+            text: App.title;
+            font-size: 26px;
+            font-weight: 700;
+            color: Theme.text;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            text: App.artist;
+            font-size: 15px;
+            color: Theme.dim;
+            horizontal-alignment: center;
+            overflow: elide;
+        }
+    }
+}

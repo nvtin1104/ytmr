@@ -1,0 +1,226 @@
+import { Theme, Icons } from "theme.slint";
+import { App } from "model.slint";
+
+export component Icon inherits Text {
+    in property <length> size: 16px;
+    font-family: Icons.font;
+    font-size: root.size;
+    color: Theme.text;
+    horizontal-alignment: center;
+    vertical-alignment: center;
+}
+
+export component IconButton inherits Rectangle {
+    in property <string> icon;
+    in property <string> label;
+    in property <length> size: 36px;
+    in property <length> icon-size: root.size * 0.45;
+    in property <bool> active;
+    in property <bool> filled;
+    in property <bool> enabled: true;
+    callback clicked();
+
+    width: root.size;
+    height: root.size;
+    border-radius: root.size / 2;
+    background: root.filled ? (touch.has-hover ? Theme.accent.brighter(0.12) : Theme.accent)
+        : (touch.has-hover && root.enabled ? Theme.hover : transparent);
+    opacity: root.enabled ? 1 : 0.4;
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => { root.clicked(); }
+
+    Icon {
+        text: root.icon;
+        size: root.icon-size;
+        color: root.filled ? Theme.on-accent : (root.active ? Theme.accent : Theme.text);
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component Chip inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    callback clicked();
+
+    height: 32px;
+    border-radius: min(16px, Theme.radius + 4px);
+    background: root.active ? Theme.text : (touch.has-hover ? Theme.hover : Theme.surface);
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 14px;
+        Text {
+            text: root.text;
+            color: root.active ? Theme.background : Theme.text;
+            font-size: 13px;
+            vertical-alignment: center;
+        }
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Seek and volume bar. Reports while dragging through `moved`, and the final
+// value once through `released`.
+export component Bar inherits Rectangle {
+    in property <float> value;
+    in property <float> maximum: 1;
+    in property <bool> enabled: true;
+    in property <string> label;
+    in property <float> step: root.maximum / 20;
+    callback moved(value: float);
+    callback released(value: float);
+
+    private property <float> dragged;
+    private property <float> shown: touch.pressed ? root.dragged : root.value;
+    private property <float> ratio: root.maximum > 0 ? clamp(root.shown / root.maximum, 0, 1) : 0;
+    private property <bool> hot: (touch.has-hover || touch.pressed) && root.enabled;
+
+    height: 20px;
+    accessible-role: slider;
+    accessible-label: root.label;
+    accessible-value: round(root.shown);
+    accessible-value-minimum: 0;
+    accessible-value-maximum: root.maximum;
+    accessible-action-increment => { root.released(min(root.maximum, root.value + root.step)); }
+    accessible-action-decrement => { root.released(max(0, root.value - root.step)); }
+
+    Rectangle {
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.line;
+    }
+    Rectangle {
+        x: 0;
+        width: parent.width * root.ratio;
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.accent;
+    }
+    if root.hot: Rectangle {
+        x: clamp(root.width * root.ratio - 6px, 0px, root.width - 12px);
+        width: 12px;
+        height: 12px;
+        border-radius: 6px;
+        background: Theme.accent;
+    }
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        function at-mouse() -> float {
+            return clamp(self.mouse-x / self.width, 0, 1) * root.maximum;
+        }
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left) {
+                if (event.kind == PointerEventKind.down) {
+                    root.dragged = self.at-mouse();
+                    root.moved(root.dragged);
+                } else if (event.kind == PointerEventKind.up) {
+                    root.released(root.dragged);
+                }
+            }
+        }
+        moved => {
+            root.dragged = self.at-mouse();
+            root.moved(root.dragged);
+        }
+        scroll-event(event) => {
+            if (event.delta-y > 0) {
+                root.released(min(root.maximum, root.value + root.step));
+            } else if (event.delta-y < 0) {
+                root.released(max(0, root.value - root.step));
+            }
+            return accept;
+        }
+    }
+}
+
+export component Cover inherits Rectangle {
+    in property <string> url;
+    // The renderer does not filter, so get the picture in its exact size.
+    private property <int> pixels: ceil(root.width / 1phx);
+    in property <bool> round;
+
+    border-radius: root.round ? min(root.width, root.height) / 2 : min(Theme.radius, root.width / 8);
+    background: Theme.surface;
+    clip: true;
+
+    Icon {
+        text: Icons.music;
+        size: root.width * 0.35;
+        color: Theme.dim;
+    }
+    Image {
+        width: 100%;
+        height: 100%;
+        image-fit: cover;
+        source: root.url == "" || root.pixels <= 0 ? @image-url("") : App.picture(root.url, root.pixels, App.pictures);
+    }
+}
+
+export component Field inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> placeholder;
+    callback accepted();
+    callback edited();
+    public function take-focus() { input.focus(); }
+
+    height: 36px;
+    border-radius: Theme.small-radius;
+    background: Theme.surface;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.line;
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 6px;
+        Rectangle {
+            clip: true;
+            if input.text == "": Text {
+                x: 0;
+                text: root.placeholder;
+                color: Theme.dim;
+                font-size: 14px;
+            }
+            input := TextInput {
+                width: 100%;
+                height: 100%;
+                color: Theme.text;
+                selection-background-color: Theme.accent;
+                selection-foreground-color: Theme.on-accent;
+                font-size: 14px;
+                single-line: true;
+                vertical-alignment: center;
+                accessible-role: text-input;
+                accessible-label: root.placeholder;
+                accepted => { root.accepted(); }
+                edited => { root.edited(); }
+            }
+        }
+        if input.text != "": VerticalLayout {
+            alignment: center;
+            IconButton {
+                icon: Icons.close;
+                label: "Xóa chữ";
+                size: 26px;
+                icon-size: 10px;
+                clicked => {
+                    input.text = "";
+                    root.edited();
+                    input.focus();
+                }
+            }
+        }
+    }
+}

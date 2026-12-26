@@ -204,7 +204,7 @@ impl App {
             && let Some(existing) = self.client_with(role)
         {
             self.focus(existing);
-            return Err("already open".into());
+            return Err("Cửa sổ này đang mở".into());
         }
         if let Some(entry) = self.clients.get_mut(&client) {
             entry.role = role;
@@ -336,7 +336,7 @@ impl App {
                 let chosen = preset::load_all(&presets_dir())
                     .into_iter()
                     .find(|p| p.name == name)
-                    .ok_or("playstyle not found")?;
+                    .ok_or("Không tìm thấy playstyle")?;
                 self.use_preset(chosen, true);
                 self.remember_preset()?;
                 return done;
@@ -348,7 +348,7 @@ impl App {
             Command::SavePreset { preset } => {
                 let preset = preset.clamped();
                 if preset.name.is_empty() {
-                    return Err("playstyle needs a name".into());
+                    return Err("Hãy đặt tên cho playstyle".into());
                 }
                 preset::save(&presets_dir(), &preset)?;
                 self.use_preset(preset, false);
@@ -452,7 +452,10 @@ impl App {
         for w in failed {
             self.send(
                 w.client,
-                Message::reply(w.request, Err("YouTube Music restarted".into())),
+                Message::reply(
+                    w.request,
+                    Err("YouTube Music vừa khởi động lại, hãy thử lại".into()),
+                ),
             );
         }
         self.crashes
@@ -630,7 +633,7 @@ impl App {
         for id in expired {
             self.pending.retain(|m| m["id"] != id);
             if let Some(w) = self.waiting.remove(&id) {
-                let error = "YouTube Music did not answer".to_owned();
+                let error = "YouTube Music không trả lời".to_owned();
                 self.send(w.client, Message::reply(w.request, Err(error)));
             }
         }

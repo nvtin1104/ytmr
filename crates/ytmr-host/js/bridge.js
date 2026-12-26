@@ -43,7 +43,7 @@
       },
       body: JSON.stringify({ context: cfg.get('INNERTUBE_CONTEXT'), ...body }),
     });
-    if (!response.ok) throw new Error(`YouTube Music: HTTP ${response.status}`);
+    if (!response.ok) throw new Error(`YouTube Music báo lỗi HTTP ${response.status}`);
     return response.json();
   }
 
@@ -287,7 +287,7 @@
     const row = rows[index]?.data?.videoId === wanted
       ? rows[index] : rows.find((r) => r.data?.videoId === wanted);
     const button = wanted && row?.querySelector('ytmusic-play-button-renderer');
-    if (!button) throw new Error('track is no longer in the queue');
+    if (!button) throw new Error('Bài này không còn trong hàng đợi');
     return skip(() => button.click());
   }
 
@@ -303,7 +303,7 @@
       },
     });
     const items = (response.queueDatas ?? []).map((d) => d.content).filter(Boolean);
-    if (!items.length) throw new Error('track is not available');
+    if (!items.length) throw new Error('Không phát được bài này');
     const now = pageState().queue;
     store().dispatch({
       type: 'ADD_ITEMS',
@@ -320,7 +320,7 @@
   function remove({ index }) {
     needStore();
     const { manual, current } = queueEntries();
-    if (index === current) throw new Error('the current track cannot be removed');
+    if (index === current) throw new Error('Không thể bỏ bài đang phát');
     store().dispatch(index < manual
       ? { type: 'REMOVE_ITEM', payload: index }
       : { type: 'REMOVE_AUTOMIX_ITEM', payload: index - manual });
@@ -348,12 +348,12 @@
   }
 
   function needStore() {
-    if (!store()) throw new Error('nothing to play');
+    if (!store()) throw new Error('Chưa có bài nào để phát');
   }
 
   function needPlayer() {
     const p = player();
-    if (!p?.playVideo) throw new Error('nothing to play');
+    if (!p?.playVideo) throw new Error('Chưa có bài nào để phát');
     return p;
   }
 
@@ -386,7 +386,7 @@
     // The person is using our window instead of the page; that is activity too.
     if (user) window._lact = Date.now();
     try {
-      if (!Object.hasOwn(commands, cmd)) throw new Error(`unknown command: ${cmd}`);
+      if (!Object.hasOwn(commands, cmd)) throw new Error(`Lệnh không hỗ trợ: ${cmd}`);
       send('reply', { id, result: (await commands[cmd](data)) ?? null });
     } catch (error) {
       send('reply', { id, error: String(error?.message ?? error) });

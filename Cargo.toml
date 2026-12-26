@@ -17,3 +17,7 @@ lto = "fat"
 codegen-units = 1
 panic = "abort"
 strip = true
+
+# Decoding pictures is painfully slow without optimization.
+[profile.dev.package."*"]
+opt-level = 1

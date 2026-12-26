@@ -1,0 +1,44 @@
+// Colors and shapes the current playstyle controls.
+export global Theme {
+    in-out property <color> accent: #ff4d5e;
+    in-out property <color> background: #121214;
+    in-out property <color> text: #f4f4f5;
+    in-out property <color> on-accent: #ffffff;
+    in-out property <string> font: "Segoe UI";
+    in-out property <length> radius: 12px;
+
+    out property <color> surface: root.text.with-alpha(0.06);
+    out property <color> hover: root.text.with-alpha(0.11);
+    out property <color> line: root.text.with-alpha(0.14);
+    out property <color> dim: root.text.with-alpha(0.62);
+    // Small things should not become circles when the playstyle is very round.
+    out property <length> small-radius: min(root.radius, 10px);
+}
+
+// Glyphs from the icon font that ships with Windows 10 and 11.
+export global Icons {
+    out property <string> font: "Segoe Fluent Icons";
+    out property <string> play: "\u{E768}";
+    out property <string> pause: "\u{E769}";
+    out property <string> next: "\u{E893}";
+    out property <string> previous: "\u{E892}";
+    out property <string> shuffle: "\u{E8B1}";
+    out property <string> repeat: "\u{E8EE}";
+    out property <string> repeat-one: "\u{E8ED}";
+    out property <string> volume: "\u{E767}";
+    out property <string> mute: "\u{E74F}";
+    out property <string> heart: "\u{EB51}";
+    out property <string> heart-full: "\u{EB52}";
+    out property <string> more: "\u{E712}";
+    out property <string> search: "\u{E721}";
+    out property <string> home: "\u{E80F}";
+    out property <string> library: "\u{E8F1}";
+    out property <string> back: "\u{E72B}";
+    out property <string> close: "\u{E8BB}";
+    out property <string> queue: "\u{E8FD}";
+    out property <string> person: "\u{E77B}";
+    out property <string> music: "\u{EC4F}";
+    out property <string> palette: "\u{E790}";
+    out property <string> widget: "\u{E8A7}";
+    out property <string> timer: "\u{E916}";
+}

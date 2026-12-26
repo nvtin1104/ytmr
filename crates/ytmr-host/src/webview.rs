@@ -80,7 +80,7 @@ impl WebView {
         let mut source = PWSTR::null();
         unsafe { self.webview.Source(&mut source)? };
         if !is_music(&take_pwstr(source)) {
-            return Err("YouTube Music is not loaded".into());
+            return Err("Chưa tải YouTube Music".into());
         }
         let json = CoTaskMemPWSTR::from(message.to_string().as_str());
         unsafe {
