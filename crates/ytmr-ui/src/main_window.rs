@@ -621,6 +621,7 @@ impl Controller {
     }
 
     fn show_theme(&mut self) {
+        self.looks.set_cover(self.player.color);
         let look = &self.looks.draft;
         let palette = Palette::new(look, self.player.color);
         palette.apply(&Theme::get(&self.window), look);

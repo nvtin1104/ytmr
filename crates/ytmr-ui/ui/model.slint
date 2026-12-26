@@ -165,13 +165,37 @@ export global Style {
     callback delete();
 }
 
+// A theme to choose. Numbers and percentages mean the same as in `Look`.
 export struct ThemeCard {
     name: string,
     layout: string,
+
     accent: color,
+    on-accent: color,
     background: color,
     fade: color,
     text: color,
+    font: string,
+    radius: float,
+
+    backdrop: int,
+    angle: float,
+    picture: string,
+    blur: float,
+    dim: float,
+
+    kind: int,
+    controls: int,
+    cover-size: float,
+    shape: int,
+    progress: int,
+
+    // -1 without waves on the player page
+    wave: int,
+    wave-from: color,
+    wave-to: color,
+    wave-height: float,
+    wave-opacity: float,
 }
 
 // The theme in use, as shown and changed on its page. Both windows follow it.
@@ -256,10 +280,14 @@ export global Look {
     pure callback reel(size: int, angle: float) -> image;
     pure callback squiggle(width: int, height: int, thick: float, color: color) -> image;
     pure callback scene(source: string, width: int, height: int, blur: int, pictures: int) -> image;
+    // The same for the cards of themes, of which there are many.
+    pure callback small-scene(source: string, width: int, height: int, blur: int, pictures: int) -> image;
 }
 
 // See wave.rs. `frame` changes whenever there is something new to draw.
 export global Waves {
     in property <int> frame;
     pure callback draw(style: int, width: int, height: int, frame: int) -> image;
+    // Some music that is always the same. `tall` only matters for rings.
+    pure callback still(style: int, width: int, height: int, from: color, to: color, opacity: float, tall: float) -> image;
 }

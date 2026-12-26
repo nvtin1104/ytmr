@@ -1,6 +1,6 @@
 //! Shows the theme in use and turns edits into themes for the host.
 
-use slint::{ComponentHandle, Global, Image, ModelRc, SharedString, VecModel, Weak};
+use slint::{Color, ComponentHandle, Global, Image, ModelRc, SharedString, VecModel, Weak};
 use ytmr_core::{
     language::texts,
     store::{self, Stored},
@@ -146,8 +146,18 @@ pub fn bind_drawings(look: &Look, waves: &crate::Waves) {
         let blur = blur.clamp(0, 100) as u32;
         pictures::background(&source, pixels(width), pixels(height), blur)
     });
+    look.on_small_scene(|source, width, height, blur, _| {
+        if width < 1 || height < 1 {
+            return Image::default();
+        }
+        let blur = blur.clamp(0, 100) as u32;
+        pictures::small_background(&source, pixels(width), pixels(height), blur)
+    });
     look.on_hex(|color| palette::hex(color).into());
     waves.on_draw(|style, width, height, _| wave::draw(style, width, height));
+    waves.on_still(|style, width, height, from, to, opacity, tall| {
+        wave::still(style, (width, height), [from, to], opacity, tall)
+    });
 }
 
 /// Sizes come from layout, which may briefly be zero or absurd.
@@ -166,11 +176,58 @@ fn layout_name(layout: Layout) -> &'static str {
     }
 }
 
+/// What a card shows of a theme while a cover of this color is there.
+fn card(theme: &Theme, cover: Option<Color>) -> ThemeCard {
+    let colors = Palette::new(theme, cover);
+    let Theme {
+        background,
+        player,
+        wave,
+        ..
+    } = theme;
+    ThemeCard {
+        name: store::title(&theme.name).into(),
+        layout: layout_name(player.layout).into(),
+
+        accent: colors.accent,
+        on_accent: colors.on_accent,
+        background: colors.background,
+        fade: colors.fade,
+        text: colors.text,
+        font: theme.text.font.as_str().into(),
+        radius: theme.window.radius as f32,
+
+        backdrop: index_of(&BACKDROPS, &background.kind),
+        angle: background.angle as f32,
+        picture: background.picture.as_str().into(),
+        blur: background.blur as f32,
+        dim: background.dim as f32,
+
+        kind: index_of(&LAYOUTS, &player.layout),
+        controls: index_of(&CONTROLS, &player.controls),
+        cover_size: player.cover_size as f32,
+        shape: index_of(&SHAPES, &player.cover_shape),
+        progress: index_of(&PROGRESS, &player.progress),
+
+        wave: if wave.player {
+            index_of(&WAVES, &wave.style)
+        } else {
+            -1
+        },
+        wave_from: colors.wave[0],
+        wave_to: colors.wave[1],
+        wave_height: wave.height as f32,
+        wave_opacity: wave.opacity as f32,
+    }
+}
+
 pub struct Looks {
     window: Weak<MainWindow>,
     all: Vec<Theme>,
     /// What the page shows, saved or not.
     pub draft: Theme,
+    /// The main color of the cover, for themes that take theirs from it.
+    cover: Option<Color>,
     /// Read from Windows when they are first needed.
     fonts: Vec<String>,
 }
@@ -181,6 +238,7 @@ impl Looks {
             window: window.as_weak(),
             all: Theme::bundled(),
             draft: Theme::default(),
+            cover: None,
             fonts: Vec::new(),
         };
         looks.show();
@@ -196,6 +254,13 @@ impl Looks {
         if self.draft != theme {
             self.draft = theme;
             self.show();
+        }
+    }
+
+    pub fn set_cover(&mut self, color: Option<Color>) {
+        if self.cover != color {
+            self.cover = color;
+            self.show_cards();
         }
     }
 
@@ -215,25 +280,16 @@ impl Looks {
             look.set_new_name(title.into());
         }
         look.set_name(title.into());
-        look.set_themes(ModelRc::new(VecModel::from_iter(self.all.iter().map(
-            |theme| {
-                let colors = Palette::new(theme, None);
-                let fades = theme.background.kind == Backdrop::Gradient;
-                ThemeCard {
-                    name: store::title(&theme.name).into(),
-                    layout: layout_name(theme.player.layout).into(),
-                    accent: colors.accent,
-                    background: colors.background,
-                    fade: if fades {
-                        colors.fade
-                    } else {
-                        colors.background
-                    },
-                    text: colors.text,
-                }
-            },
-        ))));
+        self.show_cards();
         self.show_status();
+    }
+
+    fn show_cards(&self) {
+        if let Some(window) = self.window.upgrade() {
+            let cards = self.all.iter().map(|theme| card(theme, self.cover));
+            let cards = ModelRc::new(VecModel::from_iter(cards));
+            Look::get(&window).set_themes(cards);
+        }
     }
 
     fn show_status(&self) {

@@ -4,6 +4,7 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
 import { App, Look, ThemeCard } from "model.slint";
 import { Chip, Choice, Field, Icon, Toggle } from "controls.slint";
+import { Miniature } from "miniature.slint";
 import { PlayerPage } from "player.slint";
 import { CardSpot, Group, SaveBar, Setting, Slider } from "settings.slint";
 
@@ -12,47 +13,48 @@ component Card inherits CardSpot {
     in property <bool> active;
     callback clicked();
 
-    tall: 74px;
     border-radius: Theme.small-radius;
-    background: @linear-gradient(135deg, root.theme.background 30%, root.theme.fade 160%);
-    border-width: root.active ? 2px : 1px;
-    border-color: root.active ? Theme.accent : Theme.line;
+    background: root.theme.background;
+    clip: true;
     accessible-role: button;
     accessible-label: root.theme.name;
     accessible-action-default => { root.clicked(); }
 
+    Miniature {
+        y: 0;
+        height: 114px;
+        theme: root.theme;
+    }
     HorizontalLayout {
-        padding: 12px;
-        spacing: 10px;
-        VerticalLayout {
-            alignment: center;
-            Rectangle {
-                width: 26px;
-                height: 26px;
-                border-radius: 13px;
-                background: root.theme.accent;
-            }
-        }
-        VerticalLayout {
-            alignment: center;
-            spacing: 2px;
+        y: 114px;
+        height: root.height - 114px;
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 8px;
+        Text {
             horizontal-stretch: 1;
-            Text {
-                text: root.theme.name;
-                font-size: 14px * Theme.scale;
-                font-weight: 600;
-                color: root.theme.text;
-                overflow: elide;
-            }
-            Text {
-                text: root.theme.layout;
-                font-size: 11px * Theme.scale;
-                color: root.theme.text.with-alpha(0.65);
-                overflow: elide;
-            }
+            text: root.theme.name;
+            font-size: 13px * Theme.scale;
+            font-weight: 600;
+            color: root.theme.text;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        // Many are named after their layout.
+        if root.theme.layout != root.theme.name: Text {
+            text: root.theme.layout;
+            font-size: 11px * Theme.scale;
+            color: root.theme.text.with-alpha(0.65);
+            vertical-alignment: center;
         }
     }
-    TouchArea {
+    // Above the picture, which reaches the edge.
+    Rectangle {
+        border-radius: root.border-radius;
+        border-width: root.active ? 2px : 1px;
+        border-color: root.active ? Theme.accent : touch.has-hover ? Theme.dim : Theme.line;
+    }
+    touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
@@ -525,7 +527,8 @@ export component LookPage inherits Rectangle {
     // The preview stays in sight while the settings scroll.
     private property <length> aside: clamp(root.width * 0.40, 270px, 420px);
     private property <length> inner: root.width - root.aside - 24px - 24px - 16px;
-    private property <int> per-row: max(2, floor(root.inner / 170px));
+    private property <int> per-row: max(2, floor(root.inner / 190px));
+    private property <length> card: 114px + 32px * max(1, Theme.scale);
 
     VerticalLayout {
         SaveBar {
@@ -551,11 +554,12 @@ export component LookPage inherits Rectangle {
                     padding-bottom: 24px;
                     spacing: 16px;
                     Rectangle {
-                        height: ceil(Look.themes.length / root.per-row) * 84px - 10px;
+                        height: ceil(Look.themes.length / root.per-row) * (root.card + 10px) - 10px;
                         for theme[i] in Look.themes: Card {
                             index: i;
                             per-row: root.per-row;
                             room: root.inner;
+                            tall: root.card;
                             theme: theme;
                             active: i == Look.current;
                             clicked => { Look.choose(i); }

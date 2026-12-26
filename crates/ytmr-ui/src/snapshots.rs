@@ -20,7 +20,6 @@ use ytmr_core::{
 
 use crate::{
     App, Item, Look, MainWindow, Section, Theme as Colors, Waves, WidgetWindow,
-    audio::BANDS,
     looks::{self, Looks},
     palette::Palette,
     pictures,
@@ -115,18 +114,11 @@ fn state() -> PlayerState {
     }
 }
 
-fn sound() -> [f32; BANDS] {
-    std::array::from_fn(|i| {
-        let x = i as f32;
-        (0.75 - 0.010 * x + 0.22 * (x * 1.3).sin() + 0.12 * (x * 3.7).cos()).clamp(0.05, 1.0)
-    })
-}
-
 fn dress(theme: &Theme, colors: &Colors, player: &Player) {
     let palette = Palette::new(theme, player.color);
     palette.apply(colors, theme);
     wave::set_look(&theme.wave, palette.wave);
-    wave::set_sound(sound(), 1.7);
+    wave::set_sound(wave::example(), 1.7);
 }
 
 #[test]
@@ -164,7 +156,7 @@ fn take_all() {
     window.show().unwrap();
 
     pictures::get(COVER, 48);
-    pictures::pretend(COVER, (48, 48, None), &cover());
+    pictures::pretend(COVER, (48, 48, pictures::Kind::Cover), &cover());
     let mut player = Player::default();
     player.update(&app, state());
     app.set_queue(ModelRc::new(VecModel::from(vec![Item::default()])));
@@ -172,6 +164,7 @@ fn take_all() {
 
     let mut show = |theme: &Theme| {
         looks.set_current(theme.clone());
+        looks.set_cover(player.color);
         dress(theme, &Colors::get(&window), &player);
         looks.show();
     };
@@ -322,7 +315,10 @@ fn time_waves() {
         ] {
             let (mut total, mut area) = (0, 0);
             for i in 0..60 {
-                wave::set_sound(sound().map(|b| b * (0.9 + (i % 7) as f32 * 0.01)), i as f32);
+                wave::set_sound(
+                    wave::example().map(|b| b * (0.9 + (i % 7) as f32 * 0.01)),
+                    i as f32,
+                );
                 let waves = Waves::get(&window);
                 waves.set_frame(waves.get_frame() + 1);
                 let start = std::time::Instant::now();

@@ -15,7 +15,7 @@ Tên cũ là ytmr, rồi Otoha Music. Tên file, thư mục dữ liệu và mã 
 - Trang chủ, tìm kiếm, thư viện, lịch sử, hàng đợi, lời bài hát, thích bài hát.
 - 8 playstyle có sẵn và trình chỉnh sửa: EQ 10 băng, bass, cân bằng âm lượng, tốc
   độ, chuyển bài mờ dần, hẹn giờ tắt.
-- 10 giao diện có sẵn và trình chỉnh sửa có xem trước: 5 bố cục (Bìa lớn, Đĩa than,
+- 10 giao diện có sẵn, thẻ nào cũng có hình xem trước, và trình chỉnh sửa: 5 bố cục (Bìa lớn, Đĩa than,
   Cassette, Tối giản, Lời bài hát), màu bất kỳ, mọi font trên máy, nền từ bìa hoặc
   ảnh của bạn, hình bìa, thanh tiến trình, nút nào được hiện, cỡ widget.
 - Sóng nhạc theo âm thanh thật, 5 kiểu, ở trang Đang phát, thanh phát và widget nổi.

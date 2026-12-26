@@ -1,0 +1,281 @@
+// The player page of a theme that is not in use, small enough for a card. What
+// is `Theme` and `Look` elsewhere comes from the card here.
+
+import { Icons } from "theme.slint";
+import { App, Look, ThemeCard, Waves } from "model.slint";
+import { Icon } from "controls.slint";
+
+component Art inherits Rectangle {
+    in property <ThemeCard> theme;
+    border-radius: root.theme.shape == 2 ? root.width / 2
+        : root.theme.shape == 1 ? 0px : min(root.theme.radius * 1px, root.width / 8);
+    background: root.theme.background.mix(root.theme.text, 0.85);
+    clip: true;
+    Icon {
+        text: Icons.music;
+        size: root.width * 0.35;
+        color: root.theme.text.with-alpha(0.6);
+    }
+    Image {
+        width: 100%;
+        height: 100%;
+        source: App.thumb == "" ? @image-url("") : App.picture(App.thumb, ceil(self.width / 1phx), App.pictures);
+    }
+}
+
+component Record inherits Rectangle {
+    in property <color> accent;
+    private property <length> label-size: round(root.width * 0.46 / 1phx) * 1phx;
+    Image {
+        width: 100%;
+        height: 100%;
+        source: Look.record(ceil(self.width / 1phx));
+    }
+    Rectangle {
+        width: root.label-size;
+        height: root.label-size;
+        border-radius: root.label-size / 2;
+        background: root.accent;
+    }
+    Image {
+        width: root.label-size;
+        height: root.label-size;
+        source: Look.label(App.thumb, ceil(self.width / 1phx), 0, App.pictures);
+    }
+    Image {
+        x: parent.width * 0.09;
+        width: 100%;
+        height: 100%;
+        source: Look.tonearm(ceil(self.width / 1phx), true);
+    }
+}
+
+component Tape inherits Rectangle {
+    in property <ThemeCard> theme;
+    border-radius: 4px;
+    background: root.theme.background.mix(root.theme.text, 0.80);
+    Rectangle {
+        y: parent.height * 0.08;
+        width: parent.width * 0.88;
+        height: parent.height * 0.64;
+        border-radius: 2px;
+        background: #efe6d2;
+        Rectangle {
+            y: parent.height * 0.16;
+            height: 3px;
+            background: root.theme.accent;
+        }
+        Rectangle {
+            y: parent.height * 0.40;
+            width: parent.width * 0.66;
+            height: parent.height * 0.46;
+            border-radius: self.height / 4;
+            background: #15110f;
+            for side in [0.24, 0.76]: Image {
+                x: round((parent.width * side - self.width / 2) / 1phx) * 1phx;
+                width: round(parent.height * 0.8 / 1phx) * 1phx;
+                height: self.width;
+                source: Look.reel(ceil(self.width / 1phx), 0);
+            }
+        }
+    }
+    Rectangle {
+        y: parent.height - self.height;
+        width: parent.width * 0.62;
+        height: parent.height * 0.17;
+        border-radius: 2px;
+        background: root.theme.background.mix(root.theme.text, 0.80).darker(0.35);
+    }
+}
+
+export component Miniature inherits Rectangle {
+    in property <ThemeCard> theme;
+
+    private property <string> title: App.title == "" ? @tr("Nothing playing yet") : App.title;
+    private property <TextHorizontalAlignment> align: root.theme.controls == 0 ? TextHorizontalAlignment.left
+        : root.theme.controls == 2 ? TextHorizontalAlignment.right : TextHorizontalAlignment.center;
+    private property <length> inner: root.width - 20px;
+    // The cassette and what follows it show the title themselves.
+    private property <bool> titled: root.theme.kind < 2;
+    private property <bool> ring: root.theme.wave == 4 && root.titled;
+    private property <length> spot: round(art.height * root.theme.cover-size / 100 / 1phx) * 1phx;
+    // Whole steps, so that resizing the window does not make one for every size.
+    private property <int> columns: ceil(root.width / 1phx / 64) * 64;
+    private property <int> lines: ceil(root.height / 1phx);
+
+    clip: true;
+    background: root.theme.backdrop == 0
+        ? @linear-gradient(180deg, root.theme.background.mix(root.theme.accent, 0.72) 0%, root.theme.background 75%)
+        : root.theme.backdrop == 2 ? @linear-gradient(root.theme.angle * 1deg, root.theme.background 0%, root.theme.fade 100%)
+        : root.theme.background;
+
+    if root.theme.backdrop >= 3: Image {
+        width: root.columns * 1phx;
+        height: 100%;
+        image-fit: cover;
+        source: Look.small-scene(root.theme.backdrop == 3 ? App.thumb : root.theme.picture,
+            root.columns, root.lines, root.theme.blur, App.pictures);
+    }
+    if root.theme.backdrop >= 3: Rectangle {
+        background: root.theme.background.with-alpha(root.theme.dim / 100);
+    }
+    if root.theme.wave >= 0 && !root.ring: Image {
+        private property <int> style: root.theme.wave == 4 ? 0 : root.theme.wave;
+        private property <bool> middle: self.style == 2 || self.style == 3;
+        x: 0;
+        y: self.middle ? round((art.y + (art.height - self.height) / 2) / 1phx) * 1phx : parent.height - self.height;
+        width: 100%;
+        height: round((self.middle ? art.height : parent.height * 0.6) * root.theme.wave-height / 100 / 1phx) * 1phx;
+        source: Waves.still(self.style, round(self.width / 1phx), round(self.height / 1phx),
+            root.theme.wave-from, root.theme.wave-to, root.theme.wave-opacity, 100);
+    }
+
+    art := Rectangle {
+        x: 10px;
+        y: 9px;
+        width: root.inner;
+        height: root.titled ? 54px : 68px;
+        if root.ring: Image {
+            width: root.spot;
+            height: root.spot;
+            source: Waves.still(4, round(self.width / 1phx), round(self.height / 1phx),
+                root.theme.wave-from, root.theme.wave-to, root.theme.wave-opacity, root.theme.wave-height);
+        }
+        if root.theme.kind == 0: Art {
+            width: !root.ring ? root.spot : round(root.spot * (root.theme.shape == 2 ? 0.74 : 0.56) / 1phx) * 1phx;
+            height: self.width;
+            theme: root.theme;
+        }
+        if root.theme.kind == 1: Record {
+            width: root.ring ? round(root.spot * 0.75 / 1phx) * 1phx : root.spot;
+            height: self.width;
+            accent: root.theme.accent;
+        }
+        if root.theme.kind == 2: Tape {
+            height: root.spot;
+            width: self.height * 1.55;
+            theme: root.theme;
+        }
+        if root.theme.kind == 3: VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: App.artist;
+                font-family: root.theme.font;
+                font-size: 8px;
+                color: root.theme.accent;
+                horizontal-alignment: root.align;
+                overflow: elide;
+            }
+            Text {
+                text: root.title;
+                font-family: root.theme.font;
+                font-size: 17px;
+                font-weight: 800;
+                color: root.theme.text;
+                horizontal-alignment: root.align;
+                overflow: elide;
+            }
+            Text {
+                text: App.position-text;
+                font-family: root.theme.font;
+                font-size: 10px;
+                font-weight: 300;
+                color: root.theme.text.with-alpha(0.62);
+                horizontal-alignment: root.align;
+            }
+        }
+        if root.theme.kind == 4: Art {
+            x: 0;
+            width: 48px;
+            height: 48px;
+            theme: root.theme;
+        }
+        // Lines of a song, the same for every song.
+        if root.theme.kind == 4: Rectangle {
+            x: 60px;
+            width: parent.width - 60px;
+            for long[i] in [0.75, 0.95, 0.6, 0.85, 0.5]: Rectangle {
+                x: 0;
+                y: 8px + i * 12px;
+                width: parent.width * long;
+                height: 4px;
+                border-radius: 2px;
+                background: root.theme.text.with-alpha(i == 1 ? 0.9 : 0.35);
+            }
+        }
+    }
+    if root.titled: Text {
+        x: 10px;
+        y: 65px;
+        width: root.inner;
+        text: root.title;
+        font-family: root.theme.font;
+        font-size: 9px;
+        font-weight: 700;
+        color: root.theme.text;
+        horizontal-alignment: root.align;
+        overflow: elide;
+    }
+
+    bar := Rectangle {
+        private property <length> thick: root.theme.progress == 1 ? 4px : 2px;
+        private property <length> played: round(self.width * 0.4 / 1phx) * 1phx;
+        x: 10px;
+        y: 79px;
+        width: root.inner;
+        height: 8px;
+        Rectangle {
+            x: root.theme.progress == 2 ? bar.played : 0px;
+            width: parent.width - self.x;
+            height: bar.thick;
+            border-radius: self.height / 2;
+            background: root.theme.text.with-alpha(0.2);
+        }
+        if root.theme.progress != 2: Rectangle {
+            x: 0;
+            width: bar.played;
+            height: bar.thick;
+            border-radius: self.height / 2;
+            background: root.theme.accent;
+        }
+        if root.theme.progress == 2: Image {
+            x: 0;
+            width: bar.played;
+            height: 100%;
+            source: Look.squiggle(round(self.width / 1phx), round(self.height / 1phx), bar.thick / 1phx, root.theme.accent);
+        }
+    }
+
+    buttons := Rectangle {
+        x: root.theme.controls == 0 ? 10px : root.theme.controls == 2 ? parent.width - self.width - 10px : (parent.width - self.width) / 2;
+        y: 90px;
+        width: 58px;
+        height: 18px;
+        Icon {
+            x: 0;
+            width: 12px;
+            text: Icons.previous;
+            size: 9px;
+            color: root.theme.text;
+        }
+        Rectangle {
+            width: 18px;
+            height: 18px;
+            border-radius: 9px;
+            background: root.theme.accent;
+            Icon {
+                text: Icons.play;
+                size: 8px;
+                color: root.theme.on-accent;
+            }
+        }
+        Icon {
+            x: parent.width - self.width;
+            width: 12px;
+            text: Icons.next;
+            size: 9px;
+            color: root.theme.text;
+        }
+    }
+}

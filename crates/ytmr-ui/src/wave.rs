@@ -178,15 +178,55 @@ impl State {
             pixels: self.spares.take(kind),
             colors: self.colors,
         };
-        match style {
-            BARS => bars(&mut canvas, &bands, opacity, false),
-            MIRROR => bars(&mut canvas, &bands, opacity, true),
-            LINE => line(&mut canvas, &bands, self.phase, opacity),
-            FLOW => flow(&mut canvas, &bands, self.phase, opacity),
-            _ => {}
-        }
+        paint(&mut canvas, style, &bands, self.phase, opacity);
         self.spares.show(kind, canvas.pixels)
     }
+}
+
+/// All but the ring.
+fn paint(canvas: &mut Canvas, style: i32, bands: &Bands, phase: f32, opacity: f32) {
+    match style {
+        BARS => bars(canvas, bands, opacity, false),
+        MIRROR => bars(canvas, bands, opacity, true),
+        LINE => line(canvas, bands, phase, opacity),
+        FLOW => flow(canvas, bands, phase, opacity),
+        _ => {}
+    }
+}
+
+/// How loud some imagined music is.
+pub fn example() -> Bands {
+    std::array::from_fn(|i| {
+        let x = i as f32;
+        (0.75 - 0.010 * x + 0.22 * (x * 1.3).sin() + 0.12 * (x * 3.7).cos()).clamp(0.05, 1.0)
+    })
+}
+
+/// A picture of waves for a theme that is not in use. `opacity` and `tall` are
+/// in percent.
+pub fn still(
+    style: i32,
+    (width, height): (i32, i32),
+    colors: [Color; 2],
+    opacity: f32,
+    tall: f32,
+) -> Image {
+    let (width, height) = (width.clamp(0, 2000) as u32, height.clamp(0, 2000) as u32);
+    if width == 0 || height == 0 {
+        return Image::default();
+    }
+    let (bands, opacity) = (example(), opacity / 100.0);
+    if style == RING {
+        let mut pixels = Pixels::new(width, width);
+        Ring::default().draw(&mut pixels, &bands, colors, opacity, tall / 100.0);
+        return Image::from_rgba8_premultiplied(pixels);
+    }
+    let mut canvas = Canvas {
+        pixels: Pixels::new(width, height),
+        colors,
+    };
+    paint(&mut canvas, style, &bands, 1.7, opacity);
+    Image::from_rgba8_premultiplied(canvas.pixels)
 }
 
 /// Style, width and height.
@@ -573,6 +613,7 @@ mod tests {
                 for level in [0.0, 0.5, 1.0] {
                     painted(style, size, level);
                 }
+                still(style, size, WHITE, 100.0, 100.0);
             }
         }
         for size in [0, 1, 2, 77] {

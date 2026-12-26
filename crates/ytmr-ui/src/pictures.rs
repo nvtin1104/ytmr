@@ -22,8 +22,23 @@ struct Key {
     source: String,
     width: u32,
     height: u32,
-    /// Backgrounds have one, from 0 to 100.
-    blur: Option<u32>,
+    kind: Kind,
+}
+
+/// Backgrounds come with their blur, from 0 to 100.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Kind {
+    Cover,
+    /// As large as the window, or as the preview of a theme.
+    Background(u32),
+    /// On the card of a theme. There can be many, but they are small.
+    Small(u32),
+}
+
+impl Key {
+    fn is_large(&self) -> bool {
+        matches!(self.kind, Kind::Background(_))
+    }
 }
 
 type Pixels = SharedPixelBuffer<Rgb8Pixel>;
@@ -90,7 +105,7 @@ pub fn get(url: &str, size: u32) -> Image {
             source: url.to_owned(),
             width: size,
             height: size,
-            blur: None,
+            kind: Kind::Cover,
         })
         .unwrap_or_default()
     })
@@ -107,13 +122,10 @@ pub fn background(source: &str, width: u32, height: u32, blur: u32) -> Image {
             source: source.to_owned(),
             width: width.max(1),
             height: height.max(1),
-            blur: Some(blur),
+            kind: Kind::Background(blur),
         };
         p.find(key).unwrap_or_else(|| {
-            let before = p
-                .entries
-                .iter()
-                .find(|(k, e)| k.blur.is_some() && e.bytes > 0);
+            let before = p.entries.iter().find(|(k, e)| k.is_large() && e.bytes > 0);
             before
                 .and_then(|(_, e)| e.image.clone())
                 .unwrap_or_default()
@@ -121,10 +133,26 @@ pub fn background(source: &str, width: u32, height: u32, blur: u32) -> Image {
     })
 }
 
+/// The same for the card of a theme.
+pub fn small_background(source: &str, width: u32, height: u32, blur: u32) -> Image {
+    PICTURES.with_borrow_mut(|pictures| {
+        let Some(p) = pictures.as_mut().filter(|_| !source.is_empty()) else {
+            return Image::default();
+        };
+        p.find(Key {
+            source: source.to_owned(),
+            width,
+            height,
+            kind: Kind::Small(blur),
+        })
+        .unwrap_or_default()
+    })
+}
+
 fn arrived(key: Key, pixels: Option<Pixels>) {
     let announce = PICTURES.with_borrow_mut(|pictures| {
         let Some(p) = pictures else { return false };
-        if key.blur.is_some() && pixels.is_some() {
+        if key.is_large() && pixels.is_some() {
             p.drop_backgrounds(&key);
         }
         if let (Some(entry), Some(pixels)) = (p.entries.get_mut(&key), pixels) {
@@ -154,7 +182,7 @@ impl Pictures {
     /// Backgrounds are large. Two can be on screen, behind the window and in the
     /// preview of a theme, so makes room for `new` next to the latest other one.
     fn drop_backgrounds(&mut self, new: &Key) {
-        let is_other = |k: &Key, e: &Entry| k.blur.is_some() && k != new && e.bytes > 0;
+        let is_other = |k: &Key, e: &Entry| k.is_large() && k != new && e.bytes > 0;
         let others = self.entries.iter().filter(|(k, e)| is_other(k, e));
         let latest = others.map(|(_, e)| e.used).max();
         self.entries
@@ -183,13 +211,13 @@ impl Pictures {
     /// Leaves out backgrounds: on a huge screen one alone could be too much, and
     /// would be made again and again.
     fn trim(&mut self) {
-        let covers = self.entries.iter().filter(|(k, _)| k.blur.is_none());
+        let covers = self.entries.iter().filter(|(k, _)| !k.is_large());
         let mut total: usize = covers.map(|(_, e)| e.bytes).sum();
         while total > self.budget {
             let oldest = self
                 .entries
                 .iter()
-                .filter(|(k, e)| k.blur.is_none() && e.bytes > 0)
+                .filter(|(k, e)| !k.is_large() && e.bytes > 0)
                 .min_by_key(|(_, e)| e.used)
                 .map(|(key, _)| key.clone());
             let Some(entry) = oldest.and_then(|key| self.entries.remove(&key)) else {
@@ -204,7 +232,11 @@ fn load(agent: &ureq::Agent, key: &Key) -> Option<Pixels> {
     // Large enough for a background, which is mostly blurred.
     const COVER: u32 = 544;
     let bytes = if key.source.starts_with("https://") {
-        let size = if key.blur.is_some() { COVER } else { key.width };
+        let size = if key.kind == Kind::Cover {
+            key.width
+        } else {
+            COVER
+        };
         let mut response = agent
             .get(model::sized_picture(&key.source, size))
             .call()
@@ -220,9 +252,11 @@ fn load(agent: &ureq::Agent, key: &Key) -> Option<Pixels> {
         fs::read(folder()?.join(Path::new(&key.source).file_name()?)).ok()?
     };
     let picture = image::load_from_memory(&bytes).ok()?.into_rgb8();
-    let picture = match key.blur {
-        None => square(&picture, key.width),
-        Some(blur) => backdrop(&picture, key.width, key.height, blur),
+    let picture = match key.kind {
+        Kind::Cover => square(&picture, key.width),
+        Kind::Background(blur) | Kind::Small(blur) => {
+            backdrop(&picture, key.width, key.height, blur)
+        }
     };
     Some(Pixels::clone_from_slice(
         picture.as_raw(),
@@ -231,29 +265,29 @@ fn load(agent: &ureq::Agent, key: &Key) -> Option<Pixels> {
     ))
 }
 
-/// What was asked for and is not there: width, height, blur.
+/// What was asked for and is not there: width, height, kind.
 #[cfg(test)]
-pub fn wanted() -> Vec<(u32, u32, Option<u32>)> {
+pub fn wanted() -> Vec<(u32, u32, Kind)> {
     PICTURES.with_borrow(|p| {
         let entries = p.iter().flat_map(|p| &p.entries);
         let missing = entries.filter(|(k, e)| e.image.is_none() && !k.source.is_empty());
-        missing.map(|(k, _)| (k.width, k.height, k.blur)).collect()
+        missing.map(|(k, _)| (k.width, k.height, k.kind)).collect()
     })
 }
 
 /// Puts a picture where it would be fetched to.
 #[cfg(test)]
-pub fn pretend(url: &str, (width, height, blur): (u32, u32, Option<u32>), picture: &RgbImage) {
-    let picture = match blur {
-        None => square(picture, width),
-        Some(blur) => backdrop(picture, width, height, blur),
+pub fn pretend(url: &str, (width, height, kind): (u32, u32, Kind), picture: &RgbImage) {
+    let picture = match kind {
+        Kind::Cover => square(picture, width),
+        Kind::Background(blur) | Kind::Small(blur) => backdrop(picture, width, height, blur),
     };
     let pixels = Pixels::clone_from_slice(picture.as_raw(), width, height);
     let key = Key {
         source: url.to_owned(),
         width,
         height,
-        blur,
+        kind,
     };
     PICTURES.with_borrow_mut(|p| {
         let entry = Entry {
@@ -360,7 +394,7 @@ mod tests {
                 source: "a".into(),
                 width: size,
                 height: size,
-                blur: Some(50),
+                kind: Kind::Background(50),
             };
             arrived(key, Some(Pixels::new(size, size)));
             background("a", size, size, 50);
@@ -379,5 +413,10 @@ mod tests {
         // The window got another size.
         show(30);
         assert_eq!(sizes(), [20, 30]);
+        // Those on cards have to fit among the covers instead.
+        small_background("a", 5, 5, 50);
+        assert_eq!(sizes(), [5, 20, 30]);
+        show(40);
+        assert_eq!(sizes(), [5, 30, 40]);
     }
 }
