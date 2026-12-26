@@ -155,7 +155,7 @@ export component WidgetView inherits Rectangle {
 
     private property <length> side: root.snap(!root.pictured ? 0px
         : root.form == 0 ? min(root.height - 2 * root.pad, root.width * 0.28)
-        : root.form == 1 ? min(root.height - 2 * root.pad, max(root.inner - 184 * root.u, root.inner * 0.42) / root.reach)
+        : root.form == 1 ? min(root.height - 2 * root.pad, max(root.inner - 184 * root.u, root.inner * 0.37) / root.reach)
         : min(root.inner / root.reach, root.height - 2 * root.pad - 10 * root.u - root.below));
     private property <length> side-x: root.snap(root.form == 2 ? (root.width - root.side * root.reach) / 2 : root.pad);
     private property <length> side-y: root.snap(root.form == 2

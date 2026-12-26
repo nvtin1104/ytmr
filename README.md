@@ -255,11 +255,12 @@ WebView2. Số thật dao động khoảng ±30 MB theo bài và theo máy.
 | Tạm dừng quá 10 phút (trang tự đóng, phát lại đúng chỗ) | 3–5 MB |
 | Cửa sổ chính, thêm | 15–24 MB |
 | Cửa sổ chính có sóng nhạc, thêm | 26–36 MB |
-| Widget nổi, thêm | 5–13 MB |
+| Widget nổi, thêm | 4–9 MB, tới 15 MB khi kéo hết cỡ |
 
 Sóng nhạc được vẽ bằng CPU, 25 hình mỗi giây ở cửa sổ chính và 20 ở widget. Trên một
 Ryzen 7 H 255, cửa sổ chính dùng 8–10% của một nhân khi sóng hiện và dưới 1% khi không
-hiện, tạm dừng hoặc thu nhỏ.
+hiện, tạm dừng hoặc thu nhỏ. Widget dùng 3–5% khi có sóng, khoảng 1% khi đĩa than quay
+và gần như không gì ở các kiểu khác.
 
 Gần hết RAM là Chromium. Những gì app làm để giữ nó nhỏ:
 
