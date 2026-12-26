@@ -1,0 +1,303 @@
+msgid ""
+msgstr ""
+"Language: ja\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Home"
+msgstr "ホーム"
+
+msgid "Search"
+msgstr "検索"
+
+msgid "Library"
+msgstr "ライブラリ"
+
+msgid "Now playing"
+msgstr "再生中"
+
+msgid "Playstyle"
+msgstr "プレイスタイル"
+
+msgid "Floating widget"
+msgstr "ミニウィジェット"
+
+msgid "Sign in"
+msgstr "ログイン"
+
+msgid "Nothing playing yet"
+msgstr "曲を再生していません"
+
+msgid "Advertisement"
+msgstr "広告"
+
+msgid "Previous"
+msgstr "前の曲"
+
+msgid "Next"
+msgstr "次の曲"
+
+msgid "Pause"
+msgstr "一時停止"
+
+msgid "Play"
+msgstr "再生"
+
+msgid "Open Otoha Music"
+msgstr "Otoha Music を開く"
+
+msgid "Playback position"
+msgstr "再生位置"
+
+msgid "Hide widget"
+msgstr "ウィジェットを隠す"
+
+msgid "Make smaller"
+msgstr "小さくする"
+
+msgid "Make larger"
+msgstr "大きくする"
+
+msgid "Play now"
+msgstr "今すぐ再生"
+
+msgid "Play next"
+msgstr "次に再生"
+
+msgid "Add to the end of the queue"
+msgstr "キューの最後に追加"
+
+msgid "Add to playlist"
+msgstr "プレイリストに追加"
+
+msgid "Remove from this playlist"
+msgstr "このプレイリストから削除"
+
+msgid "More actions"
+msgstr "その他の操作"
+
+msgid "Play {}"
+msgstr "{} を再生"
+
+msgid "Scroll left"
+msgstr "左にスクロール"
+
+msgid "Scroll right"
+msgstr "右にスクロール"
+
+msgid "Play all"
+msgstr "すべて再生"
+
+msgid "Loading…"
+msgstr "読み込み中…"
+
+msgid "Load more"
+msgstr "さらに読み込む"
+
+msgid "Back"
+msgstr "戻る"
+
+msgid "Search songs, albums, artists…"
+msgstr "曲、アルバム、アーティストを検索…"
+
+msgid "Playlists"
+msgstr "プレイリスト"
+
+msgid "Songs"
+msgstr "曲"
+
+msgid "Albums"
+msgstr "アルバム"
+
+msgid "Artists"
+msgstr "アーティスト"
+
+msgid "History"
+msgstr "履歴"
+
+msgid "All"
+msgstr "すべて"
+
+msgid "Queue"
+msgstr "キュー"
+
+msgid "Close queue"
+msgstr "キューを閉じる"
+
+msgid "No songs yet."
+msgstr "まだ曲がありません。"
+
+msgid "Unlike"
+msgstr "高評価を取り消す"
+
+msgid "Like"
+msgstr "高評価"
+
+msgid "Shuffle"
+msgstr "シャッフル"
+
+msgid "Repeat: off"
+msgstr "リピート: オフ"
+
+msgid "Repeat: all"
+msgstr "リピート: すべて"
+
+msgid "Repeat: one song"
+msgstr "リピート: 1曲"
+
+msgid "Stop after {} minutes"
+msgstr "{} 分後に停止"
+
+msgid "Cancel timer"
+msgstr "タイマーを解除"
+
+msgid "Sleep timer"
+msgstr "スリープタイマー"
+
+msgid "Mute"
+msgstr "ミュート"
+
+msgid "Volume"
+msgstr "音量"
+
+msgid "From cover"
+msgstr "ジャケットに合わせる"
+
+msgid "{}, e.g. #ff4d5e"
+msgstr "{}（例: #ff4d5e）"
+
+msgid "Appearance"
+msgstr "外観"
+
+msgid "Player layout"
+msgstr "プレーヤーのレイアウト"
+
+msgid "Big cover"
+msgstr "ジャケット"
+
+msgid "Vinyl"
+msgstr "レコード"
+
+msgid "Cassette"
+msgstr "カセット"
+
+msgid "Minimal"
+msgstr "ミニマル"
+
+msgid "Lyrics"
+msgstr "歌詞"
+
+msgid "Accent color"
+msgstr "アクセントカラー"
+
+msgid "Background color"
+msgstr "背景色"
+
+msgid "Font"
+msgstr "フォント"
+
+msgid "Rounded corners"
+msgstr "角の丸み"
+
+msgid "Position of the buttons in the player"
+msgstr "プレーヤーのボタンの位置"
+
+msgid "Left"
+msgstr "左"
+
+msgid "Center"
+msgstr "中央"
+
+msgid "Right"
+msgstr "右"
+
+msgid "Playback"
+msgstr "再生"
+
+msgid "Speed"
+msgstr "速度"
+
+msgid "Keep the pitch when changing speed"
+msgstr "速度を変えても音の高さを保つ"
+
+msgid "Fade out and in between songs"
+msgstr "曲の切り替え時にフェード"
+
+msgid "Off"
+msgstr "オフ"
+
+msgid "{} s"
+msgstr "{} 秒"
+
+msgid "Fade between songs"
+msgstr "曲間のフェード"
+
+msgid "Play similar songs when the queue ends"
+msgstr "キューが終わったら似た曲を再生"
+
+msgid "Shuffle when choosing this playstyle"
+msgstr "このプレイスタイルを選んだときのシャッフル"
+
+msgid "Leave as is"
+msgstr "変更しない"
+
+msgid "On"
+msgstr "オン"
+
+msgid "Repeat when choosing this playstyle"
+msgstr "このプレイスタイルを選んだときのリピート"
+
+msgid "All songs"
+msgstr "すべての曲"
+
+msgid "One song"
+msgstr "1曲"
+
+msgid "Sleep timer when choosing this playstyle"
+msgstr "このプレイスタイルを選んだときのスリープタイマー"
+
+msgid "No timer"
+msgstr "なし"
+
+msgid "{} min"
+msgstr "{} 分"
+
+msgid "Sound"
+msgstr "サウンド"
+
+msgid "Equalizer {} Hz"
+msgstr "イコライザー {} Hz"
+
+msgid "Reset EQ"
+msgstr "EQ をリセット"
+
+msgid "Bass boost"
+msgstr "低音ブースト"
+
+msgid "Even out the volume (quiet parts louder, loud parts quieter)"
+msgstr "音量を均一にする（小さい部分は大きく、大きい部分は小さく）"
+
+msgid "Playstyle name"
+msgstr "プレイスタイル名"
+
+msgid "Save"
+msgstr "保存"
+
+msgid "Save as new"
+msgstr "新規保存"
+
+msgid "Clear text"
+msgstr "文字を消去"
+
+msgid "Language"
+msgstr "言語"
+
+msgid "Choose your language"
+msgstr "言語を選択"
+
+msgid "You can change it at any time in the sidebar."
+msgstr "サイドバーからいつでも変更できます。"
+
+msgid "Close"
+msgstr "閉じる"

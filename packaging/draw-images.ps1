@@ -90,9 +90,9 @@ $center = [Drawing.StringFormat]::new()
 $center.Alignment = 'Center'
 $canvas.FillEllipse($red, 16, 14, 20, 20)
 Add-Triangle $canvas $white 26 24 10
-$canvas.DrawString('ytmr', $small, $dim, 42, 15)
-$canvas.DrawString('Tên bài hát', $bold, $white, 150, 164, $center)
-$canvas.DrawString('Nghệ sĩ', $small, $dim, 150, 186, $center)
+$canvas.DrawString('Otoha Music', $small, $dim, 42, 15)
+$canvas.DrawString('Song title', $bold, $white, 150, 164, $center)
+$canvas.DrawString('Artist', $small, $dim, 150, 186, $center)
 $canvas.FillEllipse($red, 130, 218, 40, 40)
 Add-Pause $canvas 150 238 17
 Add-Skip $canvas $white 104 238 13 -1

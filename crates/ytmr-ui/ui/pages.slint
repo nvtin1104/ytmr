@@ -10,26 +10,26 @@ component TrackMenu inherits ContextMenuArea {
 
     Menu {
         MenuItem {
-            title: "Phát ngay";
+            title: @tr("Play now");
             activated => { App.play(root.shelf, root.index); }
         }
         if root.item.video-id != "": MenuItem {
-            title: "Phát tiếp theo";
+            title: @tr("Play next");
             activated => { App.enqueue(root.shelf, root.index, true); }
         }
         if root.item.video-id != "": MenuItem {
-            title: "Thêm vào cuối hàng đợi";
+            title: @tr("Add to the end of the queue");
             activated => { App.enqueue(root.shelf, root.index, false); }
         }
         if root.item.video-id != "" && App.playlists.length > 0: Menu {
-            title: "Thêm vào playlist";
+            title: @tr("Add to playlist");
             for name[i] in App.playlists: MenuItem {
                 title: name;
                 activated => { App.add-to-playlist(root.shelf, root.index, i); }
             }
         }
         if root.item.removable: MenuItem {
-            title: "Xóa khỏi playlist này";
+            title: @tr("Remove from this playlist");
             activated => { App.remove-from-playlist(root.shelf, root.index); }
         }
     }
@@ -96,7 +96,7 @@ component ItemRow inherits Rectangle {
             more := IconButton {
                 out property <bool> hovered;
                 icon: Icons.more;
-                label: "Thao tác khác";
+                label: @tr("More actions");
                 size: 32px;
                 clicked => {
                     menu.show({
@@ -159,7 +159,7 @@ component Card inherits Rectangle {
         x: 110px;
         y: 110px;
         icon: Icons.play;
-        label: "Phát " + root.item.title;
+        label: @tr("Play {}", root.item.title);
         size: 38px;
         filled: true;
         clicked => { App.play(root.shelf, root.index); }
@@ -200,7 +200,7 @@ component CardStrip inherits Rectangle {
         x: 4px;
         y: 66px;
         icon: "\u{E76B}";
-        label: "Cuộn sang trái";
+        label: @tr("Scroll left");
         filled: true;
         size: 32px;
         clicked => { root.scroll(root.width * 0.8); }
@@ -209,7 +209,7 @@ component CardStrip inherits Rectangle {
         x: root.width - 36px;
         y: 66px;
         icon: "\u{E76C}";
-        label: "Cuộn sang phải";
+        label: @tr("Scroll right");
         filled: true;
         size: 32px;
         clicked => { root.scroll(-root.width * 0.8); }
@@ -249,7 +249,7 @@ component Header inherits Rectangle {
                 alignment: start;
                 IconButton {
                     icon: Icons.play;
-                    label: "Phát tất cả";
+                    label: @tr("Play all");
                     size: 44px;
                     filled: true;
                     clicked => { App.play-page(); }
@@ -300,7 +300,7 @@ export component PageView inherits Rectangle {
             if row.kind == RowKind.more: Chip {
                 // Exists only once scrolled to.
                 init => { App.load-more(); }
-                text: App.loading ? "Đang tải…" : "Tải thêm";
+                text: App.loading ? @tr("Loading…") : @tr("Load more");
                 clicked => { App.load-more(); }
             }
         }
@@ -318,17 +318,17 @@ export component BrowsePage inherits VerticalLayout {
         height: 36px;
         if App.can-go-back: IconButton {
             icon: Icons.back;
-            label: "Quay lại";
+            label: @tr("Back");
             clicked => { App.back(); }
         }
         if App.section == Section.search: Field {
-            placeholder: "Tìm bài hát, album, nghệ sĩ…";
+            placeholder: @tr("Search songs, albums, artists…");
             text <=> App.search-text;
             accepted => { App.search(); }
             init => { self.take-focus(); }
         }
         if App.section == Section.home: Text {
-            text: "Trang chủ";
+            text: @tr("Home");
             font-size: 22px;
             font-weight: 700;
             color: Theme.text;
@@ -337,7 +337,7 @@ export component BrowsePage inherits VerticalLayout {
         if App.section == Section.library: HorizontalLayout {
             alignment: start;
             spacing: 8px;
-            for name[i] in ["Playlist", "Bài hát", "Album", "Nghệ sĩ", "Lịch sử"]: Chip {
+            for name[i] in [@tr("Playlists"), @tr("Songs"), @tr("Albums"), @tr("Artists"), @tr("History")]: Chip {
                 text: name;
                 active: App.library-tab == i;
                 clicked => { App.open-library(i); }
@@ -348,7 +348,7 @@ export component BrowsePage inherits VerticalLayout {
     if App.section == Section.search: HorizontalLayout {
         alignment: start;
         spacing: 8px;
-        for name[i] in ["Tất cả", "Bài hát", "Album", "Nghệ sĩ", "Playlist"]: Chip {
+        for name[i] in [@tr("All"), @tr("Songs"), @tr("Albums"), @tr("Artists"), @tr("Playlists")]: Chip {
             text: name;
             active: App.search-filter == i;
             clicked => {
@@ -369,7 +369,7 @@ export component QueuePanel inherits Rectangle {
         spacing: 8px;
         HorizontalLayout {
             Text {
-                text: "Hàng đợi";
+                text: @tr("Queue");
                 font-size: 16px;
                 font-weight: 700;
                 color: Theme.text;
@@ -378,14 +378,14 @@ export component QueuePanel inherits Rectangle {
             }
             IconButton {
                 icon: Icons.close;
-                label: "Đóng hàng đợi";
+                label: @tr("Close queue");
                 size: 32px;
                 icon-size: 12px;
                 clicked => { App.queue-open = false; }
             }
         }
         if App.queue.length == 0: Text {
-            text: "Chưa có bài nào.";
+            text: @tr("No songs yet.");
             color: Theme.dim;
             vertical-alignment: center;
             horizontal-alignment: center;

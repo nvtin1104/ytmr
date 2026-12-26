@@ -3,6 +3,7 @@
 use serde::{Deserialize, Serialize};
 
 use crate::{
+    language::Language,
     model::{Like, Lyrics, Page, PlayerState, Queue, Repeat, Target, Watch},
     preset::Preset,
 };
@@ -139,6 +140,9 @@ pub enum Command {
     },
 
     // App
+    SetLanguage {
+        language: Language,
+    },
     SignIn,
     OpenWindow,
     ToggleWidget,
@@ -175,6 +179,8 @@ pub enum Message {
     State(PlayerState),
     Queue(Queue),
     Preset(Preset),
+    /// `None` as long as the user has not chosen one.
+    Language(Option<Language>),
     /// Another launch asked for this window.
     Focus,
     /// The host is going away, or this window should close.
@@ -256,6 +262,8 @@ mod tests {
     fn messages_round_trip() {
         for message in [
             Message::Focus,
+            Message::Language(None),
+            Message::Language(Some(Language::Ko)),
             Message::State(PlayerState::default()),
             Message::reply(3, Err("no".into())),
             Message::reply(4, Ok(Response::Done)),

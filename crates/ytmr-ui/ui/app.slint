@@ -1,6 +1,7 @@
 import { Theme, Icons } from "theme.slint";
 import { App, Item, PresetCard, Row, RowKind, Section, Style } from "model.slint";
 import { Icon, IconButton } from "controls.slint";
+import { LanguagePage } from "language.slint";
 import { BrowsePage, QueuePanel } from "pages.slint";
 import { PlayerPage } from "player.slint";
 import { StylePage } from "style.slint";
@@ -45,7 +46,7 @@ component NavButton inherits Rectangle {
 }
 
 export component MainWindow inherits Window {
-    title: App.title == "" ? "ytmr" : App.title + " - " + App.artist;
+    title: App.title == "" ? "Otoha Music" : App.title + " - " + App.artist;
     icon: @image-url("icons/ytmr.png");
     min-width: 900px;
     min-height: 560px;
@@ -74,6 +75,10 @@ export component MainWindow inherits Window {
                 App.previous();
                 return accept;
             }
+            if (event.text == Key.Escape && App.choosing-language) {
+                App.choosing-language = !App.language-chosen;
+                return accept;
+            }
             if (event.text == Key.Escape && App.can-go-back) {
                 App.back();
                 return accept;
@@ -91,7 +96,7 @@ export component MainWindow inherits Window {
                         padding: 12px;
                         spacing: 4px;
                         Text {
-                            text: "ytmr";
+                            text: "Otoha Music";
                             font-size: 22px;
                             font-weight: 800;
                             color: Theme.accent;
@@ -100,43 +105,48 @@ export component MainWindow inherits Window {
                         }
                         NavButton {
                             icon: Icons.home;
-                            text: "Trang chủ";
+                            text: @tr("Home");
                             active: App.section == Section.home;
                             clicked => { App.go(Section.home); }
                         }
                         NavButton {
                             icon: Icons.search;
-                            text: "Tìm kiếm";
+                            text: @tr("Search");
                             active: App.section == Section.search;
                             clicked => { App.go(Section.search); }
                         }
                         NavButton {
                             icon: Icons.library;
-                            text: "Thư viện";
+                            text: @tr("Library");
                             active: App.section == Section.library;
                             clicked => { App.go(Section.library); }
                         }
                         NavButton {
                             icon: Icons.music;
-                            text: "Đang phát";
+                            text: @tr("Now playing");
                             active: App.section == Section.player;
                             clicked => { App.go(Section.player); }
                         }
                         NavButton {
                             icon: Icons.palette;
-                            text: "Playstyle";
+                            text: @tr("Playstyle");
                             active: App.section == Section.style;
                             clicked => { App.go(Section.style); }
                         }
                         Rectangle { vertical-stretch: 1; }
                         NavButton {
                             icon: Icons.widget;
-                            text: "Widget nổi";
+                            text: @tr("Floating widget");
                             clicked => { App.toggle-widget(); }
+                        }
+                        NavButton {
+                            icon: Icons.globe;
+                            text: @tr("Language");
+                            clicked => { App.choosing-language = true; }
                         }
                         if !App.signed-in && App.ready: NavButton {
                             icon: Icons.person;
-                            text: "Đăng nhập";
+                            text: @tr("Sign in");
                             clicked => { App.sign-in(); }
                         }
                     }
@@ -176,5 +186,9 @@ export component MainWindow inherits Window {
             // The player page brings its own controls.
             if App.section != Section.player: PlayerBar { }
         }
+    }
+    if App.choosing-language: LanguagePage {
+        width: 100%;
+        height: 100%;
     }
 }

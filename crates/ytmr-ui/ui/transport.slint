@@ -6,7 +6,7 @@ import { Bar, Cover, IconButton } from "controls.slint";
 
 export component LikeButton inherits IconButton {
     icon: App.liked ? Icons.heart-full : Icons.heart;
-    label: App.liked ? "Bỏ thích" : "Thích";
+    label: App.liked ? @tr("Unlike") : @tr("Like");
     active: App.liked;
     enabled: App.video-id != "" && App.signed-in;
     clicked => { App.toggle-like(); }
@@ -20,7 +20,7 @@ export component Transport inherits HorizontalLayout {
         alignment: center;
         IconButton {
             icon: Icons.shuffle;
-            label: "Trộn bài";
+            label: @tr("Shuffle");
             size: 34px;
             active: App.shuffle;
             clicked => { App.toggle-shuffle(); }
@@ -30,13 +30,13 @@ export component Transport inherits HorizontalLayout {
         alignment: center;
         IconButton {
             icon: Icons.previous;
-            label: "Bài trước";
+            label: @tr("Previous");
             clicked => { App.previous(); }
         }
     }
     IconButton {
         icon: App.playing ? Icons.pause : Icons.play;
-        label: App.playing ? "Tạm dừng" : "Phát";
+        label: App.playing ? @tr("Pause") : @tr("Play");
         size: root.size;
         filled: true;
         clicked => { App.toggle(); }
@@ -45,7 +45,7 @@ export component Transport inherits HorizontalLayout {
         alignment: center;
         IconButton {
             icon: Icons.next;
-            label: "Bài tiếp";
+            label: @tr("Next");
             clicked => { App.next(); }
         }
     }
@@ -53,7 +53,7 @@ export component Transport inherits HorizontalLayout {
         alignment: center;
         IconButton {
             icon: App.repeat == 2 ? Icons.repeat-one : Icons.repeat;
-            label: App.repeat == 0 ? "Lặp lại: tắt" : App.repeat == 1 ? "Lặp lại: tất cả" : "Lặp lại: một bài";
+            label: App.repeat == 0 ? @tr("Repeat: off") : App.repeat == 1 ? @tr("Repeat: all") : @tr("Repeat: one song");
             size: 34px;
             active: App.repeat != 0;
             clicked => { App.cycle-repeat(); }
@@ -72,7 +72,7 @@ export component Progress inherits HorizontalLayout {
         vertical-alignment: center;
     }
     Bar {
-        label: "Vị trí phát";
+        label: @tr("Playback position");
         value: App.position;
         maximum: App.duration;
         enabled: !App.ad && App.duration > 0;
@@ -102,14 +102,14 @@ export component Extras inherits HorizontalLayout {
             width: 36px;
             height: 36px;
             Menu {
-                MenuItem { title: "Tắt nhạc sau 15 phút"; activated => { App.sleep-timer(15); } }
-                MenuItem { title: "Tắt nhạc sau 30 phút"; activated => { App.sleep-timer(30); } }
-                MenuItem { title: "Tắt nhạc sau 60 phút"; activated => { App.sleep-timer(60); } }
-                MenuItem { title: "Hủy hẹn giờ"; activated => { App.sleep-timer(0); } }
+                MenuItem { title: @tr("Stop after {} minutes", 15); activated => { App.sleep-timer(15); } }
+                MenuItem { title: @tr("Stop after {} minutes", 30); activated => { App.sleep-timer(30); } }
+                MenuItem { title: @tr("Stop after {} minutes", 60); activated => { App.sleep-timer(60); } }
+                MenuItem { title: @tr("Cancel timer"); activated => { App.sleep-timer(0); } }
             }
             IconButton {
                 icon: Icons.timer;
-                label: "Hẹn giờ tắt";
+                label: @tr("Sleep timer");
                 active: App.sleep-text != "";
                 clicked => { timer.show({ x: 0px, y: -120px }); }
             }
@@ -120,7 +120,7 @@ export component Extras inherits HorizontalLayout {
         IconButton {
             private property <float> before: 50;
             icon: App.volume == 0 ? Icons.mute : Icons.volume;
-            label: "Tắt tiếng";
+            label: @tr("Mute");
             clicked => {
                 if (App.volume > 0) {
                     self.before = App.volume;
@@ -135,7 +135,7 @@ export component Extras inherits HorizontalLayout {
         alignment: center;
         Bar {
             width: 90px;
-            label: "Âm lượng";
+            label: @tr("Volume");
             wheel: true;
             value: App.volume;
             maximum: 100;
@@ -147,7 +147,7 @@ export component Extras inherits HorizontalLayout {
         alignment: center;
         IconButton {
             icon: Icons.queue;
-            label: "Hàng đợi";
+            label: @tr("Queue");
             active: App.queue-open;
             clicked => { App.queue-open = !App.queue-open; }
         }
@@ -183,14 +183,14 @@ export component PlayerBar inherits Rectangle {
                     spacing: 2px;
                     horizontal-stretch: 1;
                     Text {
-                        text: App.title == "" ? "Chưa phát bài nào" : App.title;
+                        text: App.title == "" ? @tr("Nothing playing yet") : App.title;
                         font-size: 14px;
                         font-weight: 600;
                         color: Theme.text;
                         overflow: elide;
                     }
                     Text {
-                        text: App.ad ? "Quảng cáo" : App.artist;
+                        text: App.ad ? @tr("Advertisement") : App.artist;
                         font-size: 12px;
                         color: Theme.dim;
                         overflow: elide;

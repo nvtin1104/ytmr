@@ -1,0 +1,303 @@
+msgid ""
+msgstr ""
+"Language: vi\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Home"
+msgstr "Trang chủ"
+
+msgid "Search"
+msgstr "Tìm kiếm"
+
+msgid "Library"
+msgstr "Thư viện"
+
+msgid "Now playing"
+msgstr "Đang phát"
+
+msgid "Playstyle"
+msgstr "Playstyle"
+
+msgid "Floating widget"
+msgstr "Widget nổi"
+
+msgid "Sign in"
+msgstr "Đăng nhập"
+
+msgid "Nothing playing yet"
+msgstr "Chưa phát bài nào"
+
+msgid "Advertisement"
+msgstr "Quảng cáo"
+
+msgid "Previous"
+msgstr "Bài trước"
+
+msgid "Next"
+msgstr "Bài tiếp"
+
+msgid "Pause"
+msgstr "Tạm dừng"
+
+msgid "Play"
+msgstr "Phát"
+
+msgid "Open Otoha Music"
+msgstr "Mở Otoha Music"
+
+msgid "Playback position"
+msgstr "Vị trí phát"
+
+msgid "Hide widget"
+msgstr "Ẩn widget"
+
+msgid "Make smaller"
+msgstr "Thu nhỏ"
+
+msgid "Make larger"
+msgstr "Phóng to"
+
+msgid "Play now"
+msgstr "Phát ngay"
+
+msgid "Play next"
+msgstr "Phát tiếp theo"
+
+msgid "Add to the end of the queue"
+msgstr "Thêm vào cuối hàng đợi"
+
+msgid "Add to playlist"
+msgstr "Thêm vào playlist"
+
+msgid "Remove from this playlist"
+msgstr "Xóa khỏi playlist này"
+
+msgid "More actions"
+msgstr "Thao tác khác"
+
+msgid "Play {}"
+msgstr "Phát {}"
+
+msgid "Scroll left"
+msgstr "Cuộn sang trái"
+
+msgid "Scroll right"
+msgstr "Cuộn sang phải"
+
+msgid "Play all"
+msgstr "Phát tất cả"
+
+msgid "Loading…"
+msgstr "Đang tải…"
+
+msgid "Load more"
+msgstr "Tải thêm"
+
+msgid "Back"
+msgstr "Quay lại"
+
+msgid "Search songs, albums, artists…"
+msgstr "Tìm bài hát, album, nghệ sĩ…"
+
+msgid "Playlists"
+msgstr "Playlist"
+
+msgid "Songs"
+msgstr "Bài hát"
+
+msgid "Albums"
+msgstr "Album"
+
+msgid "Artists"
+msgstr "Nghệ sĩ"
+
+msgid "History"
+msgstr "Lịch sử"
+
+msgid "All"
+msgstr "Tất cả"
+
+msgid "Queue"
+msgstr "Hàng đợi"
+
+msgid "Close queue"
+msgstr "Đóng hàng đợi"
+
+msgid "No songs yet."
+msgstr "Chưa có bài nào."
+
+msgid "Unlike"
+msgstr "Bỏ thích"
+
+msgid "Like"
+msgstr "Thích"
+
+msgid "Shuffle"
+msgstr "Trộn bài"
+
+msgid "Repeat: off"
+msgstr "Lặp lại: tắt"
+
+msgid "Repeat: all"
+msgstr "Lặp lại: tất cả"
+
+msgid "Repeat: one song"
+msgstr "Lặp lại: một bài"
+
+msgid "Stop after {} minutes"
+msgstr "Tắt nhạc sau {} phút"
+
+msgid "Cancel timer"
+msgstr "Hủy hẹn giờ"
+
+msgid "Sleep timer"
+msgstr "Hẹn giờ tắt"
+
+msgid "Mute"
+msgstr "Tắt tiếng"
+
+msgid "Volume"
+msgstr "Âm lượng"
+
+msgid "From cover"
+msgstr "Theo bìa"
+
+msgid "{}, e.g. #ff4d5e"
+msgstr "{}, ví dụ #ff4d5e"
+
+msgid "Appearance"
+msgstr "Giao diện"
+
+msgid "Player layout"
+msgstr "Bố cục trình phát"
+
+msgid "Big cover"
+msgstr "Bìa lớn"
+
+msgid "Vinyl"
+msgstr "Đĩa than"
+
+msgid "Cassette"
+msgstr "Cassette"
+
+msgid "Minimal"
+msgstr "Tối giản"
+
+msgid "Lyrics"
+msgstr "Lời"
+
+msgid "Accent color"
+msgstr "Màu nhấn"
+
+msgid "Background color"
+msgstr "Màu nền"
+
+msgid "Font"
+msgstr "Phông chữ"
+
+msgid "Rounded corners"
+msgstr "Bo góc"
+
+msgid "Position of the buttons in the player"
+msgstr "Vị trí nút trong trình phát"
+
+msgid "Left"
+msgstr "Trái"
+
+msgid "Center"
+msgstr "Giữa"
+
+msgid "Right"
+msgstr "Phải"
+
+msgid "Playback"
+msgstr "Chế độ phát"
+
+msgid "Speed"
+msgstr "Tốc độ"
+
+msgid "Keep the pitch when changing speed"
+msgstr "Giữ nguyên cao độ khi đổi tốc độ"
+
+msgid "Fade out and in between songs"
+msgstr "Nhỏ dần rồi to dần khi chuyển bài"
+
+msgid "Off"
+msgstr "Tắt"
+
+msgid "{} s"
+msgstr "{} giây"
+
+msgid "Fade between songs"
+msgstr "Chuyển bài mượt"
+
+msgid "Play similar songs when the queue ends"
+msgstr "Hết hàng đợi thì phát bài tương tự"
+
+msgid "Shuffle when choosing this playstyle"
+msgstr "Trộn bài khi chọn playstyle này"
+
+msgid "Leave as is"
+msgstr "Giữ nguyên"
+
+msgid "On"
+msgstr "Bật"
+
+msgid "Repeat when choosing this playstyle"
+msgstr "Lặp lại khi chọn playstyle này"
+
+msgid "All songs"
+msgstr "Tất cả"
+
+msgid "One song"
+msgstr "Một bài"
+
+msgid "Sleep timer when choosing this playstyle"
+msgstr "Hẹn giờ tắt khi chọn playstyle này"
+
+msgid "No timer"
+msgstr "Không"
+
+msgid "{} min"
+msgstr "{} phút"
+
+msgid "Sound"
+msgstr "Chất âm"
+
+msgid "Equalizer {} Hz"
+msgstr "Cân bằng {} Hz"
+
+msgid "Reset EQ"
+msgstr "Đưa EQ về 0"
+
+msgid "Bass boost"
+msgstr "Tăng bass"
+
+msgid "Even out the volume (quiet parts louder, loud parts quieter)"
+msgstr "Cân bằng âm lượng (đoạn nhỏ to hơn, đoạn to nhỏ lại)"
+
+msgid "Playstyle name"
+msgstr "Tên playstyle"
+
+msgid "Save"
+msgstr "Lưu"
+
+msgid "Save as new"
+msgstr "Lưu thành mới"
+
+msgid "Clear text"
+msgstr "Xóa chữ"
+
+msgid "Language"
+msgstr "Ngôn ngữ"
+
+msgid "Choose your language"
+msgstr "Chọn ngôn ngữ"
+
+msgid "You can change it at any time in the sidebar."
+msgstr "Bạn có thể đổi lại bất cứ lúc nào ở thanh bên."
+
+msgid "Close"
+msgstr "Đóng"

@@ -1,5 +1,5 @@
 <#
-Collects the license texts of everything that is linked into ytmr.
+Collects the license texts of everything that is linked into Otoha Music.
 
   notices.ps1 -Folder <folder>   writes THIRD-PARTY.txt and RUST-LIBRARY.html there
 
@@ -33,10 +33,10 @@ $users = [Collections.Specialized.OrderedDictionary]::new([StringComparer]::Ordi
 $missing = foreach ($name in $names) {
     $package = $packages[$name]
     if (-not $package) { throw "cargo metadata does not know $name" }
-    if (-not $package.source) { continue } # ytmr itself
+    if (-not $package.source) { continue } # our own
     $rows.Add("$name`n    $($package.license)`n    $($package.repository)")
 
-    # Slint is used under the GPL, the same text as ytmr's own license.
+    # Slint is used under the GPL, the same text as our own license.
     if ($package.license -like 'GPL-3.0-only OR LicenseRef-Slint*') { continue }
 
     $source = Split-Path $package.manifest_path
@@ -56,9 +56,9 @@ if ($missing) { throw "No license text for: $($missing -join ', '). Add it to pa
 
 $line = '=' * 78
 $parts = @(
-    "ytmr contains the software listed here. ytmr's own license is in LICENSE.txt, which`n" +
-    "is also the license Slint is used under. The notices of the Rust standard library`n" +
-    'are in RUST-LIBRARY.html.'
+    "Otoha Music contains the software listed here. Its own license is in LICENSE.txt,`n" +
+    "which is also the license Slint is used under. The notices of the Rust standard`n" +
+    'library are in RUST-LIBRARY.html.'
     $rows -join "`n"
     foreach ($text in $users.Keys) { "$line`n$($users[$text] -join "`n")`n$line`n`n$text" }
 )

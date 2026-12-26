@@ -1,5 +1,5 @@
 <#
-Builds ytmr and puts it into an MSIX package under target\msix.
+Builds Otoha Music and puts it into an MSIX package under target\msix.
 
   build.ps1                      ytmr.msix, unsigned
   build.ps1 -Thumbprint <hash>   signed with a certificate from Cert:\CurrentUser\My,
@@ -41,14 +41,14 @@ try {
 if (Test-Path $layout) {
     # An installed development copy runs from this very folder.
     $running = Get-Process ytmr, ytmr-host -ErrorAction Ignore | Where-Object Path -like "$layout\*"
-    if ($running) { throw 'ytmr is running from the build folder; quit it from the tray first' }
+    if ($running) { throw 'Otoha Music is running from the build folder; quit it from the tray first' }
     Remove-Item $layout -Recurse -Force
 }
 New-Item -ItemType Directory $layout, "$layout\Public" | Out-Null
 Copy-Item "$out\cargo\release\ytmr.exe", "$out\cargo\release\ytmr-host.exe" $layout
 Copy-Item "$root\LICENSE" "$layout\LICENSE.txt"
 & "$PSScriptRoot\notices.ps1" -Folder $layout
-Copy-Item "$PSScriptRoot\Images" $layout -Recurse
+Copy-Item "$PSScriptRoot\Images", "$PSScriptRoot\Strings" $layout -Recurse
 # Files in here are readable by other apps; the folder itself has to exist.
 Copy-Item "$PSScriptRoot\Images\StoreLogo.png" "$layout\Public\logo.png"
 
@@ -61,8 +61,8 @@ if ($Thumbprint) {
 }
 $manifest.Save("$layout\AppxManifest.xml")
 
-# The index that finds pictures by size.
-Invoke-Tool "$sdk\makepri.exe" createconfig /cf "$out\priconfig.xml" /dq vi-VN /o
+# The index that finds pictures by size and texts by language.
+Invoke-Tool "$sdk\makepri.exe" createconfig /cf "$out\priconfig.xml" /dq en-US /o
 # Splitting it up by scale is only for bundles.
 $config = [xml]::new()
 $config.Load("$out\priconfig.xml")
@@ -70,6 +70,8 @@ $split = $config.SelectSingleNode('//packaging')
 if ($split) { [void]$split.ParentNode.RemoveChild($split) }
 $config.Save("$out\priconfig.xml")
 Invoke-Tool "$sdk\makepri.exe" new /pr $layout /cf "$out\priconfig.xml" /mn "$layout\AppxManifest.xml" /of "$layout\resources.pri" /o
+# The index holds the texts themselves.
+Remove-Item "$layout\Strings" -Recurse
 
 Invoke-Tool "$sdk\makeappx.exe" pack /d $layout /p $package /o
 if ($Thumbprint) {

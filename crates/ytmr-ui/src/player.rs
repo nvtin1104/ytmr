@@ -3,7 +3,10 @@
 use std::time::Instant;
 
 use slint::{Color, SharedString};
-use ytmr_core::model::{Like, PlayerState, Repeat};
+use ytmr_core::{
+    language::{fill, texts},
+    model::{Like, PlayerState, Repeat},
+};
 
 use crate::{App, clock, palette, pictures};
 
@@ -73,7 +76,7 @@ impl Player {
         app.set_sleep_text(match s.sleep_in {
             Some(left) => {
                 let left = (left as f64 - elapsed).max(0.0);
-                format!("Tắt sau {}", clock(left)).into()
+                fill(texts().sleeps_in, &clock(left)).into()
             }
             None => SharedString::new(),
         });

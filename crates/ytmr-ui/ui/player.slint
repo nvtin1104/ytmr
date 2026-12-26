@@ -126,7 +126,7 @@ component CassetteLook inherits Rectangle {
                 y: 0;
                 width: parent.width - 32px;
                 height: parent.height * 0.24;
-                text: App.title == "" ? "Chưa phát bài nào" : App.title;
+                text: App.title == "" ? @tr("Nothing playing yet") : App.title;
                 font-size: parent.height * 0.115;
                 font-weight: 700;
                 color: #2b2420;
@@ -208,7 +208,7 @@ component MinimalLook inherits VerticalLayout {
         overflow: elide;
     }
     Text {
-        text: App.title == "" ? "Chưa phát bài nào" : App.title;
+        text: App.title == "" ? @tr("Nothing playing yet") : App.title;
         font-size: App.title.character-count > 40 ? 36px : 54px;
         font-weight: 800;
         color: Theme.text;
@@ -304,7 +304,7 @@ export component PlayerPage inherits Rectangle {
         }
         // The other looks show the title themselves.
         if Style.layout < 2: Text {
-            text: App.title == "" ? "Chưa phát bài nào" : App.title;
+            text: App.title == "" ? @tr("Nothing playing yet") : App.title;
             font-size: 24px;
             font-weight: 700;
             color: Theme.text;
@@ -312,7 +312,7 @@ export component PlayerPage inherits Rectangle {
             overflow: elide;
         }
         if Style.layout < 2: Text {
-            text: App.ad ? "Quảng cáo" : App.artist;
+            text: App.ad ? @tr("Advertisement") : App.artist;
             font-size: 14px;
             color: Theme.dim;
             horizontal-alignment: root.align;

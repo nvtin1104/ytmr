@@ -21,7 +21,7 @@ use ytmr_core::{
 };
 
 use crate::{
-    App, Theme, WidgetWindow, desktop,
+    App, Theme, WidgetWindow, desktop, language,
     link::{self, Event, Host},
     palette::Palette,
     pictures,
@@ -116,6 +116,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             .with_corner_preference(CornerPreference::Round)
     })?;
     let window = WidgetWindow::new()?;
+    language::start(&App::get(&window));
     window.set_medium(settings.medium);
     let host = link::connect(Role::Widget, |event| {
         let _ = slint::invoke_from_event_loop(move || with(|c| c.on_event(event)));
@@ -230,6 +231,10 @@ impl Controller {
                 Message::Preset(preset) => {
                     self.look = preset.look;
                     self.show_theme();
+                }
+                Message::Language(chosen) => {
+                    language::show(&self.app(), chosen);
+                    self.player.show_position(&self.app());
                 }
                 Message::Focus => raise(self.window.window()),
                 Message::Close => quit(),

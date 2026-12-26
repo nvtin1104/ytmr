@@ -1,0 +1,83 @@
+// Choosing the language. Shown over everything else: by itself the first time the
+// app is opened, later from the sidebar.
+
+import { Theme, Icons } from "theme.slint";
+import { App } from "model.slint";
+import { Icon, IconButton } from "controls.slint";
+
+component LanguageButton inherits Rectangle {
+    in property <string> text;
+    in property <bool> active;
+    callback clicked();
+
+    height: 46px;
+    border-radius: Theme.small-radius;
+    background: touch.has-hover ? Theme.hover : Theme.surface;
+    border-width: root.active ? 2px : 1px;
+    border-color: root.active ? Theme.accent : Theme.line;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-action-default => { root.clicked(); }
+
+    Text {
+        text: root.text;
+        font-size: 15px;
+        font-weight: root.active ? 600 : 400;
+        color: Theme.text;
+    }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+export component LanguagePage inherits Rectangle {
+    background: Theme.background;
+
+    // Keeps the mouse away from what is below.
+    TouchArea {
+        scroll-event(event) => { return accept; }
+    }
+    VerticalLayout {
+        width: 340px;
+        height: self.preferred-height;
+        spacing: 8px;
+        Text {
+            text: "Otoha Music";
+            font-size: 30px;
+            font-weight: 800;
+            color: Theme.accent;
+            horizontal-alignment: center;
+        }
+        Text {
+            text: @tr("Choose your language");
+            font-size: 18px;
+            font-weight: 600;
+            color: Theme.text;
+            horizontal-alignment: center;
+        }
+        Rectangle { height: 6px; }
+        for name[i] in App.languages: LanguageButton {
+            text: name;
+            active: i == App.language;
+            clicked => { App.choose-language(i); }
+        }
+        Rectangle { height: 2px; }
+        Text {
+            text: @tr("You can change it at any time in the sidebar.");
+            font-size: 12px;
+            color: Theme.dim;
+            horizontal-alignment: center;
+            wrap: word-wrap;
+        }
+    }
+    // The first time there is nothing to go back to.
+    if App.language-chosen: IconButton {
+        x: parent.width - self.width - 16px;
+        y: 16px;
+        icon: Icons.close;
+        label: @tr("Close");
+        icon-size: 12px;
+        clicked => { App.choosing-language = false; }
+    }
+}

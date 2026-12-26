@@ -4,7 +4,10 @@ use std::{fs, io, path::Path};
 
 use serde::{Deserialize, Serialize};
 
-use crate::model::Repeat;
+use crate::{
+    language::{Language, current},
+    model::Repeat,
+};
 
 pub const EQ_BANDS: [u32; 10] = [31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
 
@@ -184,6 +187,46 @@ pub fn built_in() -> Vec<Preset> {
         .collect()
 }
 
+/// Bundled presets are stored and looked up under their Vietnamese names. These
+/// are the ones that read differently elsewhere.
+fn translated(language: Language) -> [(&'static str, &'static str); 6] {
+    let t = language.texts();
+    [
+        ("Cover lớn", t.cover),
+        ("Đĩa than", t.vinyl),
+        ("Cassette", t.cassette),
+        ("Tối giản", t.minimal),
+        ("Lời bài hát", t.lyrics),
+        ("Mặc định", t.default_style),
+    ]
+}
+
+/// How to show the name of a preset in the current language.
+pub fn title(name: &str) -> &str {
+    title_in(current(), name)
+}
+
+/// The name of the preset that is shown as `title`.
+pub fn name(title: &str) -> &str {
+    name_in(current(), title)
+}
+
+fn title_in(language: Language, name: &str) -> &str {
+    if language == Language::Vi {
+        return name;
+    }
+    let found = translated(language).into_iter().find(|(n, _)| *n == name);
+    found.map_or(name, |(_, title)| title)
+}
+
+fn name_in(language: Language, title: &str) -> &str {
+    if language == Language::Vi {
+        return title;
+    }
+    let found = translated(language).into_iter().find(|(_, t)| *t == title);
+    found.map_or(title, |(name, _)| name)
+}
+
 /// Bundled presets followed by the user's own. A user preset with a bundled
 /// name replaces it. Files that do not parse are skipped.
 pub fn load_all(dir: &Path) -> Vec<Preset> {
@@ -268,6 +311,29 @@ mod tests {
         for preset in all {
             assert_eq!(preset.clone().clamped(), preset);
         }
+    }
+
+    #[test]
+    fn titles_lead_back_to_their_preset() {
+        for language in Language::ALL {
+            let mut titles: Vec<_> = built_in()
+                .iter()
+                .map(|p| {
+                    let title = title_in(language, &p.name).to_owned();
+                    assert_eq!(name_in(language, &title), p.name);
+                    title
+                })
+                .collect();
+            titles.sort();
+            titles.dedup();
+            assert_eq!(titles.len(), BUILT_IN.len());
+        }
+        // Every bundled name is either in the table or the same everywhere.
+        for (name, _) in translated(Language::En) {
+            let known = built_in().iter().any(|p| p.name == name);
+            assert!(known || name == Preset::default().name, "{name}");
+        }
+        assert_eq!(title_in(Language::En, "Của tôi"), "Của tôi");
     }
 
     #[test]

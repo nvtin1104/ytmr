@@ -6,6 +6,8 @@
 
   const host = window.chrome.webview;
   const send = (event, data = {}) => host.postMessage({ event, ...data });
+  // Known problems are sent as codes; the host has the texts for them.
+  const fail = (code) => { throw new Error(code); };
   const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
   const player = () => document.getElementById('movie_player');
@@ -30,6 +32,14 @@
     return { Authorization: `SAPISIDHASH ${now}_${hex}` };
   }
 
+  // Language of the app, for the titles and descriptions in what we ask for.
+  let language = null;
+
+  function requestContext() {
+    const context = window.ytcfg.get('INNERTUBE_CONTEXT');
+    return language ? { ...context, client: { ...context.client, hl: language } } : context;
+  }
+
   async function api({ endpoint, body }) {
     const cfg = window.ytcfg;
     const response = await fetch(`/youtubei/v1/${endpoint}?prettyPrint=false`, {
@@ -41,9 +51,9 @@
         'X-Goog-AuthUser': String(cfg.get('SESSION_INDEX') ?? 0),
         ...(await authorization()),
       },
-      body: JSON.stringify({ context: cfg.get('INNERTUBE_CONTEXT'), ...body }),
+      body: JSON.stringify({ context: requestContext(), ...body }),
     });
-    if (!response.ok) throw new Error(`YouTube Music báo lỗi HTTP ${response.status}`);
+    if (!response.ok) fail(`http:${response.status}`);
     return response.json();
   }
 
@@ -310,7 +320,7 @@
     const row = rows[index]?.data?.videoId === wanted
       ? rows[index] : rows.find((r) => r.data?.videoId === wanted);
     const button = wanted && row?.querySelector('ytmusic-play-button-renderer');
-    if (!button) throw new Error('Bài này không còn trong hàng đợi');
+    if (!button) fail('not-in-queue');
     return skip(() => button.click());
   }
 
@@ -326,7 +336,7 @@
       },
     });
     const items = (response.queueDatas ?? []).map((d) => d.content).filter(Boolean);
-    if (!items.length) throw new Error('Không phát được bài này');
+    if (!items.length) fail('cannot-play');
     const now = pageState().queue;
     store().dispatch({
       type: 'ADD_ITEMS',
@@ -343,7 +353,7 @@
   function remove({ index }) {
     needStore();
     const { manual, current } = queueEntries();
-    if (index === current) throw new Error('Không thể bỏ bài đang phát');
+    if (index === current) fail('cannot-remove-current');
     store().dispatch(index < manual
       ? { type: 'REMOVE_ITEM', payload: index }
       : { type: 'REMOVE_AUTOMIX_ITEM', payload: index - manual });
@@ -375,12 +385,12 @@
   }
 
   function needStore() {
-    if (!store()) throw new Error('Chưa có bài nào để phát');
+    if (!store()) fail('nothing-to-play');
   }
 
   function needPlayer() {
     const p = player();
-    if (!p?.playVideo) throw new Error('Chưa có bài nào để phát');
+    if (!p?.playVideo) fail('nothing-to-play');
     return p;
   }
 
@@ -401,6 +411,7 @@
     like,
     lyrics,
     api,
+    language: ({ code }) => { language = code; },
     style: ({ style: wanted }) => {
       style = { ...style, ...wanted };
       applySound();
@@ -413,7 +424,7 @@
     // The person is using our window instead of the page; that is activity too.
     if (user) window._lact = Date.now();
     try {
-      if (!Object.hasOwn(commands, cmd)) throw new Error(`Lệnh không hỗ trợ: ${cmd}`);
+      if (!Object.hasOwn(commands, cmd)) throw new Error(`Unsupported command: ${cmd}`);
       send('reply', { id, result: (await commands[cmd](data)) ?? null });
     } catch (error) {
       send('reply', { id, error: String(error?.message ?? error) });

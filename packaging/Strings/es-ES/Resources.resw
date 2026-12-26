@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="AppDescription" xml:space="preserve"><value>YouTube Music para tu PC</value></data>
+  <data name="WidgetName" xml:space="preserve"><value>En reproducción</value></data>
+  <data name="WidgetDescription" xml:space="preserve"><value>La canción que suena en Otoha Music, con controles</value></data>
+  <data name="WidgetPreview" xml:space="preserve"><value>Portada, título y botones de reproducción</value></data>
+</root>

@@ -36,7 +36,12 @@ use windows::{
     },
     core::{BOOL, GUID, HSTRING, IUnknown, Interface, Ref, implement},
 };
-use ytmr_core::{model, model::PlayerState, protocol::Command};
+use ytmr_core::{
+    language::{fill, texts},
+    model,
+    model::PlayerState,
+    protocol::Command,
+};
 
 use crate::{Inbox, Input};
 
@@ -129,6 +134,7 @@ impl Board {
 /// What the card shows. The position is left out: the board is not made for
 /// something that changes every second.
 fn data(state: &PlayerState) -> String {
+    let t = texts();
     let track = state.track.as_ref();
     let cover = track.and_then(|t| t.thumbnail.as_deref());
     let icons: Map<String, Value> = ICONS
@@ -140,15 +146,23 @@ fn data(state: &PlayerState) -> String {
         .collect();
     json!({
         "hasTrack": track.is_some(),
-        "title": track.map_or("Chưa phát bài nào", |t| &t.title),
+        "title": track.map_or(t.nothing_playing, |t| &t.title),
         "artist": match track {
-            Some(_) if state.ad => "Quảng cáo",
+            Some(_) if state.ad => t.ad,
             Some(t) => &t.artist,
             None => "",
         },
         "cover": cover.map(|url| model::sized_picture(url, 420)).unwrap_or_default(),
         "playing": state.playing,
         "icons": icons,
+        "text": {
+            "open": t.open_app,
+            "play": t.play,
+            "pause": t.pause,
+            "next": t.next,
+            "previous": t.previous,
+            "cover": track.map(|track| fill(t.cover_of, &track.title)).unwrap_or_default(),
+        },
     })
     .to_string()
 }
@@ -343,6 +357,17 @@ mod tests {
         assert!(!found.is_empty());
         for verb in found {
             assert!(command(&verb).is_some(), "{verb}");
+        }
+    }
+
+    #[test]
+    fn data_has_every_text_of_the_card() {
+        let data: Value = serde_json::from_str(&data(&playing())).unwrap();
+        let mut used = TEMPLATE.split("${text.").skip(1).peekable();
+        assert!(used.peek().is_some());
+        for rest in used {
+            let name = rest.split_once('}').unwrap().0;
+            assert!(data["text"][name].is_string(), "{name}");
         }
     }
 

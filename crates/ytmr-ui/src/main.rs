@@ -5,6 +5,7 @@
 
 mod artwork;
 mod desktop;
+mod language;
 mod link;
 mod main_window;
 mod palette;

@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- build.ps1 fills in Publisher and Version. -->
+<!-- build.ps1 fills in Publisher and Version. The texts behind ms-resource are in
+     Strings, one folder per language; Windows picks the one it is shown in. -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
@@ -9,11 +10,13 @@
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
   IgnorableNamespaces="uap uap3 com desktop6 rescap">
 
+  <!-- The name from before the app was called Otoha Music. Another one would make
+       it another app, installed next to the old one. -->
   <Identity Name="ytmr" Publisher="CN=ytmr" Version="0.0.0.0" ProcessorArchitecture="x64" />
 
   <Properties>
-    <DisplayName>ytmr</DisplayName>
-    <PublisherDisplayName>ytmr</PublisherDisplayName>
+    <DisplayName>Otoha Music</DisplayName>
+    <PublisherDisplayName>Otoha Music</PublisherDisplayName>
     <Logo>Images\StoreLogo.png</Logo>
     <!-- Keep login, settings and playstyles in the normal AppData folders, shared
          with a copy that runs without the package. -->
@@ -28,25 +31,30 @@
   </Dependencies>
 
   <Resources>
+    <!-- The first is used where Windows has none of them. -->
+    <Resource Language="en-US" />
     <Resource Language="vi-VN" />
+    <Resource Language="ja-JP" />
+    <Resource Language="ko-KR" />
+    <Resource Language="es-ES" />
   </Resources>
 
   <Applications>
     <Application Id="App" Executable="ytmr.exe" EntryPoint="Windows.FullTrustApplication">
-      <uap:VisualElements DisplayName="ytmr" Description="YouTube Music cho máy tính"
+      <uap:VisualElements DisplayName="Otoha Music" Description="ms-resource:AppDescription"
         BackgroundColor="transparent"
         Square150x150Logo="Images\Square150x150Logo.png"
         Square44x44Logo="Images\Square44x44Logo.png" />
       <Extensions>
         <com:Extension Category="windows.comServer">
           <com:ComServer>
-            <com:ExeServer Executable="ytmr-host.exe" Arguments="--board" DisplayName="ytmr">
-              <com:Class Id="7a1d3f52-9c0e-4b7a-8d46-2f5be0c1a937" DisplayName="ytmr widget" />
+            <com:ExeServer Executable="ytmr-host.exe" Arguments="--board" DisplayName="Otoha Music">
+              <com:Class Id="7a1d3f52-9c0e-4b7a-8d46-2f5be0c1a937" DisplayName="Otoha Music widget" />
             </com:ExeServer>
           </com:ComServer>
         </com:Extension>
         <uap3:Extension Category="windows.appExtension">
-          <uap3:AppExtension Name="com.microsoft.windows.widgets" DisplayName="ytmr" Id="ytmr" PublicFolder="Public">
+          <uap3:AppExtension Name="com.microsoft.windows.widgets" DisplayName="Otoha Music" Id="ytmr" PublicFolder="Public">
             <uap3:Properties>
               <WidgetProvider>
                 <ProviderIcons>
@@ -56,8 +64,8 @@
                   <CreateInstance ClassId="7a1d3f52-9c0e-4b7a-8d46-2f5be0c1a937" />
                 </Activation>
                 <Definitions>
-                  <Definition Id="player" DisplayName="Đang phát" AllowMultiple="false"
-                    Description="Bài đang phát trong ytmr, kèm nút điều khiển">
+                  <Definition Id="player" DisplayName="ms-resource:WidgetName" AllowMultiple="false"
+                    Description="ms-resource:WidgetDescription">
                     <Capabilities>
                       <Capability><Size Name="small" /></Capability>
                       <Capability><Size Name="medium" /></Capability>
@@ -68,7 +76,7 @@
                         <Icon Path="Images\StoreLogo.png" />
                       </Icons>
                       <Screenshots>
-                        <Screenshot Path="Images\Widget.png" DisplayAltText="Bìa, tên bài và các nút điều khiển" />
+                        <Screenshot Path="Images\Widget.png" DisplayAltText="ms-resource:WidgetPreview" />
                       </Screenshots>
                       <DarkMode />
                       <LightMode />

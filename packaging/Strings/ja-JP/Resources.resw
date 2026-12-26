@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<root>
+  <resheader name="resmimetype"><value>text/microsoft-resx</value></resheader>
+  <resheader name="version"><value>2.0</value></resheader>
+  <data name="AppDescription" xml:space="preserve"><value>パソコンで楽しむ YouTube Music</value></data>
+  <data name="WidgetName" xml:space="preserve"><value>再生中</value></data>
+  <data name="WidgetDescription" xml:space="preserve"><value>Otoha Music で再生中の曲と操作ボタン</value></data>
+  <data name="WidgetPreview" xml:space="preserve"><value>ジャケット、曲名、操作ボタン</value></data>
+</root>

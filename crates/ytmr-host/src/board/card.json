@@ -10,14 +10,14 @@
         {
           "type": "Image",
           "url": "${cover}",
-          "altText": "Bìa của ${title}",
+          "altText": "${text.cover}",
           "width": "${if($host.widgetSize == \"large\", \"210px\", \"140px\")}",
           "horizontalAlignment": "Center",
           "selectAction": {
             "type": "Action.Execute",
             "verb": "open",
-            "title": "Mở ytmr",
-            "tooltip": "Mở ytmr"
+            "title": "${text.open}",
+            "tooltip": "${text.open}"
           }
         },
         {
@@ -57,13 +57,13 @@
                 {
                   "type": "Image",
                   "url": "${if($host.hostTheme == \"light\", icons.previousDark, icons.previousLight)}",
-                  "altText": "Bài trước",
+                  "altText": "${text.previous}",
                   "width": "${if($host.widgetSize == \"large\", \"32px\", \"28px\")}",
                   "selectAction": {
                     "type": "Action.Execute",
                     "verb": "previous",
-                    "title": "Bài trước",
-                    "tooltip": "Bài trước"
+                    "title": "${text.previous}",
+                    "tooltip": "${text.previous}"
                   }
                 }
               ]
@@ -78,13 +78,13 @@
                 {
                   "type": "Image",
                   "url": "${icons.pause}",
-                  "altText": "Tạm dừng",
+                  "altText": "${text.pause}",
                   "width": "${if($host.widgetSize == \"large\", \"52px\", \"40px\")}",
                   "selectAction": {
                     "type": "Action.Execute",
                     "verb": "toggle",
-                    "title": "Tạm dừng",
-                    "tooltip": "Tạm dừng"
+                    "title": "${text.pause}",
+                    "tooltip": "${text.pause}"
                   }
                 }
               ]
@@ -99,13 +99,13 @@
                 {
                   "type": "Image",
                   "url": "${icons.play}",
-                  "altText": "Phát",
+                  "altText": "${text.play}",
                   "width": "${if($host.widgetSize == \"large\", \"52px\", \"40px\")}",
                   "selectAction": {
                     "type": "Action.Execute",
                     "verb": "toggle",
-                    "title": "Phát",
-                    "tooltip": "Phát"
+                    "title": "${text.play}",
+                    "tooltip": "${text.play}"
                   }
                 }
               ]
@@ -119,13 +119,13 @@
                 {
                   "type": "Image",
                   "url": "${if($host.hostTheme == \"light\", icons.nextDark, icons.nextLight)}",
-                  "altText": "Bài tiếp",
+                  "altText": "${text.next}",
                   "width": "${if($host.widgetSize == \"large\", \"32px\", \"28px\")}",
                   "selectAction": {
                     "type": "Action.Execute",
                     "verb": "next",
-                    "title": "Bài tiếp",
-                    "tooltip": "Bài tiếp"
+                    "title": "${text.next}",
+                    "tooltip": "${text.next}"
                   }
                 }
               ]
@@ -151,13 +151,13 @@
             {
               "type": "Image",
               "url": "${cover}",
-              "altText": "Bìa của ${title}",
+              "altText": "${text.cover}",
               "width": "76px",
               "selectAction": {
                 "type": "Action.Execute",
                 "verb": "open",
-                "title": "Mở ytmr",
-                "tooltip": "Mở ytmr"
+                "title": "${text.open}",
+                "tooltip": "${text.open}"
               }
             }
           ]
@@ -197,13 +197,13 @@
                     {
                       "type": "Image",
                       "url": "${if($host.hostTheme == \"light\", icons.previousDark, icons.previousLight)}",
-                      "altText": "Bài trước",
+                      "altText": "${text.previous}",
                       "width": "22px",
                       "selectAction": {
                         "type": "Action.Execute",
                         "verb": "previous",
-                        "title": "Bài trước",
-                        "tooltip": "Bài trước"
+                        "title": "${text.previous}",
+                        "tooltip": "${text.previous}"
                       }
                     }
                   ]
@@ -218,13 +218,13 @@
                     {
                       "type": "Image",
                       "url": "${icons.pause}",
-                      "altText": "Tạm dừng",
+                      "altText": "${text.pause}",
                       "width": "30px",
                       "selectAction": {
                         "type": "Action.Execute",
                         "verb": "toggle",
-                        "title": "Tạm dừng",
-                        "tooltip": "Tạm dừng"
+                        "title": "${text.pause}",
+                        "tooltip": "${text.pause}"
                       }
                     }
                   ]
@@ -239,13 +239,13 @@
                     {
                       "type": "Image",
                       "url": "${icons.play}",
-                      "altText": "Phát",
+                      "altText": "${text.play}",
                       "width": "30px",
                       "selectAction": {
                         "type": "Action.Execute",
                         "verb": "toggle",
-                        "title": "Phát",
-                        "tooltip": "Phát"
+                        "title": "${text.play}",
+                        "tooltip": "${text.play}"
                       }
                     }
                   ]
@@ -259,13 +259,13 @@
                     {
                       "type": "Image",
                       "url": "${if($host.hostTheme == \"light\", icons.nextDark, icons.nextLight)}",
-                      "altText": "Bài tiếp",
+                      "altText": "${text.next}",
                       "width": "22px",
                       "selectAction": {
                         "type": "Action.Execute",
                         "verb": "next",
-                        "title": "Bài tiếp",
-                        "tooltip": "Bài tiếp"
+                        "title": "${text.next}",
+                        "tooltip": "${text.next}"
                       }
                     }
                   ]
@@ -289,7 +289,7 @@
       "type": "Action.Execute",
       "$when": "${!hasTrack}",
       "verb": "open",
-      "title": "Mở ytmr"
+      "title": "${text.open}"
     }
   ]
 }

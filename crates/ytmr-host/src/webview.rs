@@ -13,6 +13,8 @@ use windows::{
     core::{Interface, PWSTR, w},
 };
 
+use ytmr_core::language::texts;
+
 use crate::{Inbox, Input, Result};
 
 const HOME: &str = "https://music.youtube.com/";
@@ -82,7 +84,7 @@ impl WebView {
         let mut source = PWSTR::null();
         unsafe { self.webview.Source(&mut source)? };
         if !is_music(&take_pwstr(source)) {
-            return Err("Chưa tải YouTube Music".into());
+            return Err(texts().page_not_loaded.into());
         }
         let json = CoTaskMemPWSTR::from(message.to_string().as_str());
         unsafe {
@@ -320,7 +322,7 @@ fn create_window() -> Result<HWND> {
         Ok(CreateWindowExW(
             Default::default(),
             class.lpszClassName,
-            w!("ytmr - YouTube Music"),
+            w!("Otoha Music - YouTube Music"),
             WS_OVERLAPPEDWINDOW,
             CW_USEDEFAULT,
             CW_USEDEFAULT,

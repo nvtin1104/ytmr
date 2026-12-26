@@ -4,13 +4,14 @@ use std::{cell::RefCell, collections::HashMap, rc::Rc, time::Duration};
 
 use slint::{ComponentHandle, Global, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use ytmr_core::{
+    language::{Language, fill, texts},
     model::{Item as Entry, ItemKind, Page, PlayerState, Queue, Repeat, ShelfStyle, Target, Watch},
-    preset::Layout,
+    preset::{self, Layout},
     protocol::{Command, Library, Message, Response, Role, SearchFilter, Source},
 };
 
 use crate::{
-    App, Item, MainWindow, Row, RowKind, Section, Style, Theme, desktop,
+    App, Item, MainWindow, Row, RowKind, Section, Style, Theme, desktop, language,
     link::{self, Event, Host},
     palette::Palette,
     pictures,
@@ -124,6 +125,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         attributes.with_position(position)
     })?;
     let window = MainWindow::new()?;
+    language::start(&App::get(&window));
     let host = link::connect(Role::Window, |event| {
         let _ = slint::invoke_from_event_loop(move || with(|c| c.on_event(event)));
     });
@@ -216,6 +218,7 @@ fn bind(window: &MainWindow) {
     app.on_remove_from_playlist(|shelf, index| {
         with(|c| c.remove_from_playlist(at(shelf), at(index)))
     });
+    app.on_choose_language(|index| with(|c| c.choose_language(at(index))));
     app.on_sign_in(|| with(|c| c.command(Command::SignIn)));
     app.on_toggle_widget(|| with(|c| c.command(Command::ToggleWidget)));
 
@@ -288,7 +291,7 @@ impl Controller {
                 self.app().set_connected(false);
                 self.player.state.playing = false;
                 for (_, reply) in std::mem::take(&mut self.waiting) {
-                    reply(self, Err("Mất kết nối với trình phát nền".into()));
+                    reply(self, Err(texts().connection_lost.into()));
                 }
             }
             Event::Message(message) => self.on_message(*message),
@@ -311,6 +314,7 @@ impl Controller {
                     self.show_theme();
                 }
             }
+            Message::Language(chosen) => self.show_language(chosen),
             Message::Focus => raise(self.window.window()),
             Message::Close => quit(),
         }
@@ -322,6 +326,37 @@ impl Controller {
             .start(TimerMode::SingleShot, Duration::from_secs(4), || {
                 with(|c| c.app().set_notice(SharedString::new()));
             });
+    }
+
+    // ---- language -------------------------------------------------------
+
+    fn choose_language(&mut self, index: usize) {
+        let app = self.app();
+        app.set_choosing_language(false);
+        let Some(&language) = Language::ALL.get(index) else {
+            return;
+        };
+        if !app.get_language_chosen() || app.get_language() as usize != index {
+            self.command(Command::SetLanguage { language });
+        }
+    }
+
+    fn show_language(&mut self, chosen: Option<Language>) {
+        let before = language::current();
+        language::show(&self.app(), chosen);
+        if language::current() == before {
+            return;
+        }
+        self.styles.show();
+        self.player.show_position(&self.app());
+        self.show_status();
+        // The page translates its titles too, so ask for everything again.
+        self.lyrics_of.clear();
+        self.load_lyrics();
+        self.history.clear();
+        self.show_back();
+        self.load();
+        self.load_playlists();
     }
 
     // ---- player ---------------------------------------------------------
@@ -438,14 +473,14 @@ impl Controller {
     }
 
     fn save_style(&mut self) {
-        let name = Style::get(&self.window).get_new_name().trim().to_owned();
+        let title = Style::get(&self.window).get_new_name();
         let mut preset = self.styles.draft.clone();
-        preset.name = name;
+        preset.name = preset::name(title.trim()).into();
         self.ask(Command::SavePreset { preset }, |c, reply| {
             let saved = reply.is_ok();
             c.show_styles(reply);
             if saved {
-                c.notify("Đã lưu playstyle");
+                c.notify(texts().style_saved);
             }
         });
     }
@@ -468,7 +503,7 @@ impl Controller {
             return;
         }
         app.set_lyrics(SharedString::new());
-        app.set_lyrics_status("Đang tải lời…".into());
+        app.set_lyrics_status(texts().loading_lyrics.into());
         self.lyrics_of = video_id.clone();
         let asked = video_id.clone();
         self.ask(Command::Lyrics { video_id }, move |c, reply| {
@@ -481,7 +516,7 @@ impl Controller {
                     app.set_lyrics(lyrics.text.into());
                     app.set_lyrics_source(lyrics.source.into());
                 }
-                Ok(_) => app.set_lyrics_status("Bài này chưa có lời.".into()),
+                Ok(_) => app.set_lyrics_status(texts().no_lyrics.into()),
                 Err(e) => app.set_lyrics_status(e.into()),
             }
         });
@@ -705,15 +740,13 @@ impl Controller {
         app.set_loading(self.view.loading);
         app.set_empty_text(match (&self.view.error, &self.view.place) {
             (Some(error), _) => error.as_str().into(),
-            (_, Place::Search(query, _)) if query.is_empty() => {
-                "Nhập từ khóa rồi nhấn Enter.".into()
-            }
-            (_, Place::Search(..)) => "Không tìm thấy kết quả nào.".into(),
+            (_, Place::Search(query, _)) if query.is_empty() => texts().type_to_search.into(),
+            (_, Place::Search(..)) => texts().no_results.into(),
             (_, Place::Library(_)) if !self.player.state.signed_in => {
-                "Đăng nhập để xem thư viện của bạn.".into()
+                texts().sign_in_for_library.into()
             }
-            (_, Place::Library(_)) => "Mục này chưa có gì.".into(),
-            _ => "Không có nội dung.".into(),
+            (_, Place::Library(_)) => texts().empty_section.into(),
+            _ => texts().empty_page.into(),
         });
     }
 
@@ -755,8 +788,8 @@ impl Controller {
         };
         self.ask(Command::Enqueue { video_id, next }, move |c, reply| {
             c.notify(&match reply {
-                Ok(_) if next => "Sẽ phát tiếp theo".to_owned(),
-                Ok(_) => "Đã thêm vào hàng đợi".to_owned(),
+                Ok(_) if next => texts().will_play_next.to_owned(),
+                Ok(_) => texts().added_to_queue.to_owned(),
                 Err(e) => e,
             });
         });
@@ -810,7 +843,7 @@ impl Controller {
             video_id,
         };
         self.ask(command, move |c, reply| match reply {
-            Ok(_) => c.notify(&format!("Đã thêm vào {name}")),
+            Ok(_) => c.notify(&fill(texts().added_to, &name)),
             Err(e) => c.notify(&e),
         });
     }
@@ -839,7 +872,7 @@ impl Controller {
                         .retain(|e| e.set_video_id.as_deref() != Some(&set_video_id));
                 }
                 c.rows.set_vec(c.lines(&c.view.page, 0));
-                c.notify("Đã xóa khỏi playlist");
+                c.notify(texts().removed_from_playlist);
             }
             Err(e) => c.notify(&e),
         });

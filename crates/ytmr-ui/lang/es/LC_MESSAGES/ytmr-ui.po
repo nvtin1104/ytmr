@@ -1,0 +1,303 @@
+msgid ""
+msgstr ""
+"Language: es\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "Home"
+msgstr "Inicio"
+
+msgid "Search"
+msgstr "Buscar"
+
+msgid "Library"
+msgstr "Biblioteca"
+
+msgid "Now playing"
+msgstr "En reproducción"
+
+msgid "Playstyle"
+msgstr "Estilo"
+
+msgid "Floating widget"
+msgstr "Widget flotante"
+
+msgid "Sign in"
+msgstr "Iniciar sesión"
+
+msgid "Nothing playing yet"
+msgstr "Sin reproducción"
+
+msgid "Advertisement"
+msgstr "Anuncio"
+
+msgid "Previous"
+msgstr "Anterior"
+
+msgid "Next"
+msgstr "Siguiente"
+
+msgid "Pause"
+msgstr "Pausar"
+
+msgid "Play"
+msgstr "Reproducir"
+
+msgid "Open Otoha Music"
+msgstr "Abrir Otoha Music"
+
+msgid "Playback position"
+msgstr "Posición de reproducción"
+
+msgid "Hide widget"
+msgstr "Ocultar widget"
+
+msgid "Make smaller"
+msgstr "Reducir"
+
+msgid "Make larger"
+msgstr "Ampliar"
+
+msgid "Play now"
+msgstr "Reproducir ahora"
+
+msgid "Play next"
+msgstr "Reproducir a continuación"
+
+msgid "Add to the end of the queue"
+msgstr "Añadir al final de la cola"
+
+msgid "Add to playlist"
+msgstr "Añadir a una playlist"
+
+msgid "Remove from this playlist"
+msgstr "Quitar de esta playlist"
+
+msgid "More actions"
+msgstr "Más acciones"
+
+msgid "Play {}"
+msgstr "Reproducir {}"
+
+msgid "Scroll left"
+msgstr "Desplazar a la izquierda"
+
+msgid "Scroll right"
+msgstr "Desplazar a la derecha"
+
+msgid "Play all"
+msgstr "Reproducir todo"
+
+msgid "Loading…"
+msgstr "Cargando…"
+
+msgid "Load more"
+msgstr "Cargar más"
+
+msgid "Back"
+msgstr "Atrás"
+
+msgid "Search songs, albums, artists…"
+msgstr "Busca canciones, álbumes, artistas…"
+
+msgid "Playlists"
+msgstr "Playlists"
+
+msgid "Songs"
+msgstr "Canciones"
+
+msgid "Albums"
+msgstr "Álbumes"
+
+msgid "Artists"
+msgstr "Artistas"
+
+msgid "History"
+msgstr "Historial"
+
+msgid "All"
+msgstr "Todo"
+
+msgid "Queue"
+msgstr "Cola"
+
+msgid "Close queue"
+msgstr "Cerrar la cola"
+
+msgid "No songs yet."
+msgstr "Aún no hay canciones."
+
+msgid "Unlike"
+msgstr "Ya no me gusta"
+
+msgid "Like"
+msgstr "Me gusta"
+
+msgid "Shuffle"
+msgstr "Aleatorio"
+
+msgid "Repeat: off"
+msgstr "Repetir: no"
+
+msgid "Repeat: all"
+msgstr "Repetir: todo"
+
+msgid "Repeat: one song"
+msgstr "Repetir: una canción"
+
+msgid "Stop after {} minutes"
+msgstr "Detener en {} minutos"
+
+msgid "Cancel timer"
+msgstr "Cancelar temporizador"
+
+msgid "Sleep timer"
+msgstr "Temporizador de apagado"
+
+msgid "Mute"
+msgstr "Silenciar"
+
+msgid "Volume"
+msgstr "Volumen"
+
+msgid "From cover"
+msgstr "Según portada"
+
+msgid "{}, e.g. #ff4d5e"
+msgstr "{}, p. ej. #ff4d5e"
+
+msgid "Appearance"
+msgstr "Apariencia"
+
+msgid "Player layout"
+msgstr "Diseño del reproductor"
+
+msgid "Big cover"
+msgstr "Portada"
+
+msgid "Vinyl"
+msgstr "Vinilo"
+
+msgid "Cassette"
+msgstr "Casete"
+
+msgid "Minimal"
+msgstr "Mínimo"
+
+msgid "Lyrics"
+msgstr "Letra"
+
+msgid "Accent color"
+msgstr "Color de acento"
+
+msgid "Background color"
+msgstr "Color de fondo"
+
+msgid "Font"
+msgstr "Fuente"
+
+msgid "Rounded corners"
+msgstr "Esquinas redondeadas"
+
+msgid "Position of the buttons in the player"
+msgstr "Posición de los botones en el reproductor"
+
+msgid "Left"
+msgstr "Izquierda"
+
+msgid "Center"
+msgstr "Centro"
+
+msgid "Right"
+msgstr "Derecha"
+
+msgid "Playback"
+msgstr "Reproducción"
+
+msgid "Speed"
+msgstr "Velocidad"
+
+msgid "Keep the pitch when changing speed"
+msgstr "Mantener el tono al cambiar la velocidad"
+
+msgid "Fade out and in between songs"
+msgstr "Fundido al cambiar de canción"
+
+msgid "Off"
+msgstr "No"
+
+msgid "{} s"
+msgstr "{} s"
+
+msgid "Fade between songs"
+msgstr "Fundido entre canciones"
+
+msgid "Play similar songs when the queue ends"
+msgstr "Reproducir canciones similares al acabar la cola"
+
+msgid "Shuffle when choosing this playstyle"
+msgstr "Aleatorio al elegir este estilo"
+
+msgid "Leave as is"
+msgstr "Sin cambios"
+
+msgid "On"
+msgstr "Sí"
+
+msgid "Repeat when choosing this playstyle"
+msgstr "Repetición al elegir este estilo"
+
+msgid "All songs"
+msgstr "Todas"
+
+msgid "One song"
+msgstr "Una"
+
+msgid "Sleep timer when choosing this playstyle"
+msgstr "Temporizador al elegir este estilo"
+
+msgid "No timer"
+msgstr "Sin temporizador"
+
+msgid "{} min"
+msgstr "{} min"
+
+msgid "Sound"
+msgstr "Sonido"
+
+msgid "Equalizer {} Hz"
+msgstr "Ecualizador {} Hz"
+
+msgid "Reset EQ"
+msgstr "Restablecer EQ"
+
+msgid "Bass boost"
+msgstr "Refuerzo de graves"
+
+msgid "Even out the volume (quiet parts louder, loud parts quieter)"
+msgstr "Igualar el volumen (sube lo bajo y baja lo alto)"
+
+msgid "Playstyle name"
+msgstr "Nombre del estilo"
+
+msgid "Save"
+msgstr "Guardar"
+
+msgid "Save as new"
+msgstr "Guardar como nuevo"
+
+msgid "Clear text"
+msgstr "Borrar texto"
+
+msgid "Language"
+msgstr "Idioma"
+
+msgid "Choose your language"
+msgstr "Elige tu idioma"
+
+msgid "You can change it at any time in the sidebar."
+msgstr "Puedes cambiarlo cuando quieras en la barra lateral."
+
+msgid "Close"
+msgstr "Cerrar"

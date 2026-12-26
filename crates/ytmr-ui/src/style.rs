@@ -2,18 +2,19 @@
 
 use slint::{ComponentHandle, Global, Image, Model, ModelRc, VecModel, Weak};
 use ytmr_core::{
+    language::texts,
     model::Repeat,
     preset::{self, Controls, EQ_BANDS, Layout, Preset},
 };
 
 use crate::{MainWindow, PresetCard, Style, artwork, palette::Palette, pictures};
 
-const LAYOUTS: [(Layout, &str); 5] = [
-    (Layout::Cover, "Bìa lớn"),
-    (Layout::Vinyl, "Đĩa than"),
-    (Layout::Cassette, "Cassette"),
-    (Layout::Minimal, "Tối giản"),
-    (Layout::Lyrics, "Lời bài hát"),
+const LAYOUTS: [Layout; 5] = [
+    Layout::Cover,
+    Layout::Vinyl,
+    Layout::Cassette,
+    Layout::Minimal,
+    Layout::Lyrics,
 ];
 const CONTROLS: [Controls; 3] = [Controls::Left, Controls::Center, Controls::Right];
 const SHUFFLE: [Option<bool>; 3] = [None, Some(true), Some(false)];
@@ -23,6 +24,17 @@ const REPEAT: [Option<Repeat>; 4] = [
     Some(Repeat::All),
     Some(Repeat::One),
 ];
+
+fn layout_name(layout: Layout) -> &'static str {
+    let t = texts();
+    match layout {
+        Layout::Cover => t.cover,
+        Layout::Vinyl => t.vinyl,
+        Layout::Cassette => t.cassette,
+        Layout::Minimal => t.minimal,
+        Layout::Lyrics => t.lyrics,
+    }
+}
 
 fn index_of<T: PartialEq>(all: &[T], value: &T) -> i32 {
     all.iter().position(|v| v == value).unwrap_or(0) as i32
@@ -84,17 +96,13 @@ impl Styles {
         self.all.get(index).map(|p| p.name.clone())
     }
 
-    fn show(&self) {
+    /// Call again when the language changed.
+    pub fn show(&self) {
         let Some(window) = self.window.upgrade() else {
             return;
         };
         let (style, p) = (Style::get(&window), &self.draft);
-        style.set_layout(
-            LAYOUTS
-                .iter()
-                .position(|(l, _)| *l == p.look.layout)
-                .unwrap_or(0) as i32,
-        );
+        style.set_layout(index_of(&LAYOUTS, &p.look.layout));
         style.set_accent(p.look.accent.as_str().into());
         style.set_background(p.look.background.as_str().into());
         style.set_font(p.look.font.as_str().into());
@@ -110,21 +118,18 @@ impl Styles {
         style.set_normalize(p.sound.normalize);
         style.set_keep_pitch(p.sound.keep_pitch);
         self.show_eq(&style);
-        if style.get_name() != p.name.as_str() {
-            style.set_new_name(p.name.as_str().into());
+        let title = preset::title(&p.name);
+        if style.get_name() != title {
+            style.set_new_name(title.into());
         }
-        style.set_name(p.name.as_str().into());
+        style.set_name(title.into());
 
         style.set_presets(ModelRc::new(VecModel::from_iter(self.all.iter().map(
             |p| {
                 let colors = Palette::new(&p.look, None);
                 PresetCard {
-                    name: p.name.as_str().into(),
-                    layout: LAYOUTS
-                        .iter()
-                        .find(|(l, _)| *l == p.look.layout)
-                        .map_or("", |(_, name)| name)
-                        .into(),
+                    name: preset::title(&p.name).into(),
+                    layout: layout_name(p.look.layout).into(),
                     accent: colors.accent,
                     background: colors.background,
                 }
@@ -161,8 +166,8 @@ impl Styles {
             .find(|p| p.name == self.draft.name);
         style.set_delete_text(
             match (bundled, saved) {
-                (Some(bundled), Some(i)) if self.all[i] != bundled => "Khôi phục gốc",
-                (None, Some(_)) => "Xóa",
+                (Some(bundled), Some(i)) if self.all[i] != bundled => texts().restore_style,
+                (None, Some(_)) => texts().delete_style,
                 _ => "",
             }
             .into(),
@@ -175,9 +180,7 @@ impl Styles {
             return;
         };
         let (style, p) = (Style::get(&window), &mut self.draft);
-        p.look.layout = LAYOUTS
-            .get(style.get_layout() as usize)
-            .map_or(Layout::Cover, |(l, _)| *l);
+        p.look.layout = at(&LAYOUTS, style.get_layout());
         p.look.accent = style.get_accent().trim().into();
         p.look.background = style.get_background().trim().into();
         p.look.font = style.get_font().into();

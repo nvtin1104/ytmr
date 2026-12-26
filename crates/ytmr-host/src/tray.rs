@@ -4,26 +4,32 @@ use tray_icon::{
     Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent,
     menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem},
 };
-use ytmr_core::{model::PlayerState, protocol::Command};
+use ytmr_core::{
+    language::{APP_NAME, texts},
+    model::PlayerState,
+    protocol::Command,
+};
 
 use crate::{Inbox, Input, Result};
 
 pub struct Tray {
     icon: TrayIcon,
+    open: MenuItem,
     toggle: MenuItem,
+    next: MenuItem,
+    previous: MenuItem,
+    widget: MenuItem,
+    account: MenuItem,
+    quit: MenuItem,
     shown: (String, bool),
 }
 
 impl Tray {
     pub fn new(inbox: Inbox) -> Result<Self> {
-        let item = |text: &str| MenuItem::new(text, true, None);
-        let open = item("Mở ytmr");
-        let toggle = item(toggle_label(false));
-        let next = item("Bài tiếp");
-        let previous = item("Bài trước");
-        let widget = item("Bật/tắt widget nổi");
-        let account = item("Mở trang YouTube Music (đăng nhập)");
-        let quit = item("Thoát hoàn toàn");
+        // `translate` fills in the texts.
+        let item = || MenuItem::new("", true, None);
+        let (open, toggle, next, previous) = (item(), item(), item(), item());
+        let (widget, account, quit) = (item(), item(), item());
         let menu = Menu::with_items(&[
             &open,
             &PredefinedMenuItem::separator(),
@@ -64,16 +70,36 @@ impl Tray {
         }));
 
         let icon = TrayIconBuilder::new()
-            .with_tooltip("ytmr")
+            .with_tooltip(APP_NAME)
             .with_icon(Icon::from_rgba(draw_icon(), SIZE as u32, SIZE as u32)?)
             .with_menu(Box::new(menu))
             .with_menu_on_left_click(false)
             .build()?;
-        Ok(Self {
+        let tray = Self {
             icon,
+            open,
             toggle,
+            next,
+            previous,
+            widget,
+            account,
+            quit,
             shown: Default::default(),
-        })
+        };
+        tray.translate();
+        Ok(tray)
+    }
+
+    /// Shows the menu in the current language.
+    pub fn translate(&self) {
+        let t = texts();
+        self.open.set_text(t.open_app);
+        self.toggle.set_text(toggle_label(self.shown.1));
+        self.next.set_text(t.next);
+        self.previous.set_text(t.previous);
+        self.widget.set_text(t.toggle_widget);
+        self.account.set_text(t.open_page);
+        self.quit.set_text(t.quit);
     }
 
     pub fn update(&mut self, state: &PlayerState) {
@@ -83,7 +109,7 @@ impl Tray {
                 .chars()
                 .take(120)
                 .collect(),
-            None => "ytmr".to_owned(),
+            None => APP_NAME.to_owned(),
         };
         let shown = (tip, state.playing);
         if shown != self.shown {
@@ -95,7 +121,7 @@ impl Tray {
 }
 
 fn toggle_label(playing: bool) -> &'static str {
-    if playing { "Tạm dừng" } else { "Phát" }
+    if playing { texts().pause } else { texts().play }
 }
 
 const SIZE: usize = 32;

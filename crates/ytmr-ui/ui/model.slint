@@ -96,6 +96,14 @@ export global App {
     in property <string> lyrics-source;
     in property <string> lyrics-status;
 
+    // Language of the app. `languages` has their own names; the first time, none
+    // is chosen yet and `language` is only a guess.
+    in property <[string]> languages;
+    in property <int> language;
+    in property <bool> language-chosen: true;
+    in-out property <bool> choosing-language;
+    callback choose-language(index: int);
+
     // Other
     callback sign-in();
     callback toggle-widget();

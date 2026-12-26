@@ -1,11 +1,14 @@
-# ytmr
+# Otoha Music
 
 Ứng dụng YouTube Music cho Windows, viết bằng Rust. Nhạc phát tiếp khi đóng cửa
 sổ, giao diện và âm thanh đổi theo playstyle, có widget để điều khiển nhanh.
 
 Nhạc do trang `music.youtube.com` chính thức phát trong một WebView2 ẩn, bằng tài
-khoản của bạn. ytmr không phải sản phẩm của Google hay YouTube, không chặn quảng
-cáo và không tải nhạc về. Quyền lợi Premium giống như khi nghe trên web.
+khoản của bạn. Otoha Music không phải sản phẩm của Google hay YouTube, không chặn
+quảng cáo và không tải nhạc về. Quyền lợi Premium giống như khi nghe trên web.
+
+Tên cũ là ytmr. Tên file, thư mục dữ liệu và mã nguồn vẫn dùng tên này để bản cài
+sẵn được cập nhật tại chỗ, không mất đăng nhập và cài đặt.
 
 ## Có gì
 
@@ -17,6 +20,7 @@ cáo và không tải nhạc về. Quyền lợi Premium giống như khi nghe t
   từ biểu tượng ở khay hệ thống.
 - Widget nổi luôn nằm trên cùng, thẻ trên bảng Widgets của Windows 11 (Win+W), bảng
   media của Windows và phím media.
+- Giao diện tiếng Việt, Anh, Nhật, Hàn và Tây Ban Nha.
 
 ## Cài đặt
 
@@ -44,8 +48,8 @@ Bật Developer Mode trong Settings, rồi:
 pwsh packaging\build.ps1 -Register
 ```
 
-ytmr sẽ có trong Start và chạy từ `target\msix\layout`, nên đừng xóa thư mục đó khi
-còn dùng. Để ghim thẻ: Win+W, dấu +, chọn ytmr. Máy cần có Windows App Runtime 1.8.
+Otoha Music sẽ có trong Start và chạy từ `target\msix\layout`, nên đừng xóa thư mục đó khi
+còn dùng. Để ghim thẻ: Win+W, dấu +, chọn Otoha Music. Máy cần có Windows App Runtime 1.8.
 
 Để đưa cho máy khác, ký gói bằng một chứng chỉ. `new-certificate.ps1` tạo chứng chỉ
 tự ký và in ra mã của nó; khóa riêng nằm trong kho chứng chỉ của bạn.
@@ -63,10 +67,17 @@ bằng chứng chỉ này, nên chỉ làm khi tin người gửi:
 Import-Certificate ytmr.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople
 ```
 
+### Ngôn ngữ
+
+Lần đầu mở, app hỏi bạn muốn dùng ngôn ngữ nào và chọn sẵn ngôn ngữ của Windows nếu
+có. Muốn đổi thì bấm "Ngôn ngữ" ở thanh bên. Tiêu đề và mô tả lấy từ YouTube Music
+cũng theo ngôn ngữ này. Riêng tên và mô tả widget trong bảng chọn của Win+W theo ngôn
+ngữ của Windows.
+
 ### Đăng nhập
 
-Bấm "Đăng nhập" ở thanh bên và đăng nhập trên trang của Google. ytmr không thấy mật
-khẩu; cookie nằm trong hồ sơ WebView2 và không rời khỏi đó.
+Bấm "Đăng nhập" ở thanh bên và đăng nhập trên trang của Google. Otoha Music không
+thấy mật khẩu; cookie nằm trong hồ sơ WebView2 và không rời khỏi đó.
 
 ## Dùng
 
@@ -125,7 +136,7 @@ WebView2. Số thật dao động khoảng ±30 MB theo bài và theo máy.
 | Cửa sổ chính, thêm | 15–23 MB |
 | Widget nổi, thêm | 5–13 MB |
 
-Gần hết là Chromium. Những gì ytmr làm để giữ nó nhỏ:
+Gần hết là Chromium. Những gì app làm để giữ nó nhỏ:
 
 - không tải hình và font của trang, chọn hình video 144p (âm thanh vẫn là Opus 251);
 - không dùng GPU cho trang ẩn;
@@ -152,6 +163,8 @@ ytmr-host.exe  (luôn chạy)            ytmr.exe  (chạy khi cần)
 | `crates/ytmr-host` | Tiến trình nền; `src/board` là thẻ Win+W |
 | `crates/ytmr-host/js/bridge.js` | Mọi thứ phụ thuộc vào bên trong trang YouTube Music |
 | `crates/ytmr-ui` | Cửa sổ chính và widget nổi |
+| `crates/ytmr-ui/lang` | Bản dịch chữ trong các file `.slint` |
+| `crates/ytmr-core/src/language.rs` | Danh sách ngôn ngữ và mọi chữ còn lại |
 | `presets` | Playstyle có sẵn |
 | `packaging` | Manifest, hình và script tạo gói MSIX |
 
@@ -175,6 +188,15 @@ cargo clippy --workspace --all-targets -- -D warnings
 - `crates/ytmr-host/src/board/bindings.rs` do `windows-bindgen` sinh ra từ
   `Microsoft.Windows.Widgets.winmd` của Windows App Runtime 1.8; đừng sửa tay.
 
+### Thêm ngôn ngữ
+
+1. Thêm ngôn ngữ và bảng chữ của nó vào `language.rs`; thiếu câu nào thì không biên
+   dịch được.
+2. Chép một file `crates/ytmr-ui/lang/<mã>/LC_MESSAGES/ytmr-ui.po` sang thư mục có mã
+   mới rồi dịch. `cargo test` báo nếu còn thiếu câu.
+3. Thêm `packaging/Strings/<mã>/Resources.resw` và một dòng `Resource` trong
+   `AppxManifest.xml`.
+
 ## Giới hạn
 
 - YouTube Music không có API công khai. Khi trang thay đổi, một số mục có thể ngừng
@@ -187,12 +209,12 @@ cargo clippy --workspace --all-targets -- -D warnings
 
 Copyright (C) 2026 Tin
 
-ytmr là phần mềm tự do, phát hành theo [GNU GPL phiên bản 3](LICENSE)
-(`GPL-3.0-only`) và không kèm bất kỳ bảo đảm nào. Ai phân phối ytmr, kể cả bản đã
+Otoha Music là phần mềm tự do, phát hành theo [GNU GPL phiên bản 3](LICENSE)
+(`GPL-3.0-only`) và không kèm bất kỳ bảo đảm nào. Ai phân phối app, kể cả bản đã
 sửa, phải giữ giấy phép này và cung cấp mã nguồn tương ứng.
 
 Giao diện dùng [Slint](https://slint.dev) theo GPLv3. Các thư viện khác giữ giấy
 phép riêng của chúng; `packaging\notices.ps1` gom các thông báo đó vào gói MSIX
 (`THIRD-PARTY.txt` và `RUST-LIBRARY.html`).
 
-ytmr không liên kết với Google hay YouTube.
+Otoha Music không liên kết với Google hay YouTube.

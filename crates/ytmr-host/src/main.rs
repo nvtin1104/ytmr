@@ -168,7 +168,7 @@ fn control_window() -> Result<HWND> {
         Ok(CreateWindowExW(
             Default::default(),
             class.lpszClassName,
-            w!("ytmr"),
+            w!("Otoha Music"),
             WS_OVERLAPPED,
             0,
             0,

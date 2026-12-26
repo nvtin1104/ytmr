@@ -104,7 +104,7 @@ component ColorPicker inherits VerticalLayout {
         alignment: start;
         spacing: 6px;
         Chip {
-            text: "Theo bìa";
+            text: @tr("From cover");
             active: root.value == "";
             clicked => { root.picked(""); }
         }
@@ -130,27 +130,27 @@ component ColorPicker inherits VerticalLayout {
     }
     Field {
         text: root.value;
-        placeholder: root.label + ", ví dụ #ff4d5e";
+        placeholder: @tr("{}, e.g. #ff4d5e", root.label);
         accepted => { root.picked(self.text); }
     }
 }
 
 component LookGroup inherits Group {
-    title: "Giao diện";
+    title: @tr("Appearance");
     private property <[string]> fonts: ["Segoe UI", "Cambria", "Consolas", "Bahnschrift", "Verdana"];
 
     Setting {
-        text: "Bố cục trình phát";
+        text: @tr("Player layout");
         Choice {
-            options: ["Bìa lớn", "Đĩa than", "Cassette", "Tối giản", "Lời"];
+            options: [@tr("Big cover"), @tr("Vinyl"), @tr("Cassette"), @tr("Minimal"), @tr("Lyrics")];
             current: Style.layout;
             picked(i) => { Style.layout = i; Style.edited(); }
         }
     }
     Setting {
-        text: "Màu nhấn";
+        text: @tr("Accent color");
         ColorPicker {
-            label: "Màu nhấn";
+            label: @tr("Accent color");
             value: Style.accent;
             colors: [
                 { hex: "#ff4d5e", shown: #ff4d5e }, { hex: "#ff9f43", shown: #ff9f43 },
@@ -161,9 +161,9 @@ component LookGroup inherits Group {
         }
     }
     Setting {
-        text: "Màu nền";
+        text: @tr("Background color");
         ColorPicker {
-            label: "Màu nền";
+            label: @tr("Background color");
             value: Style.background;
             colors: [
                 { hex: "#121214", shown: #121214 }, { hex: "#1c1512", shown: #1c1512 },
@@ -174,7 +174,7 @@ component LookGroup inherits Group {
         }
     }
     Setting {
-        text: "Phông chữ";
+        text: @tr("Font");
         value: Style.font;
         HorizontalLayout {
             alignment: start;
@@ -187,10 +187,10 @@ component LookGroup inherits Group {
         }
     }
     Setting {
-        text: "Bo góc";
+        text: @tr("Rounded corners");
         value: round(Style.radius) + " px";
         Bar {
-            label: "Bo góc";
+            label: @tr("Rounded corners");
             value: Style.radius;
             maximum: 40;
             step: 2;
@@ -199,9 +199,9 @@ component LookGroup inherits Group {
         }
     }
     Setting {
-        text: "Vị trí nút trong trình phát";
+        text: @tr("Position of the buttons in the player");
         Choice {
-            options: ["Trái", "Giữa", "Phải"];
+            options: [@tr("Left"), @tr("Center"), @tr("Right")];
             current: Style.controls;
             picked(i) => { Style.controls = i; Style.edited(); }
         }
@@ -209,12 +209,12 @@ component LookGroup inherits Group {
 }
 
 component ModeGroup inherits Group {
-    title: "Chế độ phát";
+    title: @tr("Playback");
     Setting {
-        text: "Tốc độ";
+        text: @tr("Speed");
         value: round(Style.speed * 100) / 100 + "x";
         Bar {
-            label: "Tốc độ";
+            label: @tr("Speed");
             value: Style.speed - 0.5;
             maximum: 1.5;
             step: 0.05;
@@ -223,15 +223,15 @@ component ModeGroup inherits Group {
         }
     }
     Toggle {
-        text: "Giữ nguyên cao độ khi đổi tốc độ";
+        text: @tr("Keep the pitch when changing speed");
         checked: Style.keep-pitch;
         toggled(on) => { Style.keep-pitch = on; Style.edited(); }
     }
     Setting {
-        text: "Nhỏ dần rồi to dần khi chuyển bài";
-        value: Style.fade-ms == 0 ? "Tắt" : round(Style.fade-ms / 100) / 10 + " giây";
+        text: @tr("Fade out and in between songs");
+        value: Style.fade-ms == 0 ? @tr("Off") : @tr("{} s", round(Style.fade-ms / 100) / 10);
         Bar {
-            label: "Chuyển bài mượt";
+            label: @tr("Fade between songs");
             value: Style.fade-ms;
             maximum: 5000;
             step: 500;
@@ -240,31 +240,31 @@ component ModeGroup inherits Group {
         }
     }
     Toggle {
-        text: "Hết hàng đợi thì phát bài tương tự";
+        text: @tr("Play similar songs when the queue ends");
         checked: Style.radio;
         toggled(on) => { Style.radio = on; Style.edited(); }
     }
     Setting {
-        text: "Trộn bài khi chọn playstyle này";
+        text: @tr("Shuffle when choosing this playstyle");
         Choice {
-            options: ["Giữ nguyên", "Bật", "Tắt"];
+            options: [@tr("Leave as is"), @tr("On"), @tr("Off")];
             current: Style.shuffle;
             picked(i) => { Style.shuffle = i; Style.edited(); }
         }
     }
     Setting {
-        text: "Lặp lại khi chọn playstyle này";
+        text: @tr("Repeat when choosing this playstyle");
         Choice {
-            options: ["Giữ nguyên", "Tắt", "Tất cả", "Một bài"];
+            options: [@tr("Leave as is"), @tr("Off"), @tr("All songs"), @tr("One song")];
             current: Style.repeat;
             picked(i) => { Style.repeat = i; Style.edited(); }
         }
     }
     Setting {
-        text: "Hẹn giờ tắt khi chọn playstyle này";
-        value: Style.sleep-minutes == 0 ? "Không" : Style.sleep-minutes + " phút";
+        text: @tr("Sleep timer when choosing this playstyle");
+        value: Style.sleep-minutes == 0 ? @tr("No timer") : @tr("{} min", Style.sleep-minutes);
         Bar {
-            label: "Hẹn giờ tắt";
+            label: @tr("Sleep timer");
             value: Style.sleep-minutes;
             maximum: 120;
             step: 5;
@@ -275,7 +275,7 @@ component ModeGroup inherits Group {
 }
 
 component SoundGroup inherits Group {
-    title: "Chất âm";
+    title: @tr("Sound");
     HorizontalLayout {
         height: 190px;
         for gain[i] in Style.eq: VerticalLayout {
@@ -289,7 +289,7 @@ component SoundGroup inherits Group {
             }
             GainBar {
                 vertical-stretch: 1;
-                label: "Cân bằng " + Style.eq-bands[i] + " Hz";
+                label: @tr("Equalizer {} Hz", Style.eq-bands[i]);
                 value: gain;
                 changed(v) => { Style.set-eq(i, v); }
             }
@@ -304,15 +304,15 @@ component SoundGroup inherits Group {
     HorizontalLayout {
         alignment: end;
         Chip {
-            text: "Đưa EQ về 0";
+            text: @tr("Reset EQ");
             clicked => { Style.flat-eq(); }
         }
     }
     Setting {
-        text: "Tăng bass";
+        text: @tr("Bass boost");
         value: "+" + round(Style.bass * 10) / 10 + " dB";
         Bar {
-            label: "Tăng bass";
+            label: @tr("Bass boost");
             value: Style.bass;
             maximum: 12;
             step: 1;
@@ -321,7 +321,7 @@ component SoundGroup inherits Group {
         }
     }
     Toggle {
-        text: "Cân bằng âm lượng (đoạn nhỏ to hơn, đoạn to nhỏ lại)";
+        text: @tr("Even out the volume (quiet parts louder, loud parts quieter)");
         checked: Style.normalize;
         toggled(on) => { Style.normalize = on; Style.edited(); }
     }
@@ -340,7 +340,7 @@ export component StylePage inherits Rectangle {
             padding-right: 24px;
             spacing: 10px;
             Text {
-                text: "Playstyle";
+                text: @tr("Playstyle");
                 font-size: 22px;
                 font-weight: 700;
                 color: Theme.text;
@@ -352,14 +352,14 @@ export component StylePage inherits Rectangle {
                 Field {
                     width: 210px;
                     text <=> Style.new-name;
-                    placeholder: "Tên playstyle";
+                    placeholder: @tr("Playstyle name");
                     accepted => { Style.save(); }
                 }
             }
             VerticalLayout {
                 alignment: center;
                 Chip {
-                    text: Style.new-name == Style.name ? "Lưu" : "Lưu thành mới";
+                    text: Style.new-name == Style.name ? @tr("Save") : @tr("Save as new");
                     active: Style.changed || Style.new-name != Style.name;
                     clicked => { Style.save(); }
                 }

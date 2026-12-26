@@ -2,13 +2,11 @@
 
 use std::{
     collections::HashMap,
-    fs,
     os::windows::process::CommandExt,
     path::PathBuf,
     time::{Duration, Instant},
 };
 
-use serde::{Deserialize, Serialize};
 use serde_json::{Value, json};
 use tokio::sync::mpsc::UnboundedSender;
 use windows::Win32::{
@@ -17,10 +15,12 @@ use windows::Win32::{
 };
 use ytmr_core::{
     innertube,
+    language::{self, Language, texts},
     model::{PlayerState, Queue, Watch},
     paths,
     preset::{self, Preset},
     protocol::{Command, Library, Message, Request, Response, Role, SearchFilter, Source},
+    settings::Settings,
 };
 
 use crate::{
@@ -40,12 +40,6 @@ const BOARD_LINGER: Duration = Duration::from_secs(60);
 const REPLY_TIMEOUT: Duration = Duration::from_secs(30);
 /// Give up restarting a page that crashes this often within a minute.
 const MAX_CRASHES: usize = 3;
-
-#[derive(Default, Serialize, Deserialize)]
-#[serde(default)]
-struct Settings {
-    preset: String,
-}
 
 struct Client {
     tx: UnboundedSender<Message>,
@@ -108,10 +102,11 @@ impl App {
     /// `for_board`: Windows only needs something to show on the Widgets board, so
     /// the page stays closed until a button is pressed.
     pub fn new(window: HWND, inbox: Inbox, for_board: bool) -> Result<Self> {
-        let settings: Settings = settings_file()
-            .and_then(|path| fs::read_to_string(path).ok())
-            .and_then(|text| toml::from_str(&text).ok())
-            .unwrap_or_default();
+        let settings = Settings::load();
+        settings
+            .language()
+            .unwrap_or_else(Language::system)
+            .activate();
         let presets = preset::load_all(&presets_dir());
         let preset = presets
             .iter()
@@ -230,11 +225,12 @@ impl App {
             && let Some(existing) = self.client_with(role)
         {
             self.focus(existing);
-            return Err("Cửa sổ này đang mở".into());
+            return Err(texts().already_open.into());
         }
         if let Some(entry) = self.clients.get_mut(&client) {
             entry.role = role;
         }
+        self.send(client, Message::Language(self.settings.language()));
         self.send(client, Message::Preset(self.preset.clone()));
         self.send(client, Message::Queue(self.queue.clone()));
         self.send(client, Message::State(self.snapshot()));
@@ -362,7 +358,7 @@ impl App {
                 let chosen = preset::load_all(&presets_dir())
                     .into_iter()
                     .find(|p| p.name == name)
-                    .ok_or("Không tìm thấy playstyle")?;
+                    .ok_or(texts().no_such_style)?;
                 self.use_preset(chosen, true);
                 self.remember_preset()?;
                 return done;
@@ -374,7 +370,7 @@ impl App {
             Command::SavePreset { preset } => {
                 let preset = preset.clamped();
                 if preset.name.is_empty() {
-                    return Err("Hãy đặt tên cho playstyle".into());
+                    return Err(texts().style_needs_name.into());
                 }
                 preset::save(&presets_dir(), &preset)?;
                 self.use_preset(preset, false);
@@ -392,6 +388,10 @@ impl App {
                 return Ok(Some(Response::Presets(all)));
             }
 
+            Command::SetLanguage { language } => {
+                self.set_language(language)?;
+                return done;
+            }
             Command::SignIn => {
                 self.wake()?;
                 if let Some(view) = &self.view {
@@ -478,10 +478,7 @@ impl App {
         for w in failed {
             self.send(
                 w.client,
-                Message::reply(
-                    w.request,
-                    Err("YouTube Music vừa khởi động lại, hãy thử lại".into()),
-                ),
+                Message::reply(w.request, Err(texts().page_restarted.into())),
             );
         }
         self.crashes
@@ -536,6 +533,7 @@ impl App {
         match message["event"].as_str() {
             Some("ready") => {
                 self.page_ready = true;
+                let _ = self.post_language();
                 let _ = self.post_style();
                 for message in std::mem::take(&mut self.pending) {
                     let _ = self.post(&message);
@@ -570,7 +568,7 @@ impl App {
             return;
         };
         let result = match message["error"].as_str() {
-            Some(error) => Err(error.to_owned()),
+            Some(error) => Err(texts().page_error(error)),
             None => Ok(match waiting.answer {
                 Answer::Done => Response::Done,
                 Answer::Page => Response::Page(innertube::page(&message["result"])),
@@ -669,7 +667,7 @@ impl App {
         for id in expired {
             self.pending.retain(|m| m["id"] != id);
             if let Some(w) = self.waiting.remove(&id) {
-                let error = "YouTube Music không trả lời".to_owned();
+                let error = texts().page_silent.to_owned();
                 self.send(w.client, Message::reply(w.request, Err(error)));
             }
         }
@@ -687,6 +685,24 @@ impl App {
         self.sleep_at =
             (minutes > 0).then(|| Instant::now() + Duration::from_secs(minutes as u64 * 60));
         self.publish_state();
+    }
+
+    // ---- language -------------------------------------------------------
+
+    fn post_language(&self) -> Result<()> {
+        self.post(&json!({ "cmd": "language", "code": language::current().code() }))
+    }
+
+    fn set_language(&mut self, language: Language) -> Result<()> {
+        language.activate();
+        self.settings.set_language(language);
+        self.tray.translate();
+        // Before the windows, which load their pages again.
+        let _ = self.post_language();
+        self.broadcast(Message::Language(Some(language)));
+        self.publish_state();
+        self.settings.save()?;
+        Ok(())
     }
 
     // ---- playstyles -----------------------------------------------------
@@ -731,11 +747,7 @@ impl App {
 
     fn remember_preset(&mut self) -> Result<()> {
         self.settings.preset = self.preset.name.clone();
-        let path = settings_file().ok_or("APPDATA is not set")?;
-        if let Some(dir) = path.parent() {
-            fs::create_dir_all(dir)?;
-        }
-        fs::write(path, toml::to_string(&self.settings)?)?;
+        self.settings.save()?;
         Ok(())
     }
 }
@@ -763,10 +775,6 @@ fn search_params(filter: SearchFilter) -> Option<&'static str> {
         SearchFilter::Artists => "EgWKAQIgAWoKEAkQChAFEAMQBA==",
         SearchFilter::Playlists => "EgeKAQQoAEABagoQAxAEEAoQCRAF",
     })
-}
-
-fn settings_file() -> Option<PathBuf> {
-    Some(paths::config_dir()?.join("settings.toml"))
 }
 
 fn presets_dir() -> PathBuf {

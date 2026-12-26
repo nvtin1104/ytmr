@@ -9,14 +9,14 @@ component Titles inherits VerticalLayout {
     alignment: center;
     spacing: 1px;
     Text {
-        text: App.title == "" ? "Chưa phát bài nào" : App.title;
+        text: App.title == "" ? @tr("Nothing playing yet") : App.title;
         font-size: 13px;
         font-weight: 600;
         color: Theme.text;
         overflow: elide;
     }
     Text {
-        text: App.ad ? "Quảng cáo" : App.artist;
+        text: App.ad ? @tr("Advertisement") : App.artist;
         font-size: 11px;
         color: Theme.dim;
         overflow: elide;
@@ -31,7 +31,7 @@ component Buttons inherits HorizontalLayout {
         alignment: center;
         IconButton {
             icon: Icons.previous;
-            label: "Bài trước";
+            label: @tr("Previous");
             size: 30px;
             clicked => { App.previous(); }
         }
@@ -40,7 +40,7 @@ component Buttons inherits HorizontalLayout {
         alignment: center;
         IconButton {
             icon: App.playing ? Icons.pause : Icons.play;
-            label: App.playing ? "Tạm dừng" : "Phát";
+            label: App.playing ? @tr("Pause") : @tr("Play");
             size: root.main;
             filled: true;
             clicked => { App.toggle(); }
@@ -50,7 +50,7 @@ component Buttons inherits HorizontalLayout {
         alignment: center;
         IconButton {
             icon: Icons.next;
-            label: "Bài tiếp";
+            label: @tr("Next");
             size: 30px;
             clicked => { App.next(); }
         }
@@ -60,7 +60,7 @@ component Buttons inherits HorizontalLayout {
 component OpenCover inherits Cover {
     url: App.thumb;
     accessible-role: button;
-    accessible-label: "Mở ytmr";
+    accessible-label: @tr("Open Otoha Music");
     accessible-action-default => { App.open-window(); }
     TouchArea {
         mouse-cursor: pointer;
@@ -75,7 +75,7 @@ export component WidgetWindow inherits Window {
     callback toggle-size();
     callback dismiss();
 
-    title: "ytmr widget";
+    title: "Otoha Music widget";
     icon: @image-url("icons/ytmr.png");
     no-frame: true;
     always-on-top: true;
@@ -134,7 +134,7 @@ export component WidgetWindow inherits Window {
                 Titles { }
             }
             Bar {
-                label: "Vị trí phát";
+                label: @tr("Playback position");
                 value: App.position;
                 maximum: App.duration;
                 enabled: !App.ad && App.duration > 0;
@@ -168,14 +168,14 @@ export component WidgetWindow inherits Window {
         spacing: 2px;
         IconButton {
             icon: Icons.close;
-            label: "Ẩn widget";
+            label: @tr("Hide widget");
             size: 20px;
             icon-size: 9px;
             clicked => { root.dismiss(); }
         }
         IconButton {
             icon: root.medium ? Icons.smaller : Icons.larger;
-            label: root.medium ? "Thu nhỏ" : "Phóng to";
+            label: root.medium ? @tr("Make smaller") : @tr("Make larger");
             size: 20px;
             icon-size: 10px;
             clicked => { root.toggle-size(); }
