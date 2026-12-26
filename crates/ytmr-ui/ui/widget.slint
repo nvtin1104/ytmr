@@ -1,0 +1,184 @@
+// Small always-on-top player that floats over other windows.
+
+import { Theme, Icons } from "theme.slint";
+import { App } from "model.slint";
+import { Bar, Cover, IconButton } from "controls.slint";
+import { LikeButton } from "transport.slint";
+
+component Titles inherits VerticalLayout {
+    alignment: center;
+    spacing: 1px;
+    Text {
+        text: App.title == "" ? "Chưa phát bài nào" : App.title;
+        font-size: 13px;
+        font-weight: 600;
+        color: Theme.text;
+        overflow: elide;
+    }
+    Text {
+        text: App.ad ? "Quảng cáo" : App.artist;
+        font-size: 11px;
+        color: Theme.dim;
+        overflow: elide;
+    }
+}
+
+component Buttons inherits HorizontalLayout {
+    in property <length> main: 34px;
+    alignment: center;
+    spacing: 2px;
+    VerticalLayout {
+        alignment: center;
+        IconButton {
+            icon: Icons.previous;
+            label: "Bài trước";
+            size: 30px;
+            clicked => { App.previous(); }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        IconButton {
+            icon: App.playing ? Icons.pause : Icons.play;
+            label: App.playing ? "Tạm dừng" : "Phát";
+            size: root.main;
+            filled: true;
+            clicked => { App.toggle(); }
+        }
+    }
+    VerticalLayout {
+        alignment: center;
+        IconButton {
+            icon: Icons.next;
+            label: "Bài tiếp";
+            size: 30px;
+            clicked => { App.next(); }
+        }
+    }
+}
+
+component OpenCover inherits Cover {
+    url: App.thumb;
+    accessible-role: button;
+    accessible-label: "Mở ytmr";
+    accessible-action-default => { App.open-window(); }
+    TouchArea {
+        mouse-cursor: pointer;
+        clicked => { App.open-window(); }
+    }
+}
+
+export component WidgetWindow inherits Window {
+    in-out property <bool> medium;
+    // Hand the pressed mouse over to Windows, which then moves the window.
+    callback drag();
+    callback toggle-size();
+    callback dismiss();
+
+    title: "ytmr widget";
+    icon: @image-url("icons/ytmr.png");
+    no-frame: true;
+    always-on-top: true;
+    width: 320px;
+    height: root.medium ? 136px : 64px;
+    background: Theme.background;
+    default-font-family: Theme.font;
+
+    Rectangle {
+        background: @linear-gradient(100deg, Theme.glow 0%, Theme.background 80%);
+    }
+    grip := TouchArea {
+        pointer-event(event) => {
+            if (event.button == PointerEventButton.left && event.kind == PointerEventKind.down) {
+                root.drag();
+            }
+        }
+        double-clicked => { root.toggle-size(); }
+        scroll-event(event) => {
+            App.set-volume(clamp(App.volume + (event.delta-y > 0 ? 5 : -5), 0, 100));
+            return accept;
+        }
+    }
+
+    if !root.medium: HorizontalLayout {
+        padding: 8px;
+        padding-right: 28px;
+        spacing: 10px;
+        OpenCover { width: 48px; }
+        Titles { horizontal-stretch: 1; }
+        Buttons { }
+    }
+    if !root.medium && App.duration > 0: Rectangle {
+        x: 0;
+        y: parent.height - 2px;
+        width: parent.width * clamp(App.position / App.duration, 0, 1);
+        height: 2px;
+        background: Theme.accent;
+    }
+
+    if root.medium: HorizontalLayout {
+        padding: 12px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            OpenCover {
+                width: 112px;
+                height: 112px;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            HorizontalLayout {
+                vertical-stretch: 1;
+                padding-right: 20px;
+                Titles { }
+            }
+            Bar {
+                label: "Vị trí phát";
+                value: App.position;
+                maximum: App.duration;
+                enabled: !App.ad && App.duration > 0;
+                released(value) => { App.seek(value); }
+            }
+            HorizontalLayout {
+                Text {
+                    width: 34px;
+                    text: App.position-text;
+                    font-size: 11px;
+                    color: Theme.dim;
+                    vertical-alignment: center;
+                }
+                Buttons {
+                    horizontal-stretch: 1;
+                    main: 36px;
+                }
+                VerticalLayout {
+                    alignment: center;
+                    LikeButton { size: 34px; }
+                }
+            }
+        }
+    }
+
+    VerticalLayout {
+        x: parent.width - self.width - 4px;
+        y: 4px;
+        width: 20px;
+        height: 42px;
+        spacing: 2px;
+        IconButton {
+            icon: Icons.close;
+            label: "Ẩn widget";
+            size: 20px;
+            icon-size: 9px;
+            clicked => { root.dismiss(); }
+        }
+        IconButton {
+            icon: root.medium ? Icons.smaller : Icons.larger;
+            label: root.medium ? "Thu nhỏ" : "Phóng to";
+            size: 20px;
+            icon-size: 10px;
+            clicked => { root.toggle-size(); }
+        }
+    }
+}

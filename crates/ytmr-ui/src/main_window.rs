@@ -1,28 +1,21 @@
 //! Controller of the main window. Lives on the UI thread.
 
-use std::{
-    cell::RefCell,
-    collections::HashMap,
-    rc::Rc,
-    time::{Duration, Instant},
-};
+use std::{cell::RefCell, collections::HashMap, rc::Rc, time::Duration};
 
-use slint::{
-    Color, ComponentHandle, Global, Model, ModelRc, SharedString, Timer, TimerMode, VecModel,
-};
+use slint::{ComponentHandle, Global, Model, ModelRc, SharedString, Timer, TimerMode, VecModel};
 use ytmr_core::{
-    model::{
-        Item as Entry, ItemKind, Like, Page, PlayerState, Queue, Repeat, ShelfStyle, Target, Watch,
-    },
+    model::{Item as Entry, ItemKind, Page, PlayerState, Queue, Repeat, ShelfStyle, Target, Watch},
     preset::Layout,
     protocol::{Command, Library, Message, Response, Role, SearchFilter, Source},
 };
 
 use crate::{
-    App, Item, MainWindow, Row, RowKind, Section, Style, clock, desktop,
+    App, Item, MainWindow, Row, RowKind, Section, Style, Theme, desktop,
     link::{self, Event, Host},
-    palette::{self, Palette},
-    pictures, quit, raise,
+    palette::Palette,
+    pictures,
+    player::Player,
+    quit, raise,
     style::Styles,
 };
 
@@ -99,16 +92,13 @@ struct Controller {
     rows: Rc<VecModel<Row>>,
     playlists: Vec<Playlist>,
 
-    state: PlayerState,
-    state_at: Instant,
+    player: Player,
     notice: Timer,
 
     styles: Styles,
     /// A preview is on its way; what the host reports meanwhile is outdated.
     previewing: bool,
     preview_again: bool,
-    cover: Option<Color>,
-    cover_url: String,
     /// Track the lyrics on screen belong to.
     lyrics_of: String,
 }
@@ -144,7 +134,10 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
             let app = App::get(&window);
             app.set_pictures(app.get_pictures().wrapping_add(1));
         }
-        with(|c| c.read_cover());
+        with(|c| {
+            c.player.read_color();
+            c.show_theme();
+        });
     });
 
     bind(&window);
@@ -162,20 +155,17 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         history: Vec::new(),
         rows,
         playlists: Vec::new(),
-        state: PlayerState::default(),
-        state_at: Instant::now(),
+        player: Player::default(),
         notice: Timer::default(),
         styles,
         previewing: false,
         preview_again: false,
-        cover: None,
-        cover_url: String::new(),
         lyrics_of: String::new(),
     }));
 
     let clock = Timer::default();
     clock.start(TimerMode::Repeated, Duration::from_millis(500), || {
-        with(|c| c.show_position());
+        with(|c| c.player.show_position(&c.app()));
     });
     slint::run_event_loop()?;
     CONTROLLER.take();
@@ -296,7 +286,7 @@ impl Controller {
             Event::Refused => quit(),
             Event::Lost => {
                 self.app().set_connected(false);
-                self.state.playing = false;
+                self.player.state.playing = false;
                 for (_, reply) in std::mem::take(&mut self.waiting) {
                     reply(self, Err("Mất kết nối với trình phát nền".into()));
                 }
@@ -337,83 +327,34 @@ impl Controller {
     // ---- player ---------------------------------------------------------
 
     fn on_state(&mut self, state: PlayerState) {
-        let signed_in = state.ready && state.signed_in && !self.state.signed_in;
-        let was_known = self.state.ready;
-        self.state = state;
-        self.state_at = Instant::now();
-        let s = &self.state;
-        let app = self.app();
-        app.set_ready(s.ready);
-        if s.ready {
-            app.set_signed_in(s.signed_in);
-        }
-        let track = s.track.clone().unwrap_or_default();
-        app.set_video_id(track.video_id.into());
-        app.set_title(track.title.into());
-        app.set_artist(track.artist.into());
-        let thumb = track.thumbnail.unwrap_or_default();
-        app.set_thumb(thumb.as_str().into());
-        app.set_playing(s.playing);
-        app.set_ad(s.ad);
-        app.set_volume(s.volume as f32);
-        app.set_shuffle(s.shuffle);
-        app.set_liked(s.like == Like::Like);
-        app.set_repeat(match s.repeat {
-            Repeat::None => 0,
-            Repeat::All => 1,
-            Repeat::One => 2,
-        });
-        self.show_position();
-        if self.cover_url != thumb {
-            self.cover_url = thumb;
-            self.read_cover();
-        }
-        self.load_lyrics();
+        let old = &self.player.state;
+        let signed_in = old.ready && !old.signed_in && state.ready && state.signed_in;
+        self.player.update(&App::get(&self.window), state);
+        self.show_theme();
         // Signing in changes everything that was loaded before.
-        if signed_in && was_known {
+        if signed_in {
             self.history.clear();
             self.load();
             self.load_playlists();
         }
     }
 
-    fn show_position(&self) {
-        let s = &self.state;
-        let elapsed = self.state_at.elapsed().as_secs_f64();
-        let mut position = s.position;
-        if s.playing {
-            position = (position + elapsed * s.rate).min(s.duration.max(position));
-        }
-        let app = self.app();
-        app.set_position(position as f32);
-        app.set_duration(s.duration as f32);
-        app.set_position_text(clock(position).into());
-        app.set_duration_text(clock(s.duration).into());
-        app.set_sleep_text(match s.sleep_in {
-            Some(left) => format!("Tắt sau {}", clock((left as f64 - elapsed).max(0.0))).into(),
-            None => SharedString::new(),
-        });
-    }
-
     fn seek(&mut self, position: f64) {
-        // Show it right away; the host confirms shortly after.
-        self.state.position = position;
-        self.state_at = Instant::now();
-        self.show_position();
+        self.player.seek(&App::get(&self.window), position);
         self.command(Command::Seek { position });
     }
 
     fn set_volume(&mut self, value: f64) {
         let value = value.clamp(0.0, 100.0).round();
-        if value != self.state.volume {
-            self.state.volume = value;
+        if value != self.player.state.volume {
+            self.player.state.volume = value;
             self.app().set_volume(value as f32);
             self.command(Command::Volume { value });
         }
     }
 
     fn cycle_repeat(&mut self) {
-        let mode = match self.state.repeat {
+        let mode = match self.player.state.repeat {
             Repeat::None => Repeat::All,
             Repeat::All => Repeat::One,
             Repeat::One => Repeat::None,
@@ -422,15 +363,9 @@ impl Controller {
     }
 
     fn toggle_like(&mut self) {
-        let Some(track) = &self.state.track else {
-            return;
-        };
-        let status = match self.state.like {
-            Like::Like => Like::Indifferent,
-            _ => Like::Like,
-        };
-        let video_id = track.video_id.clone();
-        self.command(Command::Like { video_id, status });
+        if let Some((video_id, status)) = self.player.toggled_like() {
+            self.command(Command::Like { video_id, status });
+        }
     }
 
     fn show_queue(&self, queue: Queue) {
@@ -469,26 +404,9 @@ impl Controller {
         }
     }
 
-    /// Finds the main color once the cover has arrived.
-    fn read_cover(&mut self) {
-        // Small enough to be quick, and rarely more than one of them.
-        const SIZE: u32 = 48;
-        if self.cover_url.is_empty() {
-            self.cover = None;
-        } else {
-            let picture = pictures::get(&self.cover_url, SIZE);
-            let Some(pixels) = picture.to_rgb8().filter(|p| p.width() > 0) else {
-                // Keep the old colors until then.
-                return;
-            };
-            self.cover = palette::main_color(pixels.as_slice());
-        }
-        self.show_theme();
-    }
-
     fn show_theme(&mut self) {
-        self.styles
-            .apply_theme(Palette::new(&self.styles.draft.look, self.cover));
+        let look = &self.styles.draft.look;
+        Palette::new(look, self.player.color).apply(&Theme::get(&self.window), look);
         self.load_lyrics();
     }
 
@@ -539,7 +457,7 @@ impl Controller {
 
     /// Fetches the lyrics if they are on screen and not there yet.
     fn load_lyrics(&mut self) {
-        let video_id = match &self.state.track {
+        let video_id = match &self.player.state.track {
             Some(track) => track.video_id.clone(),
             None => return,
         };
@@ -791,7 +709,7 @@ impl Controller {
                 "Nhập từ khóa rồi nhấn Enter.".into()
             }
             (_, Place::Search(..)) => "Không tìm thấy kết quả nào.".into(),
-            (_, Place::Library(_)) if !self.state.signed_in => {
+            (_, Place::Library(_)) if !self.player.state.signed_in => {
                 "Đăng nhập để xem thư viện của bạn.".into()
             }
             (_, Place::Library(_)) => "Mục này chưa có gì.".into(),

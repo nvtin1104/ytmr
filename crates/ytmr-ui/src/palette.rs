@@ -3,6 +3,8 @@
 use slint::{Color, Rgb8Pixel};
 use ytmr_core::preset::Look;
 
+use crate::Theme;
+
 pub const ACCENT: Color = Color::from_rgb_u8(0xff, 0x4d, 0x5e);
 pub const BACKGROUND: Color = Color::from_rgb_u8(0x12, 0x12, 0x14);
 
@@ -37,6 +39,15 @@ impl Palette {
             text: readable_on(background),
             on_accent: readable_on(accent),
         }
+    }
+
+    pub fn apply(&self, theme: &Theme, look: &Look) {
+        theme.set_accent(self.accent);
+        theme.set_background(self.background);
+        theme.set_text(self.text);
+        theme.set_on_accent(self.on_accent);
+        theme.set_font(look.font.as_str().into());
+        theme.set_radius(look.radius as f32);
     }
 }
 

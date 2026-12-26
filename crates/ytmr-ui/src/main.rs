@@ -9,12 +9,18 @@ mod link;
 mod main_window;
 mod palette;
 mod pictures;
+mod player;
 mod style;
+mod widget;
 
 slint::include_modules!();
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    main_window::run()
+    if std::env::args().any(|a| a == "--widget") {
+        widget::run()
+    } else {
+        main_window::run()
+    }
 }
 
 /// `m:ss`, or `h:mm:ss` from an hour up.

@@ -5,7 +5,9 @@ import { BrowsePage, QueuePanel } from "pages.slint";
 import { PlayerPage } from "player.slint";
 import { StylePage } from "style.slint";
 import { PlayerBar } from "transport.slint";
+import { WidgetWindow } from "widget.slint";
 
+export { WidgetWindow }
 export { App, Theme, Item, PresetCard, Row, RowKind, Section, Style }
 
 component NavButton inherits Rectangle {
@@ -127,6 +129,11 @@ export component MainWindow inherits Window {
                             clicked => { App.go(Section.style); }
                         }
                         Rectangle { vertical-stretch: 1; }
+                        NavButton {
+                            icon: Icons.widget;
+                            text: "Widget nổi";
+                            clicked => { App.toggle-widget(); }
+                        }
                         if !App.signed-in && App.ready: NavButton {
                             icon: Icons.person;
                             text: "Đăng nhập";

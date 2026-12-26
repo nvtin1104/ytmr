@@ -6,7 +6,7 @@ use ytmr_core::{
     preset::{self, Controls, EQ_BANDS, Layout, Preset},
 };
 
-use crate::{MainWindow, PresetCard, Style, Theme, artwork, palette::Palette, pictures};
+use crate::{MainWindow, PresetCard, Style, artwork, palette::Palette, pictures};
 
 const LAYOUTS: [(Layout, &str); 5] = [
     (Layout::Cover, "Bìa lớn"),
@@ -206,19 +206,6 @@ impl Styles {
             self.show_eq(&Style::get(&window));
         }
         self.show_status();
-    }
-
-    pub fn apply_theme(&self, colors: Palette) {
-        let Some(window) = self.window.upgrade() else {
-            return;
-        };
-        let theme = Theme::get(&window);
-        theme.set_accent(colors.accent);
-        theme.set_background(colors.background);
-        theme.set_text(colors.text);
-        theme.set_on_accent(colors.on_accent);
-        theme.set_font(self.draft.look.font.as_str().into());
-        theme.set_radius(self.draft.look.radius as f32);
     }
 }
 
