@@ -497,7 +497,7 @@ fn create_window() -> Result<HWND> {
         Ok(CreateWindowExW(
             Default::default(),
             class.lpszClassName,
-            w!("Youtube MWrap"),
+            w!("YM Wrap"),
             WS_OVERLAPPEDWINDOW,
             CW_USEDEFAULT,
             CW_USEDEFAULT,

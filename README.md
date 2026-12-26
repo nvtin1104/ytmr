@@ -1,14 +1,14 @@
-# Youtube MWrap
+# YM Wrap
 
 Ứng dụng YouTube Music cho Windows, viết bằng Rust. Nhạc phát tiếp khi đóng cửa
 sổ, âm thanh và giao diện tùy chỉnh riêng, có sóng nhạc và widget nổi.
 
 Nhạc do trang `music.youtube.com` chính thức phát trong một WebView2 ẩn, bằng tài
-khoản của bạn. Youtube MWrap không phải sản phẩm của Google hay YouTube, không chặn
+khoản của bạn. YM Wrap không phải sản phẩm của Google hay YouTube, không chặn
 quảng cáo và không tải nhạc về. Quyền lợi Premium giống như khi nghe trên web.
 
-Tên cũ là ytmr, rồi Otoha Music. Tên file, thư mục dữ liệu và mã nguồn vẫn dùng ytmr
-để bản cài sẵn được cập nhật tại chỗ, không mất đăng nhập và cài đặt.
+Tên cũ là ytmr, Otoha Music rồi Youtube MWrap. Tên file, thư mục dữ liệu và mã nguồn
+vẫn dùng ytmr để bản cài sẵn được cập nhật tại chỗ, không mất đăng nhập và cài đặt.
 
 ## Có gì
 
@@ -52,8 +52,8 @@ Bật Developer Mode trong Settings, rồi:
 pwsh packaging\build.ps1 -Register
 ```
 
-Youtube MWrap sẽ có trong Start và chạy từ `target\msix\layout`, nên đừng xóa thư mục đó khi
-còn dùng. Để ghim thẻ: Win+W, dấu +, chọn Youtube MWrap. Máy cần có Windows App Runtime 1.8.
+YM Wrap sẽ có trong Start và chạy từ `target\msix\layout`, nên đừng xóa thư mục đó khi
+còn dùng. Để ghim thẻ: Win+W, dấu +, chọn YM Wrap. Máy cần có Windows App Runtime 1.8.
 
 Để đưa cho máy khác, ký gói bằng một chứng chỉ. `new-certificate.ps1` tạo chứng chỉ
 tự ký và in ra mã của nó; khóa riêng nằm trong kho chứng chỉ của bạn.
@@ -81,7 +81,7 @@ ngữ của Windows.
 ### Đăng nhập
 
 Bấm "Đăng nhập" ở thanh bên để mở trang Tài khoản, rồi đăng nhập trên trang của Google.
-Youtube MWrap không thấy mật khẩu; cookie nằm trong hồ sơ WebView2 và không rời khỏi đó.
+YM Wrap không thấy mật khẩu; cookie nằm trong hồ sơ WebView2 và không rời khỏi đó.
 
 Cũng ở trang Tài khoản, bạn có thể đổi sang tài khoản hoặc kênh khác, và đăng xuất.
 Đăng xuất xóa cookie trên máy này; muốn thu hồi hẳn phiên đăng nhập thì làm ở trang
@@ -337,7 +337,7 @@ cargo clippy --workspace --all-targets -- -D warnings
 
 Copyright (C) 2026 Tin
 
-Youtube MWrap là phần mềm tự do, phát hành theo [GNU GPL phiên bản 3](LICENSE)
+YM Wrap là phần mềm tự do, phát hành theo [GNU GPL phiên bản 3](LICENSE)
 (`GPL-3.0-only`) và không kèm bất kỳ bảo đảm nào. Ai phân phối app, kể cả bản đã
 sửa, phải giữ giấy phép này và cung cấp mã nguồn tương ứng.
 
@@ -345,4 +345,4 @@ Giao diện dùng [Slint](https://slint.dev) theo GPLv3. Các thư viện khác 
 phép riêng của chúng; `packaging\notices.ps1` gom các thông báo đó vào gói MSIX
 (`THIRD-PARTY.txt` và `RUST-LIBRARY.html`).
 
-Youtube MWrap không liên kết với Google hay YouTube.
+YM Wrap không liên kết với Google hay YouTube.

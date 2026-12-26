@@ -4,6 +4,6 @@
   <resheader name="version"><value>2.0</value></resheader>
   <data name="AppDescription" xml:space="preserve"><value>YouTube Music para tu PC</value></data>
   <data name="WidgetName" xml:space="preserve"><value>En reproducción</value></data>
-  <data name="WidgetDescription" xml:space="preserve"><value>La canción que suena en Youtube MWrap, con controles</value></data>
+  <data name="WidgetDescription" xml:space="preserve"><value>La canción que suena en YM Wrap, con controles</value></data>
   <data name="WidgetPreview" xml:space="preserve"><value>Portada, título y botones de reproducción</value></data>
 </root>

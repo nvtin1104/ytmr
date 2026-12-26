@@ -446,8 +446,8 @@ msgstr "Cancelar temporizador"
 msgid "Mute"
 msgstr "Silenciar"
 
-msgid "Open Youtube MWrap"
-msgstr "Abrir Youtube MWrap"
+msgid "Open YM Wrap"
+msgstr "Abrir YM Wrap"
 
 msgid "Hide widget"
 msgstr "Ocultar widget"

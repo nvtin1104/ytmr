@@ -259,7 +259,7 @@ export component WidgetView inherits Rectangle {
         width: root.side;
         height: root.side;
         accessible-role: button;
-        accessible-label: @tr("Open Youtube MWrap");
+        accessible-label: @tr("Open YM Wrap");
         accessible-action-default => { App.open-window(); }
         mouse-cursor: pointer;
         clicked => { App.open-window(); }
@@ -409,7 +409,7 @@ export component WidgetView inherits Rectangle {
         y: 26 * root.u;
         width: 20 * root.u;
         icon: Icons.widget;
-        label: @tr("Open Youtube MWrap");
+        label: @tr("Open YM Wrap");
         ink: root.card.text;
         rest: root.corner;
         hover: root.corner == transparent ? root.hover : root.card.background;

@@ -114,7 +114,7 @@ component AccountButton inherits Rectangle {
 }
 
 export component MainWindow inherits Window {
-    title: App.title == "" ? "Youtube MWrap" : App.title + " - " + App.artist;
+    title: App.title == "" ? "YM Wrap" : App.title + " - " + App.artist;
     icon: @image-url("icons/ytmr.png");
     min-width: 900px;
     min-height: 560px;
@@ -175,9 +175,8 @@ export component MainWindow inherits Window {
                             color: Theme.accent;
                         }
                         if !Look.icons-only: Text {
-                            text: "Youtube MWrap";
-                            // Larger text would not fit.
-                            font-size: 20px * min(Theme.scale, 1.1);
+                            text: "YM Wrap";
+                            font-size: 20px * Theme.scale;
                             font-weight: 800;
                             color: Theme.accent;
                             height: 48px;

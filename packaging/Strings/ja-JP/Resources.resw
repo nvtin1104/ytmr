@@ -4,6 +4,6 @@
   <resheader name="version"><value>2.0</value></resheader>
   <data name="AppDescription" xml:space="preserve"><value>パソコンで楽しむ YouTube Music</value></data>
   <data name="WidgetName" xml:space="preserve"><value>再生中</value></data>
-  <data name="WidgetDescription" xml:space="preserve"><value>Youtube MWrap で再生中の曲と操作ボタン</value></data>
+  <data name="WidgetDescription" xml:space="preserve"><value>YM Wrap で再生中の曲と操作ボタン</value></data>
   <data name="WidgetPreview" xml:space="preserve"><value>ジャケット、曲名、操作ボタン</value></data>
 </root>

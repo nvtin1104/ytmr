@@ -90,7 +90,7 @@ $center = [Drawing.StringFormat]::new()
 $center.Alignment = 'Center'
 $canvas.FillEllipse($red, 16, 14, 20, 20)
 Add-Triangle $canvas $white 26 24 10
-$canvas.DrawString('Youtube MWrap', $small, $dim, 42, 15)
+$canvas.DrawString('YM Wrap', $small, $dim, 42, 15)
 $canvas.DrawString('Song title', $bold, $white, 150, 164, $center)
 $canvas.DrawString('Artist', $small, $dim, 150, 186, $center)
 $canvas.FillEllipse($red, 130, 218, 40, 40)
