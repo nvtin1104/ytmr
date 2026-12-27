@@ -1,0 +1,5 @@
+The desktop wallpaper in mountains.webp was created with the built-in ImageGen tool and encoded as WebP.
+
+Prompt
+
+Photorealistic-natural. Wide 16:10 desktop wallpaper photograph, full bleed. Many layers of misty forested mountain ridges at sunset in northern Vietnam. Delicate peach and apricot sky, small glowing sun near upper right, soft dusty rose and copper hills fading into haze, dark pine silhouettes framing the bottom corners. Calm open middle, natural atmospheric perspective, restrained warm film tones. No people, buildings, lettering, UI or borders.
