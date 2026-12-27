@@ -293,6 +293,9 @@ msgstr "Cuộn sang phải"
 msgid "Play all"
 msgstr "Phát tất cả"
 
+msgid "From the start"
+msgstr "Phát từ đầu"
+
 msgid "Loading…"
 msgstr "Đang tải…"
 

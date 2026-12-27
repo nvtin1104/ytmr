@@ -168,20 +168,6 @@ export component MainWindow inherits Window {
                     VerticalLayout {
                         padding: 12px;
                         spacing: 4px;
-                        if Look.icons-only: Icon {
-                            height: 48px;
-                            text: Icons.music;
-                            size: 22px;
-                            color: Theme.accent;
-                        }
-                        if !Look.icons-only: Text {
-                            text: "YM Wrap";
-                            font-size: 20px * Theme.scale;
-                            font-weight: 800;
-                            color: Theme.accent;
-                            height: 48px;
-                            vertical-alignment: center;
-                        }
                         NavButton {
                             icon: Icons.home;
                             text: @tr("Home");

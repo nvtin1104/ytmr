@@ -13,6 +13,10 @@ component TrackMenu inherits ContextMenuArea {
             title: @tr("Play now");
             activated => { App.play(root.shelf, root.index); }
         }
+        if root.item.list: MenuItem {
+            title: @tr("Shuffle");
+            activated => { App.play-shuffled(root.shelf, root.index); }
+        }
         if root.item.video-id != "": MenuItem {
             title: @tr("Play next");
             activated => { App.enqueue(root.shelf, root.index, true); }
@@ -246,13 +250,38 @@ component Header inherits Rectangle {
                 overflow: elide;
             }
             if root.line.playable: HorizontalLayout {
+                private property <bool> playing: App.page-current && App.playing;
                 alignment: start;
+                spacing: 10px;
                 IconButton {
-                    icon: Icons.play;
-                    label: @tr("Play all");
+                    icon: parent.playing || App.page-starting ? Icons.pause : Icons.play;
+                    label: parent.playing ? @tr("Pause") : @tr("Play all");
                     size: 44px;
                     filled: true;
-                    clicked => { App.play-page(); }
+                    enabled: !App.page-starting;
+                    clicked => {
+                        if (App.page-current) {
+                            App.toggle();
+                        } else {
+                            App.play-page(false);
+                        }
+                    }
+                }
+                // Artists play a radio, which has neither start nor order.
+                if root.line.item.list: VerticalLayout {
+                    alignment: center;
+                    Chip {
+                        text: @tr("From the start");
+                        clicked => { App.play-page(false); }
+                    }
+                }
+                if root.line.item.list: VerticalLayout {
+                    alignment: center;
+                    Chip {
+                        text: @tr("Shuffle");
+                        active: App.page-current && App.shuffle;
+                        clicked => { App.play-page(true); }
+                    }
                 }
             }
         }

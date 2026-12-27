@@ -1,7 +1,11 @@
 //! Draws both windows into pictures, without showing anything on the screen.
 //! `YTMR_SNAPSHOTS` names the folder to put them in; run with `--ignored`.
 
-use std::{path::PathBuf, rc::Rc, time::Duration};
+use std::{
+    path::PathBuf,
+    rc::Rc,
+    time::{Duration, Instant},
+};
 
 use image::{Rgb, RgbImage};
 use slint::{
@@ -20,7 +24,8 @@ use ytmr_core::{
 };
 
 use crate::{
-    App, Item, Look, MainWindow, Section, Theme as Colors, Waves, WidgetLook, WidgetWindow,
+    App, Item, Look, MainWindow, Row, RowKind, Section, Theme as Colors, Waves, WidgetLook,
+    WidgetWindow, artwork,
     looks::{self, Looks},
     palette::Palette,
     pictures,
@@ -199,6 +204,31 @@ fn take_all() {
             studio.take(&format!("wave {layout:?} {style:?}"));
         }
     }
+
+    // A playlist, at rest and while it plays.
+    show(&Theme::default());
+    let list = Item {
+        title: "My playlist".into(),
+        thumb: COVER.into(),
+        list: true,
+        ..Default::default()
+    };
+    app.set_rows(ModelRc::new(VecModel::from(vec![Row {
+        kind: RowKind::Header,
+        title: "My playlist".into(),
+        subtitle: "Playlist • 3 songs".into(),
+        playable: true,
+        item: list,
+        ..Default::default()
+    }])));
+    app.set_section(Section::Detail);
+    studio.take("playlist");
+    app.set_page_current(true);
+    app.set_playing(true);
+    app.set_shuffle(true);
+    studio.take("playlist playing");
+    app.set_playing(false);
+    app.set_shuffle(false);
 
     let mut busy = Theme::default();
     busy.wave.player = true;
@@ -380,7 +410,7 @@ fn time_waves() {
                 );
                 let waves = Waves::get(&window);
                 waves.set_frame(waves.get_frame() + 1);
-                let start = std::time::Instant::now();
+                let start = Instant::now();
                 adapter.draw_if_needed(|renderer| {
                     renderer.set_repaint_buffer_type(reused);
                     let part = renderer.render(pixels.make_mut_slice(), width as usize);
@@ -400,10 +430,84 @@ fn time_waves() {
                 total / 50
             );
         }
-        let start = std::time::Instant::now();
+        let start = Instant::now();
         for _ in 0..50 {
             wave::draw(0, 1380, 372);
         }
         println!("  flow alone {} us", start.elapsed().as_micros() / 50);
     }
+}
+
+/// How often a record moves and what that costs, in the widget and in the window.
+/// Only means something with `--release`.
+#[test]
+#[ignore = "only prints numbers"]
+fn time_records() {
+    slint::platform::set_platform(Box::new(Paper)).unwrap();
+    pictures::start(64 * 1024 * 1024, 0, || {});
+    wave::start(Duration::from_millis(33), || {});
+    let mut playing = state();
+    playing.playing = true;
+
+    let watch = |name: &str, (width, height): (u32, u32)| {
+        let adapter = LAST.take().unwrap();
+        adapter.dispatch_event(WindowEvent::ScaleFactorChanged { scale_factor: 1.5 });
+        adapter.set_size(PhysicalSize::new(width, height));
+        let mut pixels = SharedPixelBuffer::<Rgb8Pixel>::new(width, height);
+        let (mut frames, mut busy, mut area) = (0, Duration::ZERO, 0);
+        let begin = Instant::now();
+        while begin.elapsed() < Duration::from_secs(3) {
+            let start = Instant::now();
+            slint::platform::update_timers_and_animations();
+            let drawn = adapter.draw_if_needed(|renderer| {
+                renderer.set_repaint_buffer_type(RepaintBufferType::ReusedBuffer);
+                let part = renderer.render(pixels.make_mut_slice(), width as usize);
+                let size = part.bounding_box_size();
+                area = size.width * size.height;
+            });
+            for wanted in pictures::wanted() {
+                pictures::pretend(COVER, wanted, &cover());
+            }
+            if drawn && begin.elapsed() > Duration::from_secs(1) {
+                frames += 1;
+                busy += start.elapsed();
+            }
+            std::thread::sleep(Duration::from_millis(1));
+        }
+        println!(
+            "{name}: {} frames a second, {} us each, {:.1}% of a core, {area} pixels",
+            frames / 2,
+            busy.as_micros() / frames.max(1),
+            busy.as_secs_f64() / 2.0 * 100.0,
+        );
+    };
+
+    let widget = WidgetWindow::new().unwrap();
+    looks::bind_drawings(&Look::get(&widget), &Waves::get(&widget));
+    let mut player = Player::default();
+    player.update(&App::get(&widget), playing.clone());
+    let mut style = WidgetStyle::default();
+    style.layout = widget::Layout::Vinyl;
+    style.background.kind = Backdrop::Cover;
+    WidgetLook::get(&widget).set_shown(widgets::card(&style, None));
+    widget.show().unwrap();
+    watch("widget", (330, 420));
+    widget.hide().unwrap();
+
+    let window = MainWindow::new().unwrap();
+    looks::bind_drawings(&Look::get(&window), &Waves::get(&window));
+    player.update(&App::get(&window), playing);
+    let mut theme = Theme::default();
+    theme.player.layout = Layout::Vinyl;
+    looks::show_on(&Look::get(&window), &theme);
+    dress(&theme, &Colors::get(&window), &player);
+    App::get(&window).set_section(Section::Player);
+    window.show().unwrap();
+    watch("window", (1680, 1035));
+    let art = pictures::get(COVER, 316);
+    let start = Instant::now();
+    for i in 0..100 {
+        artwork::label(&art, 316, i as f32);
+    }
+    println!("  label alone {} us", start.elapsed().as_micros() / 100);
 }

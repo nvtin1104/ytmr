@@ -2,12 +2,13 @@
 //! list. In the `library_*`, `history` and `liked` ones every text, id and URL
 //! is a placeholder.
 
+use serde_json::{Value, json};
 use ytmr_core::{
     innertube,
     model::{ItemKind, Page, ShelfStyle},
 };
 
-fn load(name: &str) -> serde_json::Value {
+fn load(name: &str) -> Value {
     let path = format!("{}/tests/fixtures/{name}.json", env!("CARGO_MANIFEST_DIR"));
     serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
 }
@@ -92,6 +93,33 @@ fn album_and_playlist() {
     assert_eq!(playlist.shelves[0].items[0].title, "Bohemian Rhapsody");
     assert!(playlist.continuation.is_some());
     assert!(playlist.watch.unwrap().playlist_id.is_some());
+}
+
+/// Gives every object with this name `buttons`.
+fn add_buttons(value: &mut Value, name: &str, buttons: &Value) {
+    match value {
+        Value::Object(map) => {
+            if let Some(found) = map.get_mut(name) {
+                found["buttons"] = buttons.clone();
+            }
+            map.values_mut().for_each(|v| add_buttons(v, name, buttons));
+        }
+        Value::Array(list) => list.iter_mut().for_each(|v| add_buttons(v, name, buttons)),
+        _ => {}
+    }
+}
+
+#[test]
+fn own_playlist_plays_itself_and_not_its_radio() {
+    let mut response = load("playlist");
+    let list = innertube::page(&response).watch.unwrap().playlist_id;
+    let radio = format!("RDAMPL{}", list.as_ref().unwrap());
+    let buttons = json!([{ "watchEndpoint": { "playlistId": radio, "params": "wAEB" } }]);
+    add_buttons(&mut response, "musicResponsiveHeaderRenderer", &buttons);
+    assert!(response.to_string().contains(&radio));
+    let watch = innertube::page(&response).watch.unwrap();
+    assert_eq!(watch.playlist_id, list);
+    assert_eq!(watch.params, None);
 }
 
 #[test]

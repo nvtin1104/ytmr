@@ -1,7 +1,11 @@
 //! Moving parts of the player looks. The CPU renderer cannot rotate pictures,
 //! so they are drawn here, at the exact size they are shown.
 
-use std::f32::consts::TAU;
+use std::{
+    cell::Cell,
+    f32::consts::TAU,
+    time::{Duration, Instant},
+};
 
 use slint::{Image, Rgba8Pixel, SharedPixelBuffer};
 
@@ -43,39 +47,96 @@ pub fn record(size: u32) -> Image {
     })
 }
 
-/// The round label in the middle of a record, turned by `angle` degrees.
+/// Where a playing record has got to since the last call, in degrees. Goes by the
+/// clock, so that late frames do not slow it down.
+pub fn turn(angle: f32) -> f32 {
+    // 33 1/3 turns a minute.
+    const SPEED: f32 = 200.0;
+    thread_local! {
+        static LAST: Cell<Option<Instant>> = const { Cell::new(None) };
+    }
+    let now = Instant::now();
+    let passed = LAST.replace(Some(now)).map(|last| now - last);
+    // It stood still in between; carry on from there without a jump.
+    let passed = passed.filter(|p| *p < Duration::from_millis(250));
+    (angle + passed.unwrap_or_default().as_secs_f32() * SPEED) % 360.0
+}
+
+/// The round label in the middle of a record, turned by `angle` degrees. Runs for
+/// every frame while a record turns, so it does without `paint`.
 pub fn label(cover_art: &Image, size: u32, angle: f32) -> Image {
-    let Some(art) = cover_art.to_rgb8().filter(|a| a.width() > 1) else {
+    let Some(art) = cover_art
+        .to_rgb8()
+        .filter(|a| a.width() > 1 && a.height() > 1)
+    else {
         return Image::default();
     };
     let (width, height, art) = (art.width() as usize, art.height() as usize, art.as_slice());
+    let mut pixels = SharedPixelBuffer::<Rgba8Pixel>::new(size, size);
+    if size == 0 {
+        return Image::from_rgba8_premultiplied(pixels);
+    }
     let half = size as f32 / 2.0;
+    let hole = half * 0.06;
     let (sin, cos) = (-angle.to_radians()).sin_cos();
-    paint(size, |x, y| {
-        let r = x.hypot(y);
-        let alpha = cover((1.0 - r) * half) * cover((r - 0.06) * half);
-        if alpha == 0.0 {
-            return [0.0; 4];
+    let (across, down) = (width as f32 / size as f32, height as f32 / size as f32);
+    // Closer to the middle than the first and farther than the second, squared, a
+    // pixel is covered as a whole.
+    let whole = ((half - 0.5).max(0.0).powi(2), (hole + 0.5).powi(2));
+    // The last positions in the cover, with 8 bits after the point.
+    let last = ((width as i32 - 1) * 256 - 1, (height as i32 - 1) * 256 - 1);
+    // Steps along a line, with 16 bits after the point.
+    let fixed = |v: f32| (v * 65536.0) as i32;
+    let step = (fixed(cos * across), fixed(sin * down));
+    let lines = pixels.make_mut_slice().chunks_exact_mut(size as usize);
+    for (line, out) in lines.enumerate() {
+        let y = line as f32 + 0.5 - half;
+        // What is left and right of the circle stays empty.
+        let reach = ((half + 0.5).powi(2) - y * y).max(0.0).sqrt();
+        let from = (half - reach).max(0.0) as usize;
+        let to = ((half + reach).ceil() as usize).min(out.len());
+        let x = from as f32 + 0.5 - half;
+        let mut u = fixed((x * cos - y * sin + half) * across - 0.5);
+        let mut v = fixed((x * sin + y * cos + half) * down - 0.5);
+        for (column, pixel) in out.iter_mut().enumerate().take(to).skip(from) {
+            let x = column as f32 + 0.5 - half;
+            let column = (u >> 8).clamp(0, last.0) as usize;
+            let row = (v >> 8).clamp(0, last.1) as usize;
+            (u, v) = (u + step.0, v + step.1);
+            let (fx, fy) = (column as u32 % 256, row as u32 % 256);
+            let at = row / 256 * width + column / 256;
+            // How much of each of the four pixels around, 65536 in all.
+            let shares = [
+                (256 - fx) * (256 - fy),
+                fx * (256 - fy),
+                (256 - fx) * fy,
+                fx * fy,
+            ];
+            let (above, below) = (&art[at..at + 2], &art[at + width..at + width + 2]);
+            let (mut r, mut g, mut b) = (1 << 15, 1 << 15, 1 << 15);
+            for (p, share) in [above[0], above[1], below[0], below[1]].iter().zip(shares) {
+                r += u32::from(p.r) * share;
+                g += u32::from(p.g) * share;
+                b += u32::from(p.b) * share;
+            }
+            let (r, g, b) = (r >> 16, g >> 16, b >> 16);
+            let far = x * x + y * y;
+            let alpha = if far < whole.0 && far > whole.1 {
+                256
+            } else {
+                let r = far.sqrt();
+                (cover(half - r) * cover(r - hole) * 256.0) as u32
+            };
+            let part = |v: u32| ((v * alpha) >> 8) as u8;
+            *pixel = Rgba8Pixel {
+                r: part(r),
+                g: part(g),
+                b: part(b),
+                a: part(255),
+            };
         }
-        let u =
-            ((x * cos - y * sin + 1.0) / 2.0 * width as f32 - 0.5).clamp(0.0, width as f32 - 1.001);
-        let v = ((x * sin + y * cos + 1.0) / 2.0 * height as f32 - 0.5)
-            .clamp(0.0, height as f32 - 1.001);
-        let (column, line) = (u as usize, v as usize);
-        let (fx, fy) = (u.fract(), v.fract());
-        let at = |c: usize, l: usize| {
-            let p = art[l * width + c];
-            [p.r as f32, p.g as f32, p.b as f32]
-        };
-        let corners = [
-            (at(column, line), (1.0 - fx) * (1.0 - fy)),
-            (at(column + 1, line), fx * (1.0 - fy)),
-            (at(column, line + 1), (1.0 - fx) * fy),
-            (at(column + 1, line + 1), fx * fy),
-        ];
-        let mix = |i: usize| corners.iter().map(|(c, w)| c[i] * w).sum::<f32>() / 255.0 * alpha;
-        [mix(0), mix(1), mix(2), alpha]
-    })
+    }
+    Image::from_rgba8_premultiplied(pixels)
 }
 
 /// The arm over a record, resting beside it when nothing plays.
@@ -138,6 +199,8 @@ pub fn reel(size: u32, angle: f32) -> Image {
 
 #[cfg(test)]
 mod tests {
+    use slint::Rgb8Pixel;
+
     use super::*;
 
     fn pixel(image: &Image, x: u32, y: u32) -> Rgba8Pixel {
@@ -147,7 +210,7 @@ mod tests {
 
     #[test]
     fn label_turns_the_cover() {
-        let mut art = SharedPixelBuffer::<slint::Rgb8Pixel>::new(100, 100);
+        let mut art = SharedPixelBuffer::<Rgb8Pixel>::new(100, 100);
         for (i, p) in art.make_mut_slice().iter_mut().enumerate() {
             p.r = if i / 100 < 50 { 255 } else { 0 };
         }
@@ -163,8 +226,25 @@ mod tests {
     }
 
     #[test]
+    fn record_turns_by_the_clock() {
+        turn(0.0);
+        std::thread::sleep(Duration::from_millis(50));
+        let angle = turn(10.0);
+        assert!((19.0..60.0).contains(&angle), "{angle}");
+        // Not while it stood still.
+        std::thread::sleep(Duration::from_millis(300));
+        assert_eq!(turn(10.0), 10.0);
+    }
+
+    #[test]
     fn missing_cover_and_tiny_sizes() {
         assert_eq!(label(&Image::default(), 50, 0.0).size().width, 0);
+        let art = Image::from_rgb8(SharedPixelBuffer::<Rgb8Pixel>::new(2, 3));
+        for size in [0, 1, 2, 7] {
+            for angle in [0.0, 45.0, 359.9] {
+                assert_eq!(label(&art, size, angle).size().width, size);
+            }
+        }
         for size in [0, 1, 2] {
             record(size);
             tonearm(size, true);

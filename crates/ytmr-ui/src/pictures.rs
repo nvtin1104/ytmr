@@ -44,8 +44,9 @@ impl Key {
 type Pixels = SharedPixelBuffer<Rgb8Pixel>;
 
 struct Entry {
-    /// `None` while loading, and for good when it failed.
+    /// `None` while loading, and for good when it failed too often.
     image: Option<Image>,
+    failures: u32,
     bytes: usize,
     used: u64,
 }
@@ -110,20 +111,38 @@ pub fn pause(paused: bool) {
     }
 }
 
-/// The picture if it is there, otherwise an empty one while it is fetched.
+/// The picture if it is there. While it is fetched, the same one in another size,
+/// or an empty one.
 pub fn get(url: &str, size: u32) -> Image {
     PICTURES.with_borrow_mut(|pictures| {
         let Some(p) = pictures else {
             return Image::default();
         };
-        p.find(Key {
-            source: url.to_owned(),
-            width: size,
-            height: size,
-            kind: Kind::Cover,
-        })
-        .unwrap_or_default()
+        p.find(cover_key(url, size)).unwrap_or_default()
     })
+}
+
+/// The picture only if it is there in this very size, otherwise an empty one while
+/// it is fetched.
+pub fn get_exact(url: &str, size: u32) -> Image {
+    let key = cover_key(url, size);
+    PICTURES.with_borrow_mut(|pictures| {
+        let Some(p) = pictures else {
+            return Image::default();
+        };
+        p.find(key.clone());
+        let entry = p.entries.get(&key);
+        entry.and_then(|e| e.image.clone()).unwrap_or_default()
+    })
+}
+
+fn cover_key(url: &str, size: u32) -> Key {
+    Key {
+        source: url.to_owned(),
+        width: size,
+        height: size,
+        kind: Kind::Cover,
+    }
 }
 
 /// A cover or one of the user's pictures as a background. Until it is there, the
@@ -164,7 +183,35 @@ pub fn small_background(source: &str, width: u32, height: u32, blur: u32) -> Ima
     })
 }
 
+/// Fetches a picture again that failed, unless it did so too often. The network
+/// may be back by then.
+fn retry(key: Key) {
+    const TIMES: u32 = 5;
+    let failures = PICTURES.with_borrow_mut(|p| {
+        let entry = p.as_mut()?.entries.get_mut(&key)?;
+        entry.failures += 1;
+        Some(entry.failures)
+    });
+    let Some(failures) = failures.filter(|f| *f <= TIMES) else {
+        return;
+    };
+    slint::Timer::single_shot(Duration::from_secs(1 << failures), move || {
+        PICTURES.with_borrow(|p| {
+            if let Some(p) = p {
+                let _ = p.jobs.send(key);
+            }
+        });
+    });
+}
+
 fn arrived(key: Key, pixels: Option<Pixels>) {
+    if pixels.is_none() {
+        // The user's own pictures do not come back.
+        if key.source.starts_with("https://") {
+            retry(key);
+        }
+        return;
+    }
     let announce = PICTURES.with_borrow_mut(|pictures| {
         let Some(p) = pictures else { return false };
         if key.is_large() && pixels.is_some() {
@@ -209,27 +256,32 @@ impl Pictures {
         self.clock += 1;
         if let Some(entry) = self.entries.get_mut(&key) {
             entry.used = self.clock;
-            return entry.image.clone();
-        }
-        if self.paused {
-            let similar = |k: &Key| k.source == key.source && k.kind == key.kind;
-            let known = self
-                .entries
-                .iter()
-                .filter(|(k, e)| similar(k) && e.bytes > 0);
-            let nearest = known.min_by_key(|(k, _)| k.width.abs_diff(key.width));
-            return nearest.and_then(|(_, e)| e.image.clone());
-        }
-        let _ = self.jobs.send(key.clone());
-        self.entries.insert(
-            key,
-            Entry {
+            if entry.image.is_some() {
+                return entry.image.clone();
+            }
+        } else if !self.paused {
+            let _ = self.jobs.send(key.clone());
+            let entry = Entry {
                 image: None,
+                failures: 0,
                 bytes: 0,
                 used: self.clock,
-            },
-        );
-        None
+            };
+            self.entries.insert(key.clone(), entry);
+        }
+        self.similar(&key)
+    }
+
+    /// The same picture in the nearest size there is. A sharp background is the
+    /// cover itself, and windows cut it to their shape.
+    fn similar(&self, key: &Key) -> Option<Image> {
+        let sharp = matches!(key.kind, Kind::Background(0) | Kind::Small(0));
+        let fits = |k: &Key| {
+            k.source == key.source && (k.kind == key.kind || sharp && k.kind == Kind::Cover)
+        };
+        let known = self.entries.iter().filter(|(k, e)| fits(k) && e.bytes > 0);
+        let nearest = known.min_by_key(|(k, _)| k.width.abs_diff(key.width));
+        nearest.and_then(|(_, e)| e.image.clone())
     }
 
     /// Leaves out backgrounds: on a huge screen one alone could be too much, and
@@ -316,6 +368,7 @@ pub fn pretend(url: &str, (width, height, kind): (u32, u32, Kind), picture: &Rgb
     PICTURES.with_borrow_mut(|p| {
         let entry = Entry {
             image: Some(Image::from_rgb8(pixels.clone())),
+            failures: 0,
             bytes: pixels.as_bytes().len(),
             used: 0,
         };
@@ -427,8 +480,27 @@ mod tests {
         assert_eq!(get("b", 8).size().width, 0);
         assert!(wanted().is_empty());
         pause(false);
-        assert_eq!(get("a", 5).size().width, 0);
+        assert_eq!(get("a", 5).size().width, 4);
         assert_eq!(wanted().len(), 1);
+    }
+
+    #[test]
+    fn shows_another_size_until_the_right_one_is_there() {
+        start(1000, 0, || {});
+        let url = "https://example.com/a";
+        get(url, 4);
+        arrived(cover_key(url, 4), Some(Pixels::new(4, 4)));
+        assert_eq!(get(url, 9).size().width, 4);
+        assert_eq!(get_exact(url, 9).size().width, 0);
+        assert_eq!(small_background(url, 20, 10, 0).size().width, 4);
+        assert_eq!(background(url, 20, 10, 0).size().width, 4);
+        assert_eq!(small_background(url, 20, 10, 50).size().width, 0);
+        // Failing changes nothing, and it can still arrive later.
+        arrived(cover_key(url, 9), None);
+        assert_eq!(get(url, 9).size().width, 4);
+        arrived(cover_key(url, 9), Some(Pixels::new(9, 9)));
+        assert_eq!(get(url, 9).size().width, 9);
+        assert_eq!(get_exact(url, 9).size().width, 9);
     }
 
     #[test]

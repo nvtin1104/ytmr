@@ -10,6 +10,8 @@ export struct Item {
     round: bool,
     // The row can be taken out of the playlist being shown.
     removable: bool,
+    // A playlist or album, whose order can be mixed.
+    list: bool,
 }
 
 export enum RowKind { header, title, cards, item, more }
@@ -85,7 +87,14 @@ export global App {
     // Plays a track, or opens anything else.
     callback open(shelf: int, index: int);
     callback play(shelf: int, index: int);
-    callback play-page();
+    // Plays a list in random order.
+    callback play-shuffled(shelf: int, index: int);
+    // From the start, or in random order.
+    callback play-page(shuffled: bool);
+    // What plays belongs to the page on screen.
+    in property <bool> page-current;
+    // The page was just asked to play and does not yet.
+    in property <bool> page-starting;
     callback load-more();
     callback enqueue(shelf: int, index: int, next: bool);
     callback add-to-playlist(shelf: int, index: int, playlist: int);
@@ -274,6 +283,8 @@ export global Look {
     pure callback record(size: int) -> image;
     pure callback tonearm(size: int, playing: bool) -> image;
     pure callback label(url: string, size: int, angle: float, pictures: int) -> image;
+    // Where a playing record is now that was at this angle a frame ago.
+    callback turn(angle: float) -> float;
     pure callback reel(size: int, angle: float) -> image;
     pure callback squiggle(width: int, height: int, thick: float, color: color) -> image;
     pure callback scene(source: string, width: int, height: int, blur: int, pictures: int) -> image;

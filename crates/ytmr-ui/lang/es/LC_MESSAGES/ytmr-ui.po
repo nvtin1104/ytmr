@@ -293,6 +293,9 @@ msgstr "Desplazar a la derecha"
 msgid "Play all"
 msgstr "Reproducir todo"
 
+msgid "From the start"
+msgstr "Desde el principio"
+
 msgid "Loading…"
 msgstr "Cargando…"
 

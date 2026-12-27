@@ -259,8 +259,8 @@ WebView2. Số thật dao động khoảng ±30 MB theo bài và theo máy.
 
 Sóng nhạc được vẽ bằng CPU, 25 hình mỗi giây ở cửa sổ chính và 20 ở widget. Trên một
 Ryzen 7 H 255, cửa sổ chính dùng 8–10% của một nhân khi sóng hiện và dưới 1% khi không
-hiện, tạm dừng hoặc thu nhỏ. Widget dùng 3–5% khi có sóng, khoảng 1% khi đĩa than quay
-và gần như không gì ở các kiểu khác.
+hiện, tạm dừng hoặc thu nhỏ. Widget dùng 3–5% khi có sóng và gần như không gì ở các kiểu
+khác. Đĩa than quay 60 hình mỗi giây: khoảng 4% ở widget và 15% ở trang Đang phát.
 
 Gần hết RAM là Chromium. Những gì app làm để giữ nó nhỏ:
 

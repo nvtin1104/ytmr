@@ -243,6 +243,16 @@
     };
   }
 
+  // The address does not always name the list. The entry in the queue then does, but
+  // for single songs it names the radio that follows them.
+  function playlist() {
+    const list = new URLSearchParams(location.search).get('list');
+    if (list) return list;
+    const { entries, current } = queueEntries();
+    const own = renderer(entries[current])?.navigationEndpoint?.watchEndpoint?.playlistId;
+    return own && !own.startsWith('RD') ? own : null;
+  }
+
   function state() {
     const v = video();
     const s = pageState();
@@ -253,7 +263,7 @@
       account: signedIn ? String(window.ytcfg.get('DATASYNC_ID') ?? '') : '',
       ready: true,
       track: current,
-      playlistId: new URLSearchParams(location.search).get('list'),
+      playlistId: playlist(),
       ...times(),
       // readyState < 3 means it is still buffering, whatever `paused` says.
       playing: !!v && !v.paused && !v.ended && v.readyState >= 3,

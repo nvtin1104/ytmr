@@ -105,6 +105,8 @@ struct Controller {
     /// Whether someone is signed in, and who, when the page was last ready.
     account: Option<(bool, String)>,
     notice: Timer,
+    /// Gives up on a page that was asked to play.
+    starting: Timer,
 
     styles: Styles,
     looks: Looks,
@@ -192,6 +194,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         player: Player::default(),
         account: None,
         notice: Timer::default(),
+        starting: Timer::default(),
         styles,
         looks,
         widgets,
@@ -242,13 +245,8 @@ fn bind(window: &MainWindow) {
     app.on_open_library(|tab| with(|c| c.visit(Place::Library(at(tab)))));
     app.on_open(|shelf, index| with(|c| c.open(at(shelf), at(index))));
     app.on_play(|shelf, index| with(|c| c.play(at(shelf), at(index))));
-    app.on_play_page(|| {
-        with(|c| {
-            if let Some(watch) = c.view.page.watch.clone() {
-                c.command(Command::Play { watch });
-            }
-        })
-    });
+    app.on_play_shuffled(|shelf, index| with(|c| c.play_shuffled(at(shelf), at(index))));
+    app.on_play_page(|shuffled| with(|c| c.play_page(shuffled)));
     // Asked for while the list is being laid out, so finish that first.
     app.on_load_more(|| Timer::single_shot(Duration::ZERO, || with(|c| c.load_more())));
     app.on_enqueue(|shelf, index, next| with(|c| c.enqueue(at(shelf), at(index), next)));
@@ -491,6 +489,7 @@ impl Controller {
             .ready
             .then(|| (state.signed_in, state.account.clone()));
         self.player.update(&App::get(&self.window), state);
+        self.show_page_playing();
         self.show_theme();
         self.show_waves();
         if account.is_none() || account == self.account {
@@ -949,6 +948,7 @@ impl Controller {
         if first_shelf == 0 {
             self.rows.set_vec(lines);
             self.view.page = page;
+            self.show_page_playing();
         } else {
             self.rows.extend(lines);
             self.view.page.continuation = page.continuation.take();
@@ -967,6 +967,7 @@ impl Controller {
                 subtitle: page.subtitle.as_str().into(),
                 playable: page.watch.is_some(),
                 item: Item {
+                    list: page.watch.as_ref().is_some_and(|w| w.shuffled().is_some()),
                     thumb: page.thumbnail.clone().unwrap_or_default().into(),
                     ..Default::default()
                 },
@@ -1020,6 +1021,8 @@ impl Controller {
             _ => {}
         }
         self.rows.set_vec(self.lines(&self.view.page, 0));
+        app.set_page_starting(false);
+        self.show_page_playing();
         self.show_status();
         self.show_back();
     }
@@ -1076,6 +1079,52 @@ impl Controller {
             // Artists have nothing to play from a list; their page does.
             Some(None) => self.open(shelf, index),
             None => {}
+        }
+    }
+
+    fn play_shuffled(&mut self, shelf: usize, index: usize) {
+        let watch = self.entry(shelf, index).and_then(|e| e.watch.as_ref());
+        if let Some(watch) = watch.and_then(Watch::shuffled) {
+            self.command(Command::Play { watch });
+        }
+    }
+
+    /// Starting takes a few seconds, which the button shows until it plays.
+    fn play_page(&mut self, shuffled: bool) {
+        let watch = self.view.page.watch.as_ref();
+        let watch = watch.and_then(|w| {
+            if shuffled {
+                w.shuffled()
+            } else {
+                Some(w.clone())
+            }
+        });
+        let Some(watch) = watch else {
+            return;
+        };
+        self.app().set_page_starting(true);
+        self.starting
+            .start(TimerMode::SingleShot, Duration::from_secs(10), || {
+                with(|c| c.app().set_page_starting(false));
+            });
+        self.ask(Command::Play { watch }, |c, reply| {
+            if let Err(e) = reply {
+                c.app().set_page_starting(false);
+                c.notify(&e);
+            }
+        });
+    }
+
+    /// Whether what plays was started from the page on screen.
+    fn show_page_playing(&self) {
+        let list = |watch: &Watch| watch.playlist_id.clone();
+        let shown = self.view.page.watch.as_ref().and_then(list);
+        let state = &self.player.state;
+        let current = shown.is_some() && shown == state.playlist_id;
+        let app = self.app();
+        app.set_page_current(current);
+        if current && state.playing {
+            app.set_page_starting(false);
         }
     }
 
@@ -1192,5 +1241,7 @@ fn to_item(entry: &Entry, own_playlist: bool) -> Item {
         video_id: video_id(entry).unwrap_or_default().into(),
         round: entry.kind == ItemKind::Artist,
         removable: own_playlist && entry.set_video_id.is_some(),
+        list: entry.kind != ItemKind::Track
+            && entry.watch.as_ref().is_some_and(|w| w.shuffled().is_some()),
     }
 }

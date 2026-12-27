@@ -137,6 +137,7 @@ pub fn bind_drawings(look: &Look, waves: &crate::Waves) {
         let size = pixels(size);
         artwork::label(&pictures::get(&url, size), size, angle)
     });
+    look.on_turn(artwork::turn);
     look.on_squiggle(wave::squiggle);
     look.on_scene(|source, width, height, blur, _| {
         // Before the first layout there is no size yet.

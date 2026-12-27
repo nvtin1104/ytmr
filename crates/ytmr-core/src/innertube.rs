@@ -46,16 +46,19 @@ pub fn page(response: &Value) -> Page {
         page.watch = find_watch(header);
     }
     collect(response, &mut page);
-    // Some headers have no play button of their own; the rows know the list.
-    if page.watch.is_none() && !page.title.is_empty() {
-        page.watch = page
-            .shelves
-            .first()
-            .and_then(|shelf| shelf.items.first()?.watch.as_ref()?.playlist_id.clone())
-            .map(|playlist_id| Watch {
-                playlist_id: Some(playlist_id),
+    // Some headers have no play button of their own, or only one for a radio of
+    // similar songs, as with the user's own playlists. The rows know the list.
+    let first = page.shelves.first().and_then(|shelf| shelf.items.first());
+    let list = first.and_then(|item| item.watch.as_ref()?.playlist_id.clone());
+    if let Some(list) = list.filter(|_| !page.title.is_empty()) {
+        let radio = format!("RDAMPL{list}");
+        let played = page.watch.as_ref().map(|w| w.playlist_id.as_ref());
+        if played.is_none_or(|id| id == Some(&radio)) {
+            page.watch = Some(Watch {
+                playlist_id: Some(list),
                 ..Default::default()
             });
+        }
     }
     page
 }

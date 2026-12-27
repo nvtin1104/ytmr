@@ -96,7 +96,7 @@ impl Player {
         const SIZE: u32 = 48;
         if self.cover.is_empty() {
             self.color = None;
-        } else if let Some(pixels) = pictures::get(&self.cover, SIZE)
+        } else if let Some(pixels) = pictures::get_exact(&self.cover, SIZE)
             .to_rgb8()
             .filter(|p| p.width() > 0)
         {

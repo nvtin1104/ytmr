@@ -293,6 +293,9 @@ msgstr "오른쪽으로 스크롤"
 msgid "Play all"
 msgstr "모두 재생"
 
+msgid "From the start"
+msgstr "처음부터 재생"
+
 msgid "Loading…"
 msgstr "불러오는 중…"
 

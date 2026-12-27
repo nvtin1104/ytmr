@@ -248,9 +248,9 @@ export component WidgetView inherits Rectangle {
         angle: self.turned;
         playing: App.playing;
         Timer {
-            interval: 100ms;
+            interval: 16ms;
             running: root.live && App.playing;
-            triggered => { parent.turned = mod(parent.turned + 16, 360); }
+            triggered => { parent.turned = Look.turn(parent.turned); }
         }
     }
     if root.live && root.pictured: TouchArea {

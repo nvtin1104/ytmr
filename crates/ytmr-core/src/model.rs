@@ -94,6 +94,21 @@ pub struct Watch {
     pub params: Option<String>,
 }
 
+impl Watch {
+    /// The same playlist or album in random order. `None` for radios, which have
+    /// no order, and for single tracks.
+    pub fn shuffled(&self) -> Option<Self> {
+        // What the page's own "Shuffle play" sends.
+        const SHUFFLE: &str = "wAEB8gECKAE%3D";
+        let list = self.playlist_id.as_ref().filter(|l| !l.starts_with("RD"))?;
+        Some(Self {
+            video_id: None,
+            playlist_id: Some(list.clone()),
+            params: Some(SHUFFLE.into()),
+        })
+    }
+}
+
 /// A page that can be opened with a browse request.
 #[derive(Clone, Debug, Default, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
@@ -191,6 +206,21 @@ pub fn sized_picture(url: &str, size: u32) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn only_lists_can_be_shuffled() {
+        let watch = |list: Option<&str>| Watch {
+            video_id: Some("first".into()),
+            playlist_id: list.map(Into::into),
+            params: None,
+        };
+        let shuffled = watch(Some("PLx")).shuffled().unwrap();
+        assert_eq!(shuffled.playlist_id.as_deref(), Some("PLx"));
+        // Naming a track would have it always come first.
+        assert!(shuffled.video_id.is_none() && shuffled.params.is_some());
+        assert_eq!(watch(Some("RDAMPLPLx")).shuffled(), None);
+        assert_eq!(watch(None).shuffled(), None);
+    }
 
     #[test]
     fn asks_google_for_the_right_size() {

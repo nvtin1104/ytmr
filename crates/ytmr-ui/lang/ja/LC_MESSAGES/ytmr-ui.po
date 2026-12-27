@@ -293,6 +293,9 @@ msgstr "右にスクロール"
 msgid "Play all"
 msgstr "すべて再生"
 
+msgid "From the start"
+msgstr "最初から再生"
+
 msgid "Loading…"
 msgstr "読み込み中…"
 
