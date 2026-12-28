@@ -1,0 +1,94 @@
+name: Windows portable
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    if: github.ref == 'refs/heads/main'
+    runs-on: windows-2025
+    timeout-minutes: 60
+    strategy:
+      matrix:
+        task: [test, package]
+    env:
+      CARGO_INCREMENTAL: '0'
+      CARGO_PROFILE_TEST_DEBUG: '0'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare Rust and the standard library notices
+        id: rust
+        shell: pwsh
+        run: |
+          rustup toolchain install stable-x86_64-pc-windows-msvc --profile minimal --component rust-docs --no-self-update
+          rustup default stable-x86_64-pc-windows-msvc
+          "version=$(rustc --version)" >> $env:GITHUB_OUTPUT
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            ~/.cargo/registry
+            target/debug
+            target/portable/release
+          key: windows-x64-${{ matrix.task }}-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml') }}
+      - name: Run workspace tests
+        if: matrix.task == 'test'
+        run: cargo test --workspace --locked
+      - name: Build Windows x64 ZIP
+        if: matrix.task == 'package'
+        run: ./packaging/portable.ps1
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: matrix.task == 'package'
+        with:
+          name: windows-x64
+          path: target/portable/YM-Wrap-Windows-x64.zip
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    needs: windows
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency: publish-windows-main
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-x64
+      - name: Check ZIP and publish only the current main commit
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          zip=YM-Wrap-Windows-x64.zip
+          unzip -tq "$zip"
+          unzip -p "$zip" README.txt | grep -F "$GITHUB_SHA"
+          unzip -p "$zip" source.zip > source.zip
+          unzip -tq source.zip
+          for file in ytmr.exe ytmr-host.exe LICENSE.txt RUST-LIBRARY.html THIRD-PARTY.txt; do
+            unzip -p "$zip" "$file" > "$file"
+            test -s "$file"
+          done
+          head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
+          if [[ "$head" != "$GITHUB_SHA" ]]; then
+            echo "A newer commit is on main. Keeping the current download."
+            exit 0
+          fi
+          short=${GITHUB_SHA:0:8}
+          checksum=$(sha256sum "$zip" | cut -d' ' -f1)
+          gh release create "windows-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$zip" \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
+            --title "YM Wrap · Windows x64 ($short)" \
+            --notes "Windows 11 x64 · WebView2 Runtime
+
+          [Mã nguồn](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA)
+
+          SHA-256 \`$checksum\`"

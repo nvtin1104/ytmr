@@ -2,7 +2,7 @@
 
 Nghe YouTube Music trên Windows 11 ngay cả khi đóng cửa sổ. Dùng widget nổi để chuyển bài, tạm dừng và chỉnh âm lượng.
 
-**[Tải YM Wrap cho Windows 11 x64 (ZIP)](https://github.com/nvtin1104/ytmr/raw/main/site/downloads/YM-Wrap-Windows-x64.zip)**
+**[Tải YM Wrap cho Windows 11 x64 (ZIP)](https://github.com/nvtin1104/ytmr/releases/latest/download/YM-Wrap-Windows-x64.zip)**
 
 <p>
   <img src="site/assets/widgets/vinyl.webp" width="47%" alt="Widget đĩa than">

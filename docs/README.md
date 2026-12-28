@@ -181,6 +181,18 @@ cargo build --release --locked
 
 Giữ `ytmr.exe` và `ytmr-host.exe` trong cùng thư mục.
 
+### Bản tải Windows x64
+
+Mỗi lần đẩy lên `main`, [Windows portable](https://github.com/nvtin1104/ytmr/actions/workflows/windows.yml) chạy kiểm thử và đóng gói trên Windows. Khi cả hai bước thành công và commit vẫn là đầu nhánh, GitHub xuất bản ZIP kèm mã nguồn và thông báo giấy phép. Nếu build lỗi, nút tải trên web và README vẫn trỏ đến [bản phát hành thành công gần nhất](https://github.com/nvtin1104/ytmr/releases/latest).
+
+Để chạy lại, mở workflow và chọn **Run workflow** trên `main`. Để tự đóng gói trên Windows x64, dùng PowerShell 7.3 trở lên trong bản sao Git sạch có cài thành phần `rust-docs`.
+
+```powershell
+pwsh packaging\portable.ps1
+```
+
+Gói tải nằm ở `target\portable\YM-Wrap-Windows-x64.zip`. Không cần đưa ZIP vào Git. Khi sửa nội dung website, chạy `npx wrangler deploy` từ thư mục gốc để cập nhật Cloudflare.
+
 ### Đăng ký ứng dụng trên máy phát triển
 
 Cài Windows SDK và Windows App Runtime 1.8, sau đó bật Developer Mode trong Settings.
