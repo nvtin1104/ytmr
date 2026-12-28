@@ -486,8 +486,10 @@ fn time_records() {
     looks::bind_drawings(&Look::get(&widget), &Waves::get(&widget));
     let mut player = Player::default();
     player.update(&App::get(&widget), playing.clone());
-    let mut style = WidgetStyle::default();
-    style.layout = widget::Layout::Vinyl;
+    let mut style = WidgetStyle {
+        layout: widget::Layout::Vinyl,
+        ..Default::default()
+    };
     style.background.kind = Backdrop::Cover;
     WidgetLook::get(&widget).set_shown(widgets::card(&style, None));
     widget.show().unwrap();

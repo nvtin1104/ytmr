@@ -1,8 +1,5 @@
 "use strict";
 
-// color.js and art.js share their renderers through this namespace.
-const YM = {};
-
 function setupVisualizer(audio, widget) {
   const art = widget.querySelector(".widget-art");
   const platter = art.querySelector(".platter");
@@ -108,7 +105,7 @@ function setupVisualizer(audio, widget) {
       width, height, ratio, bands: live ? spectrum.bands : YM.EXAMPLE,
       phase: seconds * .62, rotation: seconds * 2 * Math.PI / 13,
       colors: colors[effect],
-      opacity: effect === "bars" || effect === "mirror" ? 1.45 : 1, tall: 1,
+      opacity: effect === "bars" || effect === "mirror" ? 1.45 : 1,
     });
   }
 
@@ -124,7 +121,7 @@ function setupVisualizer(audio, widget) {
       const size = platter.clientWidth;
       YM.copy(platter, YM.record(size * ratio));
       // CSS pivots the arm around the bearing drawn at (92%, 11%).
-      YM.tonearm(arm, size, true, ratio);
+      YM.tonearm(arm, size, ratio);
     }
     draw();
   }

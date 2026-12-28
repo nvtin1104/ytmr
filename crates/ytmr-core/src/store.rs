@@ -171,9 +171,9 @@ pub(crate) mod tests {
         dir
     }
 
-    /// The `number`th example in the README.
+    /// The `number`th TOML example in the configuration guide.
     pub fn example(number: usize) -> String {
-        let readme = include_str!("../../../README.md").replace('\r', "");
+        let readme = include_str!("../../../docs/README.md").replace('\r', "");
         let start = readme.split("```toml\n").nth(number + 1).unwrap();
         start.split_once("```").unwrap().0.to_owned()
     }

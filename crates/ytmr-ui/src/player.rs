@@ -35,7 +35,6 @@ impl Player {
         self.state = state;
         self.at = Instant::now();
         let s = &self.state;
-        app.set_ready(s.ready);
         if s.ready {
             app.set_signed_in(s.signed_in);
         }

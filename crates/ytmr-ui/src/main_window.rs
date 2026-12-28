@@ -380,7 +380,6 @@ impl Controller {
     fn on_event(&mut self, event: Event) {
         match event {
             Event::Connected => {
-                self.app().set_connected(true);
                 if self.view.page.shelves.is_empty() {
                     self.load();
                 }
@@ -391,7 +390,6 @@ impl Controller {
             }
             Event::Refused => quit(),
             Event::Lost => {
-                self.app().set_connected(false);
                 self.player.state.playing = false;
                 wave::set_process(None);
                 self.show_waves();

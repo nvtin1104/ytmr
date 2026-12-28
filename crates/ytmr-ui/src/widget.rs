@@ -288,12 +288,11 @@ impl Controller {
 
     fn on_event(&mut self, event: Event) {
         match event {
-            Event::Connected => self.app().set_connected(true),
+            Event::Connected => {}
             Event::Lost => {
                 let mut state = self.player.state.clone();
                 state.playing = false;
                 self.player.update(&App::get(&self.window), state);
-                self.app().set_connected(false);
                 wave::set_process(None);
                 self.show_style();
             }
