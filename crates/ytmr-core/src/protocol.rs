@@ -226,6 +226,9 @@ pub enum Message {
     /// The process that plays the sound, for listening to it. `None` while the
     /// page is closed.
     Sound(Option<u32>),
+    /// Linux receives frequency levels directly from its browser.
+    #[cfg(target_os = "linux")]
+    Spectrum(Vec<f32>),
     /// `None` as long as the user has not chosen one.
     Language(Option<Language>),
     /// Another launch asked for this window.

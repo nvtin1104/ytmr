@@ -149,6 +149,7 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
         attributes.with_position(position)
     })?;
     let window = MainWindow::new()?;
+    crate::Icons::get(&window).set_linux(cfg!(target_os = "linux"));
     language::start(&App::get(&window));
     let host = link::connect(Role::Window, |event| {
         let _ = slint::invoke_from_event_loop(move || with(|c| c.on_event(event)));
@@ -431,6 +432,8 @@ impl Controller {
                 }
             }
             Message::Sound(process) => wave::set_process(process),
+            #[cfg(target_os = "linux")]
+            Message::Spectrum(bands) => crate::audio::Listener::receive(bands),
             Message::Language(chosen) => self.show_language(chosen),
             Message::Focus => raise(self.window.window()),
             Message::Close => quit(),

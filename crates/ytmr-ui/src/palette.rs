@@ -70,7 +70,7 @@ impl Palette {
         theme.set_background(self.background);
         theme.set_text(self.text);
         theme.set_on_accent(self.on_accent);
-        theme.set_font(look.text.font.as_str().into());
+        theme.set_font(crate::desktop::font(&look.text.font));
         theme.set_scale(look.text.size as f32 / 100.0);
         theme.set_radius(look.window.radius as f32);
     }

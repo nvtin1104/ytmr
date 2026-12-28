@@ -3,15 +3,15 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>YM Wrap – YouTube Music cho Windows 11</title>
-  <meta name="description" content="Nghe YouTube Music trên Windows 11 với YM Wrap. Tùy chỉnh giao diện, âm thanh và widget nổi. Đóng cửa sổ, nhạc vẫn phát.">
+  <title>YM Wrap – YouTube Music cho Windows và Linux</title>
+  <meta name="description" content="Nghe YouTube Music trên Windows và Linux với YM Wrap. Tùy chỉnh giao diện, âm thanh và widget nổi. Đóng cửa sổ, nhạc vẫn phát.">
   <meta name="theme-color" content="#faf9f5">
   <link rel="icon" href="icon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="landing.css?v=8f3e9147">
-  <script src="js/languages.js?v=e93eac13" defer></script>
+  <link rel="stylesheet" href="landing.css?v=e6d4d574">
+  <script src="js/languages.js?v=3c5449ef" defer></script>
   <script src="js/art.js?v=eb9ae275" defer></script>
   <script src="js/visualizer.js?v=37e42f11" defer></script>
-  <script src="js/landing.js?v=72fe3bef" defer></script>
+  <script src="js/landing.js?v=1ecb3dd8" defer></script>
 </head>
 <body id="top">
   <header class="wrap">
@@ -54,14 +54,19 @@
       <div class="copy">
         <p class="platform">
           <svg viewBox="0 0 20 20" class="solid" aria-hidden="true"><path d="M0 0h9.3v9.3H0zm10.7 0H20v9.3h-9.3zM0 10.7h9.3V20H0zm10.7 0H20V20h-9.3z"/></svg>
-          <span data-t="platform">Dành cho Windows 11 x64</span>
+          <svg viewBox="0 0 24 24" hidden aria-hidden="true"><rect x="2" y="4" width="20" height="14" rx="2"/><path d="M8 21h8m-4-3v3"/></svg>
+          <span data-t="platform">Windows 11 x64 · Linux x64</span>
         </p>
         <h1 id="intro">YouTube Music <em data-t="headline">theo gu của bạn.</em></h1>
         <p class="lead" data-t="lead">Nghe nhạc nền, tùy chỉnh âm thanh và chọn từ 10 giao diện có sẵn.</p>
         <div class="actions">
-          <a class="button primary" href="https://github.com/nvtin1104/ytmr/releases/latest/download/YM-Wrap-Windows-x64.zip" download>
+          <a class="button primary" data-os="Windows" href="https://github.com/nvtin1104/ytmr/releases/latest/download/YM-Wrap-Windows-x64.zip" download>
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
             <span data-t="download">Tải cho Windows</span>
+          </a>
+          <a class="button primary" data-os="Linux" href="https://github.com/nvtin1104/ytmr/releases/latest/download/YM-Wrap-Linux-amd64.deb" download>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></svg>
+            <span data-t="linuxDownload">Tải cho Linux (.deb)</span>
           </a>
           <button class="button unavailable" type="button" disabled hidden>
             <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5v.25"/></svg>

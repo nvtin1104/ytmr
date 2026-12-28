@@ -1,4 +1,4 @@
-name: Windows portable
+name: Windows and Linux releases
 
 on:
   push:
@@ -51,44 +51,95 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  linux:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    container: rust:1-bookworm
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Prepare Debian build environment
+        id: rust
+        run: |
+          set -euo pipefail
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          apt-get update -qq
+          apt-get install -y --no-install-recommends python3 zstd ca-certificates pkg-config libfontconfig1-dev cmake
+          echo "version=$(rustc --version)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: |
+            /usr/local/cargo/registry
+            target/release
+          key: linux-amd64-${{ steps.rust.outputs.version }}-${{ hashFiles('Cargo.lock', '**/Cargo.toml') }}
+      - name: Test and build Linux amd64 DEB
+        run: bash packaging/linux/build.sh
+      - name: Install package and test Qt bridge offline
+        env:
+          DEBIAN_FRONTEND: noninteractive
+        run: |
+          set -euo pipefail
+          apt-get install -y --no-install-recommends ./target/linux/YM-Wrap-Linux-amd64.deb dbus-x11 xauth xvfb
+          useradd --create-home ymtest
+          runuser -u ymtest -- ytmr --quit
+          runuser -u ymtest -- dbus-run-session -- xvfb-run -a python3 -B packaging/linux/check-browser.py
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: linux-amd64
+          path: target/linux/YM-Wrap-Linux-amd64.deb
+          if-no-files-found: error
+          retention-days: 7
+
   publish:
-    needs: windows
+    needs: [windows, linux]
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    concurrency: publish-windows-main
+    concurrency: publish-desktop-main
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          name: windows-x64
-      - name: Check ZIP and publish only the current main commit
+          merge-multiple: true
+      - name: Check both packages and publish only the current main commit
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           zip=YM-Wrap-Windows-x64.zip
-          unzip -tq "$zip"
-          unzip -p "$zip" README.txt | grep -F "$GITHUB_SHA"
-          unzip -p "$zip" source.zip > source.zip
-          unzip -tq source.zip
+          unzip -q "$zip" -d windows
+          grep -F "$GITHUB_SHA" windows/README.txt
+          unzip -tq windows/source.zip
           for file in ytmr.exe ytmr-host.exe LICENSE.txt RUST-LIBRARY.html THIRD-PARTY.txt; do
-            unzip -p "$zip" "$file" > "$file"
-            test -s "$file"
+            test -s "windows/$file"
           done
+          deb=YM-Wrap-Linux-amd64.deb
+          test "$(dpkg-deb -f "$deb" Architecture)" = amd64
+          dpkg-deb -x "$deb" linux
+          test "$(cat linux/usr/share/doc/ym-wrap/commit)" = "$GITHUB_SHA"
+          test -x linux/usr/bin/ytmr
+          test -x linux/usr/lib/ym-wrap/ytmr-host
+          tar -tzf linux/usr/share/doc/ym-wrap/source.tar.gz > /dev/null
           head=$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/main" --jq .object.sha)
           if [[ "$head" != "$GITHUB_SHA" ]]; then
             echo "A newer commit is on main. Keeping the current download."
             exit 0
           fi
           short=${GITHUB_SHA:0:8}
-          checksum=$(sha256sum "$zip" | cut -d' ' -f1)
-          gh release create "windows-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$zip" \
+          gh release create "desktop-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" "$zip" "$deb" \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --latest \
-            --title "YM Wrap · Windows x64 ($short)" \
+            --title "YM Wrap · Windows & Linux ($short)" \
             --notes "Windows 11 x64 · WebView2 Runtime
+          Linux amd64 · Debian 12 / Ubuntu 24.04 · \`sudo apt install ./YM-Wrap-Linux-amd64.deb\`
 
           [Mã nguồn](https://github.com/$GITHUB_REPOSITORY/tree/$GITHUB_SHA)
 
-          SHA-256 \`$checksum\`"
+          \`\`\`
+          $(sha256sum "$zip" "$deb")
+          \`\`\`"

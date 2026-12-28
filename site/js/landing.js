@@ -11,15 +11,28 @@ function detectOS({ userAgentData, userAgent, platform, maxTouchPoints }) {
   if (/\bCrOS\b|Chrome ?OS/i.test(system)) return "ChromeOS";
   if (/Windows|^Win(32|64)/i.test(system)) return "Windows";
   if (/Macintosh|MacIntel|Mac ?OS/i.test(system)) return "macOS";
-  if (/Linux/i.test(system)) return "Linux";
+  if (/Linux/i.test(system)) {
+    const arch = [platform, userAgent].join(" ");
+    if (/aarch64|arm64|armv\d/i.test(arch)) return "Linux ARM";
+    const other = arch.match(/i[3-6]86|riscv\w*|ppc64\w*|s390x/i);
+    if (other) return "Linux " + other[0];
+    return "Linux";
+  }
   return "";
 }
 
 const os = detectOS(navigator);
 const unavailable = document.querySelector(".actions .unavailable");
+for (const link of document.querySelectorAll(".actions a[download]")) {
+  if (link.dataset.os !== os) link.remove();
+}
+unavailable.hidden = !!document.querySelector(".actions a[download]");
+const platformLabel = document.querySelector(".platform span");
+if (os === "Linux") platformLabel.dataset.t = "linuxPlatform";
+if (os === "Windows") platformLabel.dataset.t = "windowsPlatform";
 if (os !== "Windows") {
-  document.querySelector(".actions a[download]").remove();
-  unavailable.hidden = false;
+  document.querySelector(".platform .solid").remove();
+  document.querySelector(".platform svg").removeAttribute("hidden");
 }
 
 const widget = document.querySelector("#widget");

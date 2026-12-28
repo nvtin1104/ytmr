@@ -43,6 +43,16 @@ pub const WAVES: [WaveStyle; 5] = [
 pub const WAVE_COLORS: [WaveColor; 3] = [WaveColor::Accent, WaveColor::Two, WaveColor::Cover];
 
 /// Offered before anything is searched for.
+#[cfg(target_os = "linux")]
+const FONTS: [&str; 6] = [
+    "DejaVu Sans",
+    "DejaVu Serif",
+    "Liberation Sans",
+    "Noto Sans",
+    "Ubuntu",
+    "Cantarell",
+];
+#[cfg(windows)]
 const FONTS: [&str; 6] = [
     "Segoe UI",
     "Cambria",
@@ -195,7 +205,7 @@ fn card(theme: &Theme, cover: Option<Color>) -> ThemeCard {
         background: colors.background,
         fade: colors.fade,
         text: colors.text,
-        font: theme.text.font.as_str().into(),
+        font: crate::desktop::font(&theme.text.font),
         radius: theme.window.radius as f32,
 
         backdrop: index_of(&BACKDROPS, &background.kind),

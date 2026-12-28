@@ -4,7 +4,7 @@
   'use strict';
   if (location.hostname !== 'music.youtube.com' || window !== window.top) return;
 
-  const host = window.chrome.webview;
+  const host = window.chrome?.webview ?? window.ymWrap;
   const send = (event, data = {}) => host.postMessage({ event, ...data });
   // Known problems are sent as codes; the host has the texts for them.
   const fail = (code) => { throw new Error(code); };
@@ -97,7 +97,7 @@
   // is silent outside the graph. Build it only when needed and keep it.
   function audioChain() {
     const element = video();
-    if (!element || (!chain && !needsChain())) return null;
+    if (!element || (!chain && !host.analyse && !needsChain())) return null;
     if (chain?.element === element) return chain;
     const context = chain?.context ?? new AudioContext({ latencyHint: 'playback' });
     const source = context.createMediaElementSource(element);
@@ -110,6 +110,7 @@
     const output = new GainNode(context, { gain: silent ? 0 : 1 });
     [source, preamp, bass, ...filters, compressor, fader, output, context.destination]
       .reduce((a, b) => (a.connect(b), b));
+    host.analyse?.(context, output);
     chain = { element, context, preamp, bass, filters, compressor, fader, output };
     return chain;
   }

@@ -19,8 +19,11 @@ toml = "1"
 ureq = { version = "3", default-features = false, features = ["rustls"] }
 ytmr-core = { path = "../ytmr-core" }
 
+[target.'cfg(target_os = "linux")'.dependencies]
+x11rb = "0.13"
+
 # Same version as in the host. For listening to what it plays, and for fonts.
-[dependencies.windows]
+[target.'cfg(windows)'.dependencies.windows]
 version = "0.62"
 features = [
     "Win32_Foundation",
@@ -34,10 +37,10 @@ features = [
 ]
 
 # The `implement` macro names this crate.
-[dependencies.windows-core]
+[target.'cfg(windows)'.dependencies.windows-core]
 version = "0.62"
 
-[dependencies.windows-sys]
+[target.'cfg(windows)'.dependencies.windows-sys]
 version = "0.61"
 features = [
     "Win32_Foundation",

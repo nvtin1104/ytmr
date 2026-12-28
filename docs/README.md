@@ -4,11 +4,11 @@
 
 ## Sử dụng
 
-Lần đầu mở, YM Wrap gợi ý ngôn ngữ của Windows nếu có bản dịch. Bạn có thể đổi trong mục **Ngôn ngữ** ở thanh bên. Ứng dụng hỗ trợ tiếng Việt, Anh, Nhật, Hàn và Tây Ban Nha.
+Lần đầu mở, YM Wrap gợi ý ngôn ngữ của hệ điều hành nếu có bản dịch. Bạn có thể đổi trong mục **Ngôn ngữ** ở thanh bên. Ứng dụng hỗ trợ tiếng Việt, Anh, Nhật, Hàn và Tây Ban Nha.
 
 ### Tài khoản
 
-Chọn **Đăng nhập** ở thanh bên, sau đó đăng nhập trên trang của Google. YM Wrap phát nhạc qua `music.youtube.com` trong WebView2. Cookie đăng nhập được lưu trong hồ sơ WebView2 trên máy.
+Chọn **Đăng nhập** ở thanh bên, sau đó đăng nhập trên trang của Google. YM Wrap phát nhạc qua `music.youtube.com` trong WebView2 trên Windows hoặc Qt WebEngine trên Linux. Cookie đăng nhập được lưu trong hồ sơ trình duyệt riêng trên máy.
 
 Bạn có thể đổi tài khoản, chuyển kênh hoặc đăng xuất trong mục **Tài khoản**. Đăng xuất xóa cookie trên máy này. Để thu hồi phiên đăng nhập trên các thiết bị khác, hãy dùng trang quản lý thiết bị của Google.
 
@@ -34,6 +34,8 @@ Chọn **Widget nổi** ở thanh bên để chỉnh kiểu. Bấm biểu tượ
 Bản ZIP có sẵn widget nổi. Thẻ trong bảng Widgets của Windows 11 (`Win` + `W`) cần [đăng ký ứng dụng hoặc cài gói MSIX](#biên-dịch-và-đóng-gói).
 
 ## Cấu hình
+
+Trên Linux, thư mục tương ứng với `%APPDATA%\ytmr` là `~/.config/ytmr`, còn `%LOCALAPPDATA%\ytmr` là `~/.local/share/ytmr`. YM Wrap tôn trọng `XDG_CONFIG_HOME` và `XDG_DATA_HOME`.
 
 Bạn có thể chỉnh âm thanh, giao diện và widget riêng biệt trong ứng dụng hoặc sửa các file TOML bên dưới. Các mục bỏ trống sẽ dùng giá trị mặc định. Tên file và thư mục vẫn là `ytmr` để giữ dữ liệu của các bản cũ.
 
@@ -172,6 +174,21 @@ Bản 0.3 tách giao diện khỏi playstyle cũ. Bản 0.5 lưu kiểu widget �
 
 ## Biên dịch và đóng gói
 
+### Linux x64
+
+Gói `YM-Wrap-Linux-amd64.deb` dành cho Debian 12 và Ubuntu 24.04 trên máy Intel hoặc AMD 64 bit. Mở terminal trong thư mục tải về và chạy các lệnh sau.
+
+```sh
+sudo apt install ./YM-Wrap-Linux-amd64.deb
+ytmr
+```
+
+Dùng `ytmr --widget` để mở widget và `ytmr --quit` để thoát cả trình phát nền. Trên Wayland, trình quản lý cửa sổ quyết định vị trí và độ trong suốt của widget. Các tính năng Win+W và bảng điều khiển đa phương tiện Windows chỉ có trên Windows.
+
+Để tạo gói từ mã nguồn, dùng bản sao Git sạch trên Debian 12 với Rust stable, `rust-docs`, `build-essential`, `cmake`, `pkg-config`, `libfontconfig1-dev`, `python3` và `dpkg`. Chạy `bash packaging/linux/build.sh` ở thư mục gốc. Script kiểm thử, biên dịch và tạo gói trong `target/linux/` kèm mã nguồn và giấy phép. Cài bằng `apt` để lấy cả Qt WebEngine và các phông chữ cần thiết.
+
+### Windows
+
 Dùng Windows 11, WebView2 Runtime và [Rust](https://rustup.rs) 1.95 trở lên với bộ công cụ MSVC. Chạy các lệnh PowerShell sau từ thư mục gốc của dự án.
 
 ```powershell
@@ -181,9 +198,9 @@ cargo build --release --locked
 
 Giữ `ytmr.exe` và `ytmr-host.exe` trong cùng thư mục.
 
-### Bản tải Windows x64
+### Tự động phát hành Windows và Linux
 
-Mỗi lần đẩy lên `main`, [Windows portable](https://github.com/nvtin1104/ytmr/actions/workflows/windows.yml) chạy kiểm thử và đóng gói trên Windows. Khi cả hai bước thành công và commit vẫn là đầu nhánh, GitHub xuất bản ZIP kèm mã nguồn và thông báo giấy phép. Nếu build lỗi, nút tải trên web và README vẫn trỏ đến [bản phát hành thành công gần nhất](https://github.com/nvtin1104/ytmr/releases/latest).
+Mỗi lần đẩy lên `main`, [GitHub Actions](https://github.com/nvtin1104/ytmr/actions/workflows/windows.yml) kiểm thử và đóng gói Windows và Linux. Khi cả hai thành công và commit vẫn là đầu nhánh, GitHub phát hành ZIP và DEB cùng nhau. Nếu build lỗi, nút tải trên web và README vẫn trỏ đến [bản phát hành thành công gần nhất](https://github.com/nvtin1104/ytmr/releases/latest).
 
 Để chạy lại, mở workflow và chọn **Run workflow** trên `main`. Để tự đóng gói trên Windows x64, dùng PowerShell 7.3 trở lên trong bản sao Git sạch có cài thành phần `rust-docs`.
 
@@ -237,7 +254,7 @@ ytmr-host.exe  (luôn chạy)            ytmr.exe  (chạy khi cần)
 | `crates/ytmr-ui/lang` | Bản dịch chữ trong các file `.slint` |
 | `crates/ytmr-core/src/language.rs` | Danh sách ngôn ngữ và mọi chữ còn lại |
 | `presets`, `themes`, `widgets` | Playstyle, giao diện và kiểu widget có sẵn |
-| `packaging` | Manifest, hình và script tạo gói MSIX |
+| `packaging` | Các script đóng gói ZIP, MSIX và DEB |
 
 Tiến trình nền quản lý trạng thái phát. Các cửa sổ gửi lệnh và hiển thị kết quả. YouTube Music quản lý hàng đợi, gợi ý và lịch sử nghe.
 

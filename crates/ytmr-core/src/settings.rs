@@ -34,7 +34,7 @@ impl Settings {
     }
 
     pub fn save(&self) -> io::Result<()> {
-        let path = file().ok_or_else(|| io::Error::other("APPDATA is not set"))?;
+        let path = file().ok_or_else(|| io::Error::other("Missing configuration directory"))?;
         if let Some(dir) = path.parent() {
             fs::create_dir_all(dir)?;
         }

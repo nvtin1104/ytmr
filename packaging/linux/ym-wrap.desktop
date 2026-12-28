@@ -1,0 +1,20 @@
+[Desktop Entry]
+Type=Application
+Name=YM Wrap
+Comment=YouTube Music desktop player
+Comment[vi]=Trình phát YouTube Music
+Exec=ytmr
+Icon=ym-wrap
+Terminal=false
+Categories=AudioVideo;Audio;Player;
+Actions=Widget;Quit;
+
+[Desktop Action Widget]
+Name=Floating widget
+Name[vi]=Widget nổi
+Exec=ytmr --widget
+
+[Desktop Action Quit]
+Name=Quit YM Wrap
+Name[vi]=Thoát hoàn toàn
+Exec=ytmr --quit

@@ -1,23 +1,31 @@
 //! Background host: owns the hidden YouTube Music page, the tray icon and the
-//! Windows media panel, and serves the UI processes over a named pipe.
+//! local IPC server. Platform code supplies the event loop and browser.
 
-#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod app;
+#[cfg(windows)]
 mod board;
+#[cfg(target_os = "linux")]
+mod linux;
+#[cfg(windows)]
 mod media;
 mod server;
+#[cfg(windows)]
 mod tray;
+#[cfg(windows)]
 mod webview;
 
 use std::{
-    cell::RefCell,
-    sync::mpsc::{Receiver, Sender, channel},
+    sync::mpsc::{Sender, channel},
     time::Duration,
 };
 
 use serde_json::Value;
+#[cfg(windows)]
+use std::{cell::RefCell, sync::mpsc::Receiver};
 use tokio::sync::mpsc::UnboundedSender;
+#[cfg(windows)]
 use windows::{
     Win32::{
         Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM},
@@ -52,16 +60,22 @@ pub enum Input {
     /// From the tray menu or the media panel.
     Local(Command),
     Tick,
+    #[cfg(target_os = "linux")]
+    Stop,
 }
 
 #[derive(Clone)]
 pub struct Inbox {
     tx: Sender<Input>,
+    #[cfg(windows)]
     window: isize,
 }
 
 impl Inbox {
     pub fn send(&self, input: Input) {
+        #[cfg(target_os = "linux")]
+        let _ = self.tx.send(input);
+        #[cfg(windows)]
         if self.tx.send(input).is_ok() {
             unsafe {
                 let _ = PostMessageW(
@@ -75,17 +89,47 @@ impl Inbox {
     }
 }
 
+#[cfg(target_os = "linux")]
+fn main() -> Result<()> {
+    let (tx, rx) = channel();
+    let inbox = Inbox { tx };
+    match server::start(inbox.clone()) {
+        Ok(()) => {}
+        Err(e) if e.kind() == std::io::ErrorKind::WouldBlock => return Ok(()),
+        Err(e) => return Err(e.into()),
+    }
+    let mut app = App::new(inbox, false)?;
+    let mut next = std::time::Instant::now() + Duration::from_secs(1);
+    loop {
+        if std::time::Instant::now() >= next {
+            app.handle(Input::Tick);
+            next = std::time::Instant::now() + Duration::from_secs(1);
+        }
+        match rx.recv_timeout(next.saturating_duration_since(std::time::Instant::now())) {
+            Ok(Input::Stop) | Err(std::sync::mpsc::RecvTimeoutError::Disconnected) => break,
+            Ok(input) => app.handle(input),
+            Err(std::sync::mpsc::RecvTimeoutError::Timeout) => {}
+        }
+    }
+    // Let connected windows receive Close before the socket shuts down.
+    std::thread::sleep(Duration::from_millis(100));
+    Ok(())
+}
+
+#[cfg(windows)]
 struct Pump {
     app: App,
     rx: Receiver<Input>,
 }
 
+#[cfg(windows)]
 thread_local! {
     static PUMP: RefCell<Option<Pump>> = const { RefCell::new(None) };
 }
 
 /// Creating a WebView runs a nested message loop that can land here again. The
 /// inner call then finds the state borrowed and leaves its input to the outer.
+#[cfg(windows)]
 fn pump() {
     PUMP.with(|cell| {
         let Ok(mut pump) = cell.try_borrow_mut() else {
@@ -99,6 +143,7 @@ fn pump() {
     });
 }
 
+#[cfg(windows)]
 fn main() -> Result<()> {
     unsafe {
         SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2)?;
@@ -153,6 +198,7 @@ fn main() -> Result<()> {
 
 /// Never shown. The media panel and the tray need a top-level window that
 /// outlives the page's window.
+#[cfg(windows)]
 fn control_window() -> Result<HWND> {
     unsafe {
         let instance = HINSTANCE(GetModuleHandleW(None)?.0);
@@ -182,6 +228,7 @@ fn control_window() -> Result<HWND> {
     }
 }
 
+#[cfg(windows)]
 extern "system" fn control_proc(hwnd: HWND, msg: u32, wparam: WPARAM, lparam: LPARAM) -> LRESULT {
     match msg {
         WM_APP => {

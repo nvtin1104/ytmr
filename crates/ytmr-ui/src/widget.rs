@@ -3,6 +3,8 @@
 use std::{cell::RefCell, collections::BTreeMap, fs, path::PathBuf, time::Duration};
 
 use serde::{Deserialize, Serialize};
+#[cfg(windows)]
+use slint::winit_030::winit::platform::windows::{WindowAttributesExtWindows, WindowExtWindows};
 use slint::{
     ComponentHandle, Global, LogicalSize, Timer, TimerMode,
     winit_030::{
@@ -10,11 +12,9 @@ use slint::{
         winit::{
             dpi::{PhysicalPosition, PhysicalSize},
             event::WindowEvent,
-            platform::windows::{WindowAttributesExtWindows, WindowExtWindows},
         },
     },
 };
-use windows_sys::Win32::Foundation::RECT;
 use ytmr_core::{
     paths,
     protocol::{Command, Message, Role},
@@ -113,7 +113,7 @@ impl Settings {
 /// Where a window goes when its size changes, away from the edges of the screen
 /// it is nearest to.
 fn grown(
-    area: &RECT,
+    area: &desktop::Area,
     position: PhysicalPosition<i32>,
     old: PhysicalSize<i32>,
     new: PhysicalSize<i32>,
@@ -166,14 +166,18 @@ pub fn run() -> Result<(), Box<dyn std::error::Error>> {
     let style = style_from_disk();
     let size = settings.size(&style);
     let position = settings.start(size);
+    #[cfg(windows)]
     let corners = desktop::corners(style.window.radius);
     desktop::select_backend(move |attributes| {
-        attributes
-            .with_position(position)
+        let attributes = attributes.with_position(position);
+        #[cfg(windows)]
+        let attributes = attributes
             .with_skip_taskbar(true)
-            .with_corner_preference(corners)
+            .with_corner_preference(corners);
+        attributes
     })?;
     let window = WidgetWindow::new()?;
+    crate::Icons::get(&window).set_linux(cfg!(target_os = "linux"));
     language::start(&App::get(&window));
     WidgetLook::get(&window).set_shown(widgets::card(&style, None));
     window
@@ -304,6 +308,8 @@ impl Controller {
                 }
                 Message::Widget(style) => self.use_style(style),
                 Message::Sound(process) => wave::set_process(process),
+                #[cfg(target_os = "linux")]
+                Message::Spectrum(bands) => crate::audio::Listener::receive(bands),
                 Message::Language(chosen) => {
                     language::show(&self.app(), chosen);
                     self.player.show_position(&self.app());
@@ -329,6 +335,7 @@ impl Controller {
         let old = std::mem::replace(&mut self.style, style);
         let window = &self.style.window;
         desktop::set_opacity(self.window.window(), window.opacity);
+        #[cfg(windows)]
         self.window.window().with_winit_window(|w| {
             w.set_corner_preference(desktop::corners(window.radius));
         });
@@ -432,7 +439,7 @@ mod tests {
 
     #[test]
     fn grows_away_from_the_edge() {
-        let area = RECT {
+        let area = desktop::Area {
             left: 0,
             top: 0,
             right: 1000,

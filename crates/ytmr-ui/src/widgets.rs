@@ -80,7 +80,7 @@ pub fn card(style: &WidgetStyle, cover: Option<Color>) -> WidgetCard {
         background: colors.background,
         fade: colors.fade,
         text: colors.text,
-        font: style.text.font.as_str().into(),
+        font: crate::desktop::font(&style.text.font),
         text_size: style.text.size as f32,
         radius: window.radius as f32,
 

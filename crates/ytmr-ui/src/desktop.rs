@@ -4,16 +4,26 @@ use slint::{
     PlatformError,
     winit_030::winit::{
         dpi::{PhysicalPosition, PhysicalSize},
-        platform::windows::CornerPreference,
         window::WindowAttributes,
     },
 };
+#[cfg(target_os = "linux")]
+#[path = "desktop_linux.rs"]
+mod linux;
+#[cfg(target_os = "linux")]
+pub use linux::*;
+#[cfg(windows)]
+use slint::winit_030::winit::platform::windows::CornerPreference;
+#[cfg(windows)]
 use windows::{
     Win32::Graphics::DirectWrite::{
         DWRITE_FACTORY_TYPE_SHARED, DWriteCreateFactory, IDWriteFactory,
     },
     core::{BOOL, w},
 };
+#[cfg(windows)]
+pub use windows_sys::Win32::Foundation::RECT as Area;
+#[cfg(windows)]
 use windows_sys::Win32::{
     Foundation::{HWND, POINT, RECT},
     Graphics::Gdi::{GetMonitorInfoW, MONITOR_DEFAULTTONULL, MONITORINFO, MonitorFromPoint},
@@ -29,6 +39,13 @@ use windows_sys::Win32::{
         },
     },
 };
+
+pub fn font(name: &str) -> slint::SharedString {
+    if cfg!(target_os = "linux") && name == "Segoe UI" {
+        return "DejaVu Sans".into();
+    }
+    name.into()
+}
 
 /// Draws on the CPU. A graphics driver alone would take over 100 MB of memory,
 /// several times more than everything else in the window.
@@ -48,22 +65,26 @@ pub fn select_backend(
 
 /// Lets the host put its window in front. Windows only allows that if the
 /// process that was last used agrees.
+#[cfg(windows)]
 pub fn let_others_take_focus() {
     unsafe { AllowSetForegroundWindow(ASFW_ANY) };
 }
 
 /// Main screen without the taskbar, in physical pixels.
+#[cfg(windows)]
 pub fn work_area() -> RECT {
     let mut area = RECT::default();
     unsafe { SystemParametersInfoW(SPI_GETWORKAREA, 0, (&raw mut area).cast(), 0) };
     area
 }
 
+#[cfg(windows)]
 pub fn scale() -> f64 {
     f64::from(unsafe { GetDpiForSystem() }) / 96.0
 }
 
 /// The same for the screen that shows this point.
+#[cfg(windows)]
 pub fn scale_at(x: i32, y: i32) -> f64 {
     let (mut across, mut down) = (0, 0);
     let found = unsafe {
@@ -92,6 +113,7 @@ pub fn centered(width: f64, height: f64) -> PhysicalPosition<i32> {
 }
 
 /// Usable part of the screen that shows this point, if any does.
+#[cfg(windows)]
 pub fn screen_at(x: i32, y: i32) -> Option<RECT> {
     let mut info = MONITORINFO {
         cbSize: size_of::<MONITORINFO>() as u32,
@@ -106,7 +128,7 @@ pub fn screen_at(x: i32, y: i32) -> Option<RECT> {
 
 /// Moves a rectangle by as little as possible to be fully in `area`.
 pub fn inside(
-    area: &RECT,
+    area: &Area,
     position: PhysicalPosition<i32>,
     size: PhysicalSize<i32>,
 ) -> PhysicalPosition<i32> {
@@ -116,6 +138,7 @@ pub fn inside(
     )
 }
 
+#[cfg(windows)]
 fn handle(window: &slint::Window) -> Option<HWND> {
     use slint::winit_030::{WinitWindowAccessor, winit::raw_window_handle::*};
     window
@@ -136,6 +159,7 @@ pub fn is_minimized(window: &slint::Window) -> bool {
 
 /// How to round a window. Windows knows only two kinds of round corners, of 8 and
 /// of 4 pixels.
+#[cfg(windows)]
 pub fn corners(radius: u32) -> CornerPreference {
     match radius {
         0..=1 => CornerPreference::DoNotRound,
@@ -145,6 +169,7 @@ pub fn corners(radius: u32) -> CornerPreference {
 }
 
 /// Lets what is behind the window show through.
+#[cfg(windows)]
 pub fn set_opacity(window: &slint::Window, percent: u32) {
     let Some(hwnd) = handle(window) else { return };
     unsafe {
@@ -162,6 +187,7 @@ pub fn set_opacity(window: &slint::Window, percent: u32) {
 }
 
 /// Names of all font families, as the text renderer knows them.
+#[cfg(windows)]
 pub fn fonts() -> Vec<String> {
     fn read() -> windows::core::Result<Vec<String>> {
         let mut names = Vec::new();
@@ -194,6 +220,7 @@ pub fn fonts() -> Vec<String> {
 
 /// Has the user pick a picture. Returns when the dialog closed, so not for the
 /// UI thread.
+#[cfg(windows)]
 pub fn pick_picture() -> Option<std::path::PathBuf> {
     use std::os::windows::ffi::OsStringExt;
     let kinds: Vec<u16> = "JPG, PNG, WebP\0*.jpg;*.jpeg;*.png;*.webp\0\0"
@@ -220,6 +247,7 @@ mod tests {
     use super::*;
 
     #[test]
+    #[cfg(windows)]
     fn finds_the_fonts_of_windows() {
         let fonts = fonts();
         assert!(fonts.iter().any(|f| f == "Segoe UI"), "{fonts:?}");
@@ -228,7 +256,7 @@ mod tests {
 
     #[test]
     fn keeps_windows_on_the_screen() {
-        let area = RECT {
+        let area = Area {
             left: 0,
             top: 0,
             right: 1000,

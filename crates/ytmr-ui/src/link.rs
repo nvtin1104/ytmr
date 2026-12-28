@@ -1,15 +1,19 @@
 //! Connection to the host. Starts the host when it is not running and
 //! reconnects when it goes away.
 
-use std::{os::windows::process::CommandExt, time::Duration};
+use std::time::Duration;
+
+#[cfg(target_os = "linux")]
+use tokio::net::UnixStream as Connection;
+#[cfg(windows)]
+use tokio::net::windows::named_pipe::{ClientOptions, NamedPipeClient as Connection};
 
 use tokio::{
     io::{AsyncBufReadExt, AsyncWriteExt, BufReader},
-    net::windows::named_pipe::{ClientOptions, NamedPipeClient},
     sync::mpsc::{UnboundedReceiver, UnboundedSender, unbounded_channel},
 };
 use ytmr_core::{
-    paths::pipe_name,
+    paths,
     protocol::{Command, Message, Request, Role},
 };
 
@@ -58,10 +62,17 @@ pub fn connect(role: Role, deliver: impl Fn(Event) + Send + 'static) -> Host {
     Host(tx)
 }
 
-async fn open() -> NamedPipeClient {
+async fn open() -> Connection {
     let mut tries = 0u32;
     loop {
-        match ClientOptions::new().open(pipe_name()) {
+        #[cfg(windows)]
+        let connection = ClientOptions::new().open(paths::pipe_name());
+        #[cfg(target_os = "linux")]
+        let connection = match paths::socket() {
+            Ok(path) => Connection::connect(path).await,
+            Err(e) => Err(e),
+        };
+        match connection {
             Ok(pipe) => return pipe,
             Err(_) => {
                 // Give a freshly started host time before starting another. An
@@ -77,16 +88,24 @@ async fn open() -> NamedPipeClient {
 }
 
 fn start_host() {
-    const DETACHED_PROCESS: u32 = 0x8;
     if let Ok(exe) = std::env::current_exe() {
-        let _ = std::process::Command::new(exe.with_file_name("ytmr-host.exe"))
-            .creation_flags(DETACHED_PROCESS)
-            .spawn();
+        let mut command = std::process::Command::new(
+            exe.with_file_name(format!("ytmr-host{}", std::env::consts::EXE_SUFFIX)),
+        );
+        #[cfg(windows)]
+        std::os::windows::process::CommandExt::creation_flags(&mut command, 0x8); // DETACHED_PROCESS
+        #[cfg(target_os = "linux")]
+        std::os::unix::process::CommandExt::process_group(&mut command, 0);
+        if let Ok(mut child) = command.spawn() {
+            std::thread::spawn(move || {
+                let _ = child.wait();
+            });
+        }
     }
 }
 
 async fn serve(
-    pipe: NamedPipeClient,
+    pipe: Connection,
     role: Role,
     requests: &mut UnboundedReceiver<Request>,
     deliver: &impl Fn(Event),

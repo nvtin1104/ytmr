@@ -22,33 +22,36 @@ export global Theme {
     out property <length> small-radius: min(root.radius, 10px);
 }
 
-// Glyphs from the icon font that ships with Windows 10 and 11.
+// Font Awesome 4 on Linux, Segoe Fluent Icons on Windows.
 export global Icons {
-    out property <string> font: "Segoe Fluent Icons";
-    out property <string> play: "\u{E768}";
-    out property <string> pause: "\u{E769}";
-    out property <string> next: "\u{E893}";
-    out property <string> previous: "\u{E892}";
-    out property <string> shuffle: "\u{E8B1}";
-    out property <string> repeat: "\u{E8EE}";
-    out property <string> repeat-one: "\u{E8ED}";
-    out property <string> volume: "\u{E767}";
-    out property <string> mute: "\u{E74F}";
-    out property <string> heart: "\u{EB51}";
-    out property <string> heart-full: "\u{EB52}";
-    out property <string> more: "\u{E712}";
-    out property <string> search: "\u{E721}";
-    out property <string> home: "\u{E80F}";
-    out property <string> library: "\u{E8F1}";
-    out property <string> back: "\u{E72B}";
-    out property <string> close: "\u{E8BB}";
-    out property <string> queue: "\u{E8FD}";
-    out property <string> person: "\u{E77B}";
-    out property <string> music: "\u{EC4F}";
-    out property <string> palette: "\u{E790}";
-    out property <string> globe: "\u{E774}";
-    out property <string> sound: "\u{E9E9}";
-    out property <string> widget: "\u{E8A7}";
-    out property <string> show: "\u{E890}";
-    out property <string> timer: "\u{E916}";
+    in-out property <bool> linux: false;
+    out property <string> font: linux ? "FontAwesome" : "Segoe Fluent Icons";
+    out property <string> left: linux ? "\u{F104}" : "\u{E76B}";
+    out property <string> right: linux ? "\u{F105}" : "\u{E76C}";
+    out property <string> play: linux ? "\u{F04b}" : "\u{E768}";
+    out property <string> pause: linux ? "\u{F04c}" : "\u{E769}";
+    out property <string> next: linux ? "\u{F051}" : "\u{E893}";
+    out property <string> previous: linux ? "\u{F048}" : "\u{E892}";
+    out property <string> shuffle: linux ? "\u{F074}" : "\u{E8B1}";
+    out property <string> repeat: linux ? "\u{F01e}" : "\u{E8EE}";
+    out property <string> repeat-one: linux ? "\u{F176}" : "\u{E8ED}";
+    out property <string> volume: linux ? "\u{F028}" : "\u{E767}";
+    out property <string> mute: linux ? "\u{F026}" : "\u{E74F}";
+    out property <string> heart: linux ? "\u{F08a}" : "\u{EB51}";
+    out property <string> heart-full: linux ? "\u{F004}" : "\u{EB52}";
+    out property <string> more: linux ? "\u{F141}" : "\u{E712}";
+    out property <string> search: linux ? "\u{F002}" : "\u{E721}";
+    out property <string> home: linux ? "\u{F015}" : "\u{E80F}";
+    out property <string> library: linux ? "\u{F02d}" : "\u{E8F1}";
+    out property <string> back: linux ? "\u{F060}" : "\u{E72B}";
+    out property <string> close: linux ? "\u{F00d}" : "\u{E8BB}";
+    out property <string> queue: linux ? "\u{F03a}" : "\u{E8FD}";
+    out property <string> person: linux ? "\u{F007}" : "\u{E77B}";
+    out property <string> music: linux ? "\u{F001}" : "\u{EC4F}";
+    out property <string> palette: linux ? "\u{F1fc}" : "\u{E790}";
+    out property <string> globe: linux ? "\u{F0ac}" : "\u{E774}";
+    out property <string> sound: linux ? "\u{F1de}" : "\u{E9E9}";
+    out property <string> widget: linux ? "\u{F009}" : "\u{E8A7}";
+    out property <string> show: linux ? "\u{F06e}" : "\u{E890}";
+    out property <string> timer: linux ? "\u{F017}" : "\u{E916}";
 }

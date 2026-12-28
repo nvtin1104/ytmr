@@ -140,7 +140,7 @@ header { padding-block: 31px; justify-content: space-between; }
 .button:hover { color: var(--ink); border-color: var(--ink); background: #ffffff8c; }
 .primary { background: var(--ink); color: white; border-color: var(--ink); }
 .primary:hover, #play:hover { background: #353533; color: white; transform: translateY(-2px); }
-.button[hidden] { display: none; }
+.button[hidden], .platform svg[hidden] { display: none; }
 .button.unavailable {
   color: #55534d;
   background: #efeee9;

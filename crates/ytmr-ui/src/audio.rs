@@ -1,17 +1,21 @@
 //! Hears what the host plays, for the waves. Windows hands out the sound of one
 //! program and those it started; nothing else is heard, and nothing is kept.
 
+#[cfg(any(windows, test))]
+use std::f32::consts::TAU;
+use std::time::{Duration, Instant};
+
+#[cfg(windows)]
 use std::{
-    f32::consts::TAU,
     mem::ManuallyDrop,
     sync::{
         Arc, Mutex,
         atomic::{AtomicBool, Ordering},
         mpsc::{Sender, channel},
     },
-    time::{Duration, Instant},
 };
 
+#[cfg(windows)]
 use windows::{
     Win32::{
         Foundation::{CloseHandle, WAIT_OBJECT_0},
@@ -30,12 +34,15 @@ use windows::{
     core::{Interface, Ref, Result, implement},
 };
 
+#[cfg(any(windows, test))]
 const RATE: u32 = 48_000;
 /// Samples looked at together; a power of two.
+#[cfg(any(windows, test))]
 const WINDOW: usize = 2048;
 /// Frequency bands of a [`Spectrum`].
 pub const BANDS: usize = 48;
 
+#[cfg(windows)]
 struct Heard {
     /// The latest samples, oldest at `next`.
     samples: [f32; WINDOW],
@@ -44,11 +51,13 @@ struct Heard {
 }
 
 /// Listens until it is dropped. If Windows refuses, there is only silence.
+#[cfg(windows)]
 pub struct Listener {
     heard: Arc<Mutex<Heard>>,
     stop: Arc<AtomicBool>,
 }
 
+#[cfg(windows)]
 impl Listener {
     pub fn start(process: u32) -> Self {
         let heard = Arc::new(Mutex::new(Heard {
@@ -80,15 +89,18 @@ impl Listener {
     }
 }
 
+#[cfg(windows)]
 impl Drop for Listener {
     fn drop(&mut self) {
         self.stop.store(true, Ordering::Relaxed);
     }
 }
 
+#[cfg(windows)]
 #[implement(IActivateAudioInterfaceCompletionHandler)]
 struct Activated(Sender<()>);
 
+#[cfg(windows)]
 impl IActivateAudioInterfaceCompletionHandler_Impl for Activated_Impl {
     fn ActivateCompleted(&self, _: Ref<IActivateAudioInterfaceAsyncOperation>) -> Result<()> {
         let _ = self.0.send(());
@@ -96,6 +108,7 @@ impl IActivateAudioInterfaceCompletionHandler_Impl for Activated_Impl {
     }
 }
 
+#[cfg(windows)]
 fn open(process: u32) -> Result<IAudioClient> {
     let mut parameters = AUDIOCLIENT_ACTIVATION_PARAMS {
         ActivationType: AUDIOCLIENT_ACTIVATION_TYPE_PROCESS_LOOPBACK,
@@ -140,6 +153,7 @@ fn open(process: u32) -> Result<IAudioClient> {
     }
 }
 
+#[cfg(windows)]
 fn listen(process: u32, heard: &Mutex<Heard>, stop: &AtomicBool) -> Result<()> {
     const CHANNELS: u16 = 2;
     const FRAME: u16 = CHANNELS * 4;
@@ -180,6 +194,7 @@ fn listen(process: u32, heard: &Mutex<Heard>, stop: &AtomicBool) -> Result<()> {
     }
 }
 
+#[cfg(windows)]
 unsafe fn drain(capture: &IAudioCaptureClient, heard: &Mutex<Heard>) -> Result<()> {
     unsafe {
         while capture.GetNextPacketSize()? > 0 {
@@ -202,6 +217,36 @@ unsafe fn drain(capture: &IAudioCaptureClient, heard: &Mutex<Heard>) -> Result<(
         }
     }
     Ok(())
+}
+
+// QtWebEngine measures this page's Web Audio output only. No access to the
+// microphone or the desktop mix is necessary.
+#[cfg(target_os = "linux")]
+pub struct Listener;
+
+#[cfg(target_os = "linux")]
+thread_local! {
+    static LATEST: std::cell::Cell<Option<(Instant, [f32; BANDS])>> = const { std::cell::Cell::new(None) };
+}
+
+#[cfg(target_os = "linux")]
+impl Listener {
+    pub fn start(_: u32) -> Self {
+        Self
+    }
+
+    pub fn receive(bands: Vec<f32>) {
+        if let Ok(levels) = bands.try_into() {
+            LATEST.set(Some((Instant::now(), levels)));
+        }
+    }
+
+    fn levels(&self) -> [f32; BANDS] {
+        LATEST
+            .get()
+            .filter(|(at, _)| at.elapsed() < Duration::from_millis(250))
+            .map_or([f32::NEG_INFINITY; BANDS], |(_, bands)| bands)
+    }
 }
 
 /// How strong each band is right now, from 0 to 1, moving smoothly.
@@ -231,7 +276,10 @@ impl Spectrum {
     /// listener the bands sink to rest.
     pub fn update(&mut self, listener: Option<&Listener>, seconds: f32, smooth: f32) {
         let found = match listener {
+            #[cfg(windows)]
             Some(listener) => levels(&listener.samples()),
+            #[cfg(target_os = "linux")]
+            Some(listener) => listener.levels(),
             None => [f32::NEG_INFINITY; BANDS],
         };
         self.follow(&found, seconds, smooth);
@@ -259,6 +307,7 @@ impl Spectrum {
 }
 
 /// Middle of a band in Hz; evenly spaced to the ear.
+#[cfg(any(windows, test))]
 fn center(band: f32) -> f32 {
     const LOW: f32 = 45.0;
     const HIGH: f32 = 13_000.0;
@@ -266,6 +315,7 @@ fn center(band: f32) -> f32 {
 }
 
 /// Strength of each band in dB. Higher ones are lifted, as music has less there.
+#[cfg(any(windows, test))]
 fn levels(samples: &[f32; WINDOW]) -> [f32; BANDS] {
     let mut re = [0.0; WINDOW];
     let mut im = [0.0; WINDOW];
@@ -297,6 +347,7 @@ fn levels(samples: &[f32; WINDOW]) -> [f32; BANDS] {
 }
 
 /// Fast Fourier transform in place.
+#[cfg(any(windows, test))]
 fn transform(re: &mut [f32; WINDOW], im: &mut [f32; WINDOW]) {
     let bits = WINDOW.trailing_zeros();
     for i in 0..WINDOW {
@@ -370,6 +421,7 @@ mod tests {
     /// Shows what a running program plays: set `YTMR_LISTEN_TO` to its number and
     /// run with `--ignored --nocapture`.
     #[test]
+    #[cfg(windows)]
     #[ignore = "needs a program that plays something"]
     fn hears_another_program() {
         let process = std::env::var("YTMR_LISTEN_TO").unwrap().parse().unwrap();

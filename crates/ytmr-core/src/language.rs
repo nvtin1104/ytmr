@@ -51,11 +51,23 @@ impl Language {
         }
     }
 
+    #[cfg(windows)]
     /// The language Windows is shown in, or English if we do not have it.
     pub fn system() -> Self {
         Self::from_windows(GetUserDefaultUILanguage())
     }
 
+    #[cfg(target_os = "linux")]
+    pub fn system() -> Self {
+        ["LC_ALL", "LC_MESSAGES", "LANG"]
+            .into_iter()
+            .filter_map(|k| std::env::var(k).ok())
+            .find(|v| !v.is_empty())
+            .and_then(|v| Self::from_code(v.split(['_', '.', '-', '@']).next()?))
+            .unwrap_or(Self::En)
+    }
+
+    #[cfg(windows)]
     fn from_windows(id: u16) -> Self {
         // The other bits tell the region.
         match id & 0x3ff {
@@ -96,6 +108,7 @@ pub fn texts() -> &'static Texts {
     current().texts()
 }
 
+#[cfg(windows)]
 #[link(name = "kernel32")]
 unsafe extern "system" {
     safe fn GetUserDefaultUILanguage() -> u16;
@@ -585,6 +598,7 @@ mod tests {
     }
 
     #[test]
+    #[cfg(windows)]
     fn languages_of_windows() {
         for (id, language) in [
             (0x0409, Language::En),

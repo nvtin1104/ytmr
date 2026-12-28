@@ -203,7 +203,7 @@ component CardStrip inherits Rectangle {
     if strip.content-x < 0: IconButton {
         x: 4px;
         y: 66px;
-        icon: "\u{E76B}";
+        icon: Icons.left;
         label: @tr("Scroll left");
         filled: true;
         size: 32px;
@@ -212,7 +212,7 @@ component CardStrip inherits Rectangle {
     if strip.content-x > strip.width - strip.content-width: IconButton {
         x: root.width - 36px;
         y: 66px;
-        icon: "\u{E76C}";
+        icon: Icons.right;
         label: @tr("Scroll right");
         filled: true;
         size: 32px;

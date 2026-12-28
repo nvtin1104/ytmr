@@ -2,13 +2,13 @@
 
 use std::{
     collections::HashMap,
-    os::windows::process::CommandExt,
     path::PathBuf,
     time::{Duration, Instant},
 };
 
 use serde_json::{Value, json};
 use tokio::sync::mpsc::UnboundedSender;
+#[cfg(windows)]
 use windows::Win32::{
     Foundation::HWND,
     UI::WindowsAndMessaging::{ASFW_ANY, AllowSetForegroundWindow, PostQuitMessage},
@@ -26,11 +26,13 @@ use ytmr_core::{
     widget::{self, WidgetStyle},
 };
 
+#[cfg(target_os = "linux")]
+use crate::linux::{Tray, WebView};
+use crate::{Inbox, Input, Result, server::ClientId};
+#[cfg(windows)]
 use crate::{
-    Inbox, Input, Result,
     board::{self, Board},
     media::MediaPanel,
-    server::ClientId,
     tray::Tray,
     webview::WebView,
 };
@@ -39,6 +41,7 @@ use crate::{
 const IDLE: Duration = Duration::from_secs(10 * 60);
 /// How long a host that was only started to fill the Widgets board stays after
 /// the board closed.
+#[cfg(windows)]
 const BOARD_LINGER: Duration = Duration::from_secs(60);
 const REPLY_TIMEOUT: Duration = Duration::from_secs(30);
 /// Give up restarting a page that crashes this often within a minute.
@@ -74,9 +77,12 @@ struct Restore {
 pub struct App {
     inbox: Inbox,
     tray: Tray,
+    #[cfg(windows)]
     media: Option<MediaPanel>,
+    #[cfg(windows)]
     board: Option<Board>,
     /// Set while nothing but the board has asked for this host.
+    #[cfg(windows)]
     only_for_board: Option<Instant>,
 
     view: Option<WebView>,
@@ -107,7 +113,7 @@ pub struct App {
 impl App {
     /// `for_board`: Windows only needs something to show on the Widgets board, so
     /// the page stays closed until a button is pressed.
-    pub fn new(window: HWND, inbox: Inbox, for_board: bool) -> Result<Self> {
+    pub fn new(#[cfg(windows)] window: HWND, inbox: Inbox, for_board: bool) -> Result<Self> {
         let mut settings = Settings::load();
         settings
             .language()
@@ -131,8 +137,11 @@ impl App {
         let mut app = Self {
             tray: Tray::new(inbox.clone())?,
             // Playback works without the panel, so do not fail over it.
+            #[cfg(windows)]
             media: MediaPanel::new(window, inbox.clone()).ok(),
+            #[cfg(windows)]
             board: board::packaged().then(|| Board::start(inbox.clone())),
+            #[cfg(windows)]
             only_for_board: for_board.then(Instant::now),
             inbox,
             view: None,
@@ -164,6 +173,7 @@ impl App {
         Ok(app)
     }
 
+    #[cfg(windows)]
     pub fn close(mut self) {
         let state = self.snapshot();
         if let Some(board) = self.board.take() {
@@ -177,7 +187,10 @@ impl App {
             Input::PageCrashed(number) if number == self.view_number => self.on_crash(),
             Input::Page(..) | Input::PageCrashed(_) => {}
             Input::Connected(id, tx) => {
-                self.only_for_board = None;
+                #[cfg(windows)]
+                {
+                    self.only_for_board = None;
+                }
                 self.clients.insert(
                     id,
                     Client {
@@ -192,11 +205,16 @@ impl App {
             }
             Input::Request(client, request) => self.on_request(client, request),
             Input::Local(command) => {
-                self.only_for_board = None;
+                #[cfg(windows)]
+                {
+                    self.only_for_board = None;
+                }
                 // Nobody is waiting for this answer.
                 let _ = self.run(0, 0, command);
             }
             Input::Tick => self.on_tick(),
+            #[cfg(target_os = "linux")]
+            Input::Stop => unreachable!("consumed by host loop"),
         }
     }
 
@@ -253,6 +271,7 @@ impl App {
 
     fn focus(&self, client: ClientId) {
         // Windows only lets a process take focus if the last active one agrees.
+        #[cfg(windows)]
         unsafe {
             let _ = AllowSetForegroundWindow(ASFW_ANY);
         }
@@ -516,7 +535,12 @@ impl App {
             }
             Command::Quit => {
                 self.broadcast(Message::Close);
-                unsafe { PostQuitMessage(0) };
+                #[cfg(windows)]
+                unsafe {
+                    PostQuitMessage(0)
+                };
+                #[cfg(target_os = "linux")]
+                self.inbox.send(Input::Stop);
                 return done;
             }
         };
@@ -530,7 +554,7 @@ impl App {
     fn wake(&mut self) -> Result<()> {
         if self.view.is_none() {
             let folder = paths::local_dir()
-                .ok_or("LOCALAPPDATA is not set")?
+                .ok_or("Missing application data directory")?
                 .join("webview");
             self.page_ready = false;
             self.paused_since = Some(Instant::now());
@@ -538,7 +562,10 @@ impl App {
             self.view = Some(WebView::create(
                 &folder,
                 self.view_number,
+                #[cfg(windows)]
                 self.inbox.clone(),
+                #[cfg(target_os = "linux")]
+                &self.tray,
             )?);
             self.broadcast(Message::Sound(self.sound()));
         }
@@ -665,6 +692,14 @@ impl App {
 
     fn on_page(&mut self, mut message: Value) {
         match message["event"].as_str() {
+            #[cfg(target_os = "linux")]
+            Some("spectrum") => {
+                if let Ok(bands) = serde_json::from_value::<Vec<f32>>(message["bands"].take())
+                    && bands.len() == 48
+                {
+                    self.broadcast(Message::Spectrum(bands));
+                }
+            }
             Some("ready") => {
                 self.page_ready = true;
                 let _ = self.post_language();
@@ -774,9 +809,11 @@ impl App {
         }
         let state = self.snapshot();
         self.tray.update(&state);
+        #[cfg(windows)]
         if let Some(media) = &mut self.media {
             let _ = media.update(&state);
         }
+        #[cfg(windows)]
         if let Some(board) = &mut self.board {
             board.update(&state);
         }
@@ -784,6 +821,7 @@ impl App {
     }
 
     fn on_tick(&mut self) {
+        #[cfg(windows)]
         if let Some(since) = &mut self.only_for_board {
             if self.board.as_ref().is_some_and(Board::watched) {
                 *since = Instant::now();
@@ -963,14 +1001,19 @@ fn widgets_dir() -> PathBuf {
 
 /// The UI ships next to the host and must outlive or predecease it freely.
 fn open_ui(args: &[&str]) -> Result<()> {
-    const DETACHED_PROCESS: u32 = 0x8;
-    let exe = std::env::current_exe()?.with_file_name("ytmr.exe");
-    unsafe {
-        let _ = AllowSetForegroundWindow(ASFW_ANY);
+    let exe =
+        std::env::current_exe()?.with_file_name(format!("ytmr{}", std::env::consts::EXE_SUFFIX));
+    let mut command = std::process::Command::new(exe);
+    #[cfg(windows)]
+    {
+        unsafe {
+            let _ = AllowSetForegroundWindow(ASFW_ANY);
+        }
+        std::os::windows::process::CommandExt::creation_flags(&mut command, 0x8);
     }
-    std::process::Command::new(exe)
-        .args(args)
-        .creation_flags(DETACHED_PROCESS)
-        .spawn()?;
+    let mut child = command.args(args).spawn()?;
+    std::thread::spawn(move || {
+        let _ = child.wait();
+    });
     Ok(())
 }
