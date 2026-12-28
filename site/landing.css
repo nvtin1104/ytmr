@@ -140,6 +140,14 @@ header { padding-block: 31px; justify-content: space-between; }
 .button:hover { color: var(--ink); border-color: var(--ink); background: #ffffff8c; }
 .primary { background: var(--ink); color: white; border-color: var(--ink); }
 .primary:hover, #play:hover { background: #353533; color: white; transform: translateY(-2px); }
+.button[hidden] { display: none; }
+.button.unavailable {
+  color: #55534d;
+  background: #efeee9;
+  border-color: var(--line);
+  cursor: default;
+  opacity: 1;
+}
 
 .hero {
   display: grid;
@@ -700,8 +708,12 @@ footer { border-top: 1px solid var(--line); padding-block: 25px; font-size: 13px
   .player:not([hidden]) { bottom: -8%; padding: 12px; gap: 9px; }
   .timeline { margin-left: 3px; }
 }
+@media (max-width: 420px), (min-width: 801px) and (max-width: 980px) {
+  .button.github { min-width: 0; }
+  .github .arrow { display: none; }
+}
 @media (max-width: 359px) {
-  .button { min-width: 0; padding-inline: 10px; }
+  .button { width: 100%; padding-inline: 10px; }
   .duration { display: none; }
   h1 { font-size: 12vw; }
 }

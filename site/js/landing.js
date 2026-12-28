@@ -1,5 +1,27 @@
 "use strict";
 
+function detectOS({ userAgentData, userAgent, platform, maxTouchPoints }) {
+  // iPadOS can report a desktop Mac when requesting the desktop site.
+  if (platform === "MacIntel" && maxTouchPoints > 1) return "iPadOS";
+  const system = userAgentData?.platform || userAgent || platform || "";
+  if (/Windows Phone/i.test(system)) return "Windows Phone";
+  if (/iPad/i.test(system)) return "iPadOS";
+  if (/iPhone|iPod|iOS/i.test(system)) return "iOS";
+  if (/Android/i.test(system)) return "Android";
+  if (/\bCrOS\b|Chrome ?OS/i.test(system)) return "ChromeOS";
+  if (/Windows|^Win(32|64)/i.test(system)) return "Windows";
+  if (/Macintosh|MacIntel|Mac ?OS/i.test(system)) return "macOS";
+  if (/Linux/i.test(system)) return "Linux";
+  return "";
+}
+
+const os = detectOS(navigator);
+const unavailable = document.querySelector(".actions .unavailable");
+if (os !== "Windows") {
+  document.querySelector(".actions a[download]").remove();
+  unavailable.hidden = false;
+}
+
 const widget = document.querySelector("#widget");
 const showcase = document.querySelector(".showcase");
 const player = showcase.querySelector(".player");
@@ -142,6 +164,7 @@ function updatePlayback() {
 }
 
 setupLanguagePicker(text => {
+  if (!unavailable.hidden) unavailable.querySelector("span").textContent = text.unavailable(os);
   stylePicker.translate(text);
   effectPicker.translate(text);
   describeWidget();
