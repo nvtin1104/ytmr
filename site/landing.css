@@ -722,3 +722,18 @@ footer { border-top: 1px solid var(--line); padding-block: 25px; font-size: 13px
   .label { animation: none; }
   a, button, .chevron, [data-style="vinyl"] .arm { transition: none; }
 }
+
+/* Crawlable links to platform downloads and feature guides. */
+.guide-links { border-top: 1px solid var(--line); padding-block: clamp(36px, 4.4vw, 68px); }
+.guide-links h2 { font-size: clamp(27px, 3vw, 42px); line-height: 1.2; font-weight: 680; letter-spacing: -.045em; }
+.guide-links > p { color: var(--muted); max-width: 68ch; margin-top: 10px; }
+.guide-links .guide-language-note { font-size: 13px; }
+.guide-links ul { list-style: none; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; padding: 0; margin: 22px 0 0; }
+.guide-links a { position: relative; display: block; border: 1px solid var(--line); border-radius: 15px; padding: 19px 36px 19px 18px; height: 100%; }
+.guide-links a:hover { border-color: var(--accent); color: var(--ink); background: #fffefa; }
+.guide-links h3 { font-size: 16px; font-weight: 650; line-height: 1.4; letter-spacing: -.015em; }
+.guide-links li p { font-size: 13px; line-height: 1.5; margin-top: 8px; color: var(--muted); }
+.guide-links a span { position: absolute; top: 19px; right: 14px; color: var(--accent); }
+@media (max-width: 940px) { .guide-links ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 800px) { .guide-jump { display: none; } }
+@media (max-width: 440px) { .guide-links ul { grid-template-columns: minmax(0, 1fr); } }

@@ -210,6 +210,18 @@ pwsh packaging\portable.ps1
 
 Gói tải nằm ở `target\portable\YM-Wrap-Windows-x64.zip`. Không cần đưa ZIP vào Git. Khi sửa nội dung website, chạy `npx wrangler deploy` từ thư mục gốc để cập nhật Cloudflare.
 
+### Trang SEO của website
+
+Landing page nằm trong `site/index.html`. Các trang hướng dẫn Windows, Linux, widget và equalizer có bản tiếng Việt và tiếng Anh, được tạo thành HTML tĩnh để đọc được cả khi tắt JavaScript. Sửa nội dung trong `scripts/build-seo.mjs`, sau đó chạy:
+
+```sh
+node scripts/build-seo.mjs
+node scripts/build-seo.mjs --check
+npx wrangler deploy
+```
+
+Script cũng cập nhật `site/sitemap.xml` và `site/robots.txt`. Giữ canonical theo tên miền `https://ymwrap.likecactus.com/`; gửi sitemap này trong Google Search Console sau khi triển khai. Không sửa trực tiếp các trang hướng dẫn đã sinh.
+
 ### Đăng ký ứng dụng trên máy phát triển
 
 Cài Windows SDK và Windows App Runtime 1.8, sau đó bật Developer Mode trong Settings.
